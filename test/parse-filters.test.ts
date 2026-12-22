@@ -1,0 +1,90 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { ArglistParser } from '../vendor/ublock/src/js/arglist-parser.js';
+import {
+  appliesToAny,
+  hostMatches,
+  mergeParsed,
+  parseDomains,
+  parseFilterList,
+  parseScriptletArgs,
+} from '../scripts/lib/parse-filters.mjs';
+import sources from '../sources.json';
+
+const deps = { ArglistParser };
+const hosts = sources.hosts;
+
+describe('hostMatches', () => {
+  it('matches the host itself and its subdomains only', () => {
+    expect(hostMatches('youtube.com', 'youtube.com')).toBe(true);
+    expect(hostMatches('youtube.com', 'www.youtube.com')).toBe(true);
+    expect(hostMatches('www.youtube.com', 'm.youtube.com')).toBe(false);
+    expect(hostMatches('youtube.com', 'notyoutube.com')).toBe(false);
+  });
+  it('matches entity patterns by name, not by lookalike', () => {
+    expect(hostMatches('youtube.*', 'www.youtube.com')).toBe(true);
+    expect(hostMatches('youtubedownloader.*', 'www.youtube.com')).toBe(false);
+  });
+});
+
+describe('parseDomains / appliesToAny', () => {
+  it('honours negated hostnames', () => {
+    const d = parseDomains('youtube.com,~music.youtube.com')!;
+    expect(appliesToAny(d, ['music.youtube.com'])).toBe(false);
+    expect(appliesToAny(d, ['www.youtube.com'])).toBe(true);
+  });
+  it('leaves generic filters out', () => {
+    expect(appliesToAny(parseDomains('')!, hosts)).toBe(false);
+  });
+  it('rejects regex hostnames', () => {
+    expect(parseDomains('/^www\\.you/')).toBeNull();
+  });
+});
+
+describe('parseScriptletArgs', () => {
+  it('splits on commas, strips quotes and unescapes commas', () => {
+    expect(parseScriptletArgs(`trusted-rpfr, '"adSlots"', '"no_ads"', player?`, ArglistParser)).toEqual([
+      'trusted-rpfr',
+      '"adSlots"',
+      '"no_ads"',
+      'player?',
+    ]);
+    expect(parseScriptletArgs('x, /a\\,b/, , last', ArglistParser)).toEqual(['x', '/a,b/', '', 'last']);
+  });
+});
+
+describe('parseFilterList', () => {
+  it('keeps only filters for covered hosts', () => {
+    const text = [
+      '! comment',
+      'www.youtube.com##+js(set, ytInitialPlayerResponse.adPlacements, undefined)',
+      'example.com##+js(set, foo, 1)',
+      'youtubedownloader.*##+js(nowoif)',
+      '##+js(generic)',
+      'www.youtube.com##.ad-slot',
+      'www.youtube.com##.x:has-text(Sponsored)',
+      '||youtube.com/pagead/$xhr',
+    ].join('\n');
+    const out = parseFilterList(text, hosts, deps);
+    expect(out.scriptlets.map((s) => s.name)).toEqual(['set']);
+    expect(out.selectors.map((s) => s.selector)).toEqual(['.ad-slot']);
+    expect(out.skipped.procedural).toBe(1);
+  });
+
+  it('applies exception filters as extra excluded hosts', () => {
+    const text = [
+      'youtube.com##+js(json-prune, adPlacements)',
+      'music.youtube.com#@#+js(json-prune, adPlacements)',
+    ].join('\n');
+    const { scriptlets } = mergeParsed([parseFilterList(text, hosts, deps)]);
+    expect(scriptlets).toHaveLength(1);
+    expect(scriptlets[0].exclude).toEqual(['music.youtube.com']);
+  });
+
+  it('parses the real excerpt without losing scriptlets', () => {
+    const text = readFileSync('test/fixtures/youtube-filters.txt', 'utf8');
+    const { scriptlets } = mergeParsed([parseFilterList(text, hosts, deps)]);
+    expect(scriptlets.length).toBeGreaterThan(20);
+    expect(scriptlets.every((s) => s.name !== '' && s.include.length > 0)).toBe(true);
+  });
+});

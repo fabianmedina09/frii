@@ -2,8 +2,8 @@
 
 Bloqueador de anuncios libre y simple para el navegador. *Free, simple ad blocker for your browser.*
 
-> Estado: en preparación. Todavía no hay una versión instalable.
-> *Status: getting started. There is no installable release yet.*
+> Estado: en desarrollo. Se puede construir y cargar a mano; todavía no está en las tiendas.
+> *Status: in development. It can be built and loaded by hand; it is not in the stores yet.*
 
 ## Qué promete
 
@@ -22,6 +22,23 @@ Bloquear el 100 % de los anuncios siempre. Las plataformas de video cambian a di
 Frii no inventa filtros. Empaqueta las listas y los scripts que mantiene la comunidad y publica versiones con frecuencia. Los créditos y las licencias de cada fuente están en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Navegadores previstos: Chrome, Firefox y Edge (Manifest V3).
+
+## Desarrollo
+
+Requiere Node 24 y pnpm.
+
+```bash
+pnpm install
+pnpm prepare:all     # baja el motor fijado y genera los filtros del día
+pnpm build           # Chrome y Edge: .output/chrome-mv3
+pnpm build:firefox   # Firefox: .output/firefox-mv3
+pnpm test            # pruebas de unidad
+pnpm test:e2e        # carga la extensión en Chromium contra una página de prueba local
+```
+
+Para probarla en Chrome: `chrome://extensions`, activar "Modo de desarrollador", "Cargar descomprimida" y elegir `.output/chrome-mv3`. En Firefox: `about:debugging`, "Este Firefox", "Cargar complemento temporal" y elegir `.output/firefox-mv3/manifest.json`.
+
+Hoy cubre solo YouTube. `sources.json` define qué versión del motor se empaqueta y de qué listas salen los filtros.
 
 ## Contribuir
 

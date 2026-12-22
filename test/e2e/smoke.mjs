@@ -1,0 +1,106 @@
+// Loads the built extension in Chromium and checks, on a covered hostname, that:
+//   1. the page script runs without errors and strips ad fields from player data;
+//   2. pausing Frii from its popup stops that on the next load.
+// Hermetic: requests to the covered host are answered locally with a fixture page,
+// so nothing is sent to the real site.
+// Run with: pnpm build && pnpm test:e2e
+import { chromium } from 'playwright';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const extension = join(root, '.output/chrome-mv3');
+const url = 'https://www.youtube.com/watch?v=fixture';
+const playerJson = JSON.stringify({
+  adPlacements: [{ ad: 1 }],
+  adSlots: [{ ad: 1 }],
+  playerAds: [{ ad: 1 }],
+  videoDetails: { videoId: 'fixture' },
+});
+const fixtureHtml = `<!doctype html><html><head><title>fixture</title>
+<script>var ytInitialPlayerResponse = ${playerJson};</script>
+</head><body><div id="player"></div></body></html>`;
+const profile = mkdtempSync(join(tmpdir(), 'frii-e2e-'));
+
+const probe = async () => {
+  const sample = JSON.parse('{"playerResponse":{"adPlacements":[1],"adSlots":[1]},"keep":1}');
+  const initial = globalThis.ytInitialPlayerResponse;
+  const fetched = await (await fetch('/youtubei/v1/player?prettyPrint=false', { method: 'POST' })).json();
+  return {
+    fetchHasAds: fetched.adPlacements !== undefined || fetched.adSlots !== undefined,
+    fetchKeepsVideo: fetched.videoDetails?.videoId === 'fixture',
+    keepsVideo: initial?.videoDetails?.videoId === 'fixture',
+    host: location.hostname,
+    prunesJson: sample.playerResponse.adPlacements === undefined && sample.keep === 1,
+    hasInitialResponse: initial !== undefined && initial !== null,
+    initialHasAds:
+      initial != null &&
+      (initial.adPlacements !== undefined || initial.playerAds !== undefined || initial.adSlots !== undefined),
+  };
+};
+
+let failed = false;
+const check = (label, ok, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${detail ? ' — ' + detail : ''}`);
+  if (!ok) failed = true;
+};
+
+const context = await chromium.launchPersistentContext(profile, {
+  channel: 'chromium',
+  headless: true,
+  args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+});
+try {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  const extensionId = new URL(worker.url()).host;
+  // Registration happens in onInstalled; wait until it is visible.
+  await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      if ((await chrome.scripting.getRegisteredContentScripts()).length !== 0) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('content script was never registered');
+  });
+
+  await context.route('https://www.youtube.com/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.startsWith('/youtubei/v1/player')) {
+      return route.fulfill({ contentType: 'application/json', body: playerJson });
+    }
+    if (path === '/watch') return route.fulfill({ contentType: 'text/html', body: fixtureHtml });
+    return route.fulfill({ status: 204, body: '' });
+  });
+
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(String(e)));
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  const on = await page.evaluate(probe);
+  console.log('enabled:', JSON.stringify(on));
+  check('page script strips ad fields from parsed player JSON', on.prunesJson);
+  check('initial player response carries no ad fields', on.hasInitialResponse && !on.initialHasAds && on.keepsVideo);
+  check('fetched player response carries no ad fields', !on.fetchHasAds && on.fetchKeepsVideo);
+  const own = pageErrors.filter((e) => e.includes(extensionId));
+  check('no errors thrown from the extension', own.length === 0, own.join(' | '));
+
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.locator('#enabled').uncheck();
+  await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      if ((await chrome.scripting.getRegisteredContentScripts()).length === 0) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('content script still registered after pausing');
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const off = await page.evaluate(probe);
+  console.log('paused: ', JSON.stringify(off));
+  check('pausing Frii stops the page script', off.prunesJson === false && off.initialHasAds && off.fetchHasAds);
+} finally {
+  await context.close();
+  rmSync(profile, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);

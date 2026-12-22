@@ -1,0 +1,31 @@
+{
+  "name": "frii",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Free, simple ad blocker. No paid plan, no acceptable ads, no data.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "prepare:vendor": "node scripts/fetch-vendor.mjs",
+    "prepare:filters": "node scripts/build-filters.mjs",
+    "prepare:all": "pnpm prepare:vendor && pnpm prepare:filters",
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox --mv3",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox --mv3",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox --mv3",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node test/e2e/smoke.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  },
+  "packageManager": "pnpm@12.18.0"
+}

@@ -1,0 +1,8 @@
+{
+  "extDescription": { "message": "Free, simple ad blocker. No paid plan, no acceptable ads, no data." },
+  "stateOn": { "message": "On" },
+  "stateOff": { "message": "Paused" },
+  "reloadHint": { "message": "Reload the page to apply the change." },
+  "filtersDate": { "message": "Filters from $1" },
+  "report": { "message": "Report a problem" }
+}

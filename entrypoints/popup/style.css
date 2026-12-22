@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; font: 14px/1.4 system-ui, sans-serif; }
+body { margin: 0; padding: 16px; min-width: 240px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+h1 { margin: 0; font-size: 18px; }
+.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.switch input { width: 18px; height: 18px; margin: 0; }
+#reload-hint { margin: 12px 0 0; }
+footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; font-size: 12px; opacity: 0.8; }

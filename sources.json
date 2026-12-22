@@ -1,0 +1,30 @@
+{
+  "ublock": {
+    "repo": "gorhill/uBlock",
+    "tag": "1.78.0",
+    "commit": "832faa22c8a42c1b580b396c7c6e4d822cc7edbd",
+    "paths": [
+      "src/js/resources",
+      "src/js/arglist-parser.js",
+      "src/js/jsonpath.js",
+      "src/js/urlskip.js",
+      "LICENSE.txt"
+    ]
+  },
+  "filters": {
+    "repo": "uBlockOrigin/uAssets",
+    "branch": "master",
+    "files": ["filters/filters.txt", "filters/quick-fixes.txt"]
+  },
+  "hosts": [
+    "youtube.com",
+    "www.youtube.com",
+    "m.youtube.com",
+    "music.youtube.com",
+    "tv.youtube.com",
+    "youtubekids.com",
+    "www.youtubekids.com",
+    "youtube-nocookie.com",
+    "www.youtube-nocookie.com"
+  ]
+}
