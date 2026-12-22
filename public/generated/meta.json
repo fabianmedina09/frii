@@ -1,0 +1,20 @@
+{
+  "filters": {
+    "repo": "uBlockOrigin/uAssets",
+    "commit": "9ba9e217f0739fb77cb589604a5fd46e324be79b",
+    "date": "2026-12-22T22:24:58Z"
+  },
+  "engine": {
+    "repo": "gorhill/uBlock",
+    "tag": "1.78.0",
+    "commit": "832faa22c8a42c1b580b396c7c6e4d822cc7edbd"
+  },
+  "counts": {
+    "scriptlets": 34,
+    "selectors": 0,
+    "scopedSelectors": 1,
+    "skippedProcedural": 1,
+    "skippedRegexDomain": 2,
+    "skippedUnsafeSelector": 0
+  }
+}

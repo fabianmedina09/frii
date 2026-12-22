@@ -4,6 +4,7 @@ import { ArglistParser } from '../vendor/ublock/src/js/arglist-parser.js';
 import {
   appliesToAny,
   hostMatches,
+  isSafeSelector,
   mergeParsed,
   parseDomains,
   parseFilterList,
@@ -86,5 +87,30 @@ describe('parseFilterList', () => {
     const { scriptlets } = mergeParsed([parseFilterList(text, hosts, deps)]);
     expect(scriptlets.length).toBeGreaterThan(20);
     expect(scriptlets.every((s) => s.name !== '' && s.include.length > 0)).toBe(true);
+  });
+});
+
+describe('isSafeSelector', () => {
+  it('accepts ordinary selectors, including braces inside quoted strings', () => {
+    expect(isSafeSelector('#toast:has(> #text-container > yt-formatted-string#text)')).toBe(true);
+    expect(isSafeSelector('a[href*="{x}"]')).toBe(true);
+  });
+  it('rejects selectors that try to close the rule or smuggle another one', () => {
+    for (const bad of [
+      '.a{} body{display:none} .b',
+      '.a } * { background: url(https://example.com/x)',
+      '.a /* comment',
+      '@import url(https://example.com/x.css); .a',
+      '.a\\',
+      '.a[title="unclosed',
+      '.a:has(.b',
+    ]) {
+      expect(isSafeSelector(bad), bad).toBe(false);
+    }
+  });
+  it('keeps unsafe selectors out of the parsed output', () => {
+    const out = parseFilterList('www.youtube.com##.a{} body{display:none} .b', hosts, deps);
+    expect(out.selectors).toEqual([]);
+    expect(out.skipped.unsafeSelector).toBe(1);
   });
 });

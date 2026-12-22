@@ -29,7 +29,8 @@ Requiere Node 24 y pnpm.
 
 ```bash
 pnpm install
-pnpm prepare:all     # baja el motor fijado y genera los filtros del día
+pnpm prepare:all     # baja el motor y genera los filtros, ambos fijados por commit
+pnpm update:filters  # mueve los filtros al último commit de las listas
 pnpm build           # Chrome y Edge: .output/chrome-mv3
 pnpm build:firefox   # Firefox: .output/firefox-mv3
 pnpm test            # pruebas de unidad
@@ -38,7 +39,7 @@ pnpm test:e2e        # carga la extensión en Chromium contra una página de pru
 
 Para probarla en Chrome: `chrome://extensions`, activar "Modo de desarrollador", "Cargar descomprimida" y elegir `.output/chrome-mv3`. En Firefox: `about:debugging`, "Este Firefox", "Cargar complemento temporal" y elegir `.output/firefox-mv3/manifest.json`.
 
-Hoy cubre solo YouTube. `sources.json` define qué versión del motor se empaqueta y de qué listas salen los filtros.
+Hoy cubre solo YouTube. `sources.json` fija por commit el motor y las listas de filtros. Lo generado (`generated/` y `public/generated/`) está versionado: actualizar los filtros es siempre un pull request con su diferencia a la vista, porque esos filtros deciden qué código corre en la página.
 
 ## Contribuir
 

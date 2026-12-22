@@ -15,7 +15,14 @@ export default defineUnlistedScript(() => {
   const selectors = data.scopedSelectors.filter((s) => appliesTo(s, host)).map((s) => s.selector);
   if (selectors.length !== 0) {
     const style = document.createElement('style');
-    style.textContent = selectors.map((s) => `${s} { display: none !important; }`).join('\n');
     (document.head ?? document.documentElement).append(style);
+    for (const selector of selectors) {
+      try {
+        // insertRule accepts exactly one rule and throws on anything else.
+        style.sheet?.insertRule(`${selector} { display: none !important; }`);
+      } catch {
+        // An invalid selector only loses its own rule.
+      }
+    }
   }
 });

@@ -9,6 +9,35 @@ const COSMETIC_RE = /^([^#]*)(#@?#)(?!\+js\()(?![?$%^])(.+)$/;
 const PROCEDURAL_RE =
   /:(?:has-text|contains|matches-(?:attr|css|css-before|css-after|media|path|prop)|min-text-length|others|upward|watch-attr|xpath|style|remove(?:-attr|-class)?|if(?:-not)?|shadow|spath)\(|:remove\(\)/;
 
+/**
+ * A selector is only packaged when it cannot break out of its own CSS rule:
+ * outside quoted strings it may not open or close a block, start a comment or an
+ * at-rule, and it may not end with a dangling escape or an unclosed string.
+ */
+export function isSafeSelector(selector) {
+  if (selector === '' || /[\u0000-\u001f]/.test(selector)) return false;
+  let quote = '';
+  let depth = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const c = selector[i];
+    if (c === '\\') {
+      if (i === selector.length - 1) return false;
+      i++;
+      continue;
+    }
+    if (quote !== '') {
+      if (c === quote) quote = '';
+      continue;
+    }
+    if (c === '"' || c === "'") { quote = c; continue; }
+    if (c === '{' || c === '}' || c === '@' || c === ';') return false;
+    if (c === '/' && selector[i + 1] === '*') return false;
+    if (c === '(' || c === '[') depth++;
+    if (c === ')' || c === ']') { depth--; if (depth < 0) return false; }
+  }
+  return quote === '' && depth === 0;
+}
+
 /** A filter hostname pattern applies to `host` when host equals it or is a subdomain. */
 export function hostMatches(pattern, host) {
   if (pattern.endsWith('.*')) {
@@ -76,7 +105,7 @@ export function parseFilterList(text, hosts, { ArglistParser }) {
   const scriptletExceptions = [];
   const selectors = [];
   const selectorExceptions = [];
-  const skipped = { procedural: 0, regexDomain: 0 };
+  const skipped = { procedural: 0, regexDomain: 0, unsafeSelector: 0 };
 
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
@@ -103,6 +132,7 @@ export function parseFilterList(text, hosts, { ArglistParser }) {
       if (!appliesToAny(domains, hosts)) continue;
       const selector = m[3].trim();
       if (PROCEDURAL_RE.test(selector)) { skipped.procedural++; continue; }
+      if (!isSafeSelector(selector)) { skipped.unsafeSelector++; continue; }
       const entry = { selector, include: domains.include, exclude: domains.exclude };
       (m[2] === '#@#' ? selectorExceptions : selectors).push(entry);
     }
@@ -117,13 +147,14 @@ const sameCall = (a, b) =>
 export function mergeParsed(parsedLists) {
   const scriptlets = [];
   const selectors = [];
-  const skipped = { procedural: 0, regexDomain: 0 };
+  const skipped = { procedural: 0, regexDomain: 0, unsafeSelector: 0 };
   const scriptletExceptions = parsedLists.flatMap((p) => p.scriptletExceptions);
   const selectorExceptions = parsedLists.flatMap((p) => p.selectorExceptions);
 
   for (const p of parsedLists) {
     skipped.procedural += p.skipped.procedural;
     skipped.regexDomain += p.skipped.regexDomain;
+    skipped.unsafeSelector += p.skipped.unsafeSelector;
     for (const s of p.scriptlets) {
       const dup = scriptlets.find(
         (o) => sameCall(o, s) && o.include.join() === s.include.join() && o.exclude.join() === s.exclude.join(),

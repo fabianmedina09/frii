@@ -9,6 +9,7 @@
     "prepare:vendor": "node scripts/fetch-vendor.mjs",
     "prepare:filters": "node scripts/build-filters.mjs",
     "prepare:all": "pnpm prepare:vendor && pnpm prepare:filters",
+    "update:filters": "node scripts/build-filters.mjs --update",
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox --mv3",
     "build": "wxt build",

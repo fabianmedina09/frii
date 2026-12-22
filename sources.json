@@ -14,7 +14,11 @@
   "filters": {
     "repo": "uBlockOrigin/uAssets",
     "branch": "master",
-    "files": ["filters/filters.txt", "filters/quick-fixes.txt"]
+    "commit": "9ba9e217f0739fb77cb589604a5fd46e324be79b",
+    "files": [
+      "filters/filters.txt",
+      "filters/quick-fixes.txt"
+    ]
   },
   "hosts": [
     "youtube.com",

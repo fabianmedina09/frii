@@ -1,4 +1,7 @@
-// Builds the data Frii ships from community filter lists:
+// Builds the data Frii ships from community filter lists, at the commit pinned in
+// sources.json. The output is versioned, so a change of filters is always a reviewable diff.
+// `--update` moves the pin to the latest commit of the lists' branch before building.
+//
 //   generated/scriptlets.json      scriptlet calls per hostname
 //   public/generated/cosmetic.css  plain CSS hiding rules (hostname-agnostic subset)
 //   public/generated/meta.json     source commit and date, shown in the popup
@@ -16,16 +19,26 @@ const { ArglistParser } = await import(
   pathToFileURL(join(root, 'vendor/ublock/src/js/arglist-parser.js')).href
 );
 
+const SHA_RE = /^[0-9a-f]{40}$/;
 const headers = { 'User-Agent': 'frii-build', Accept: 'application/vnd.github+json' };
 if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-const refRes = await fetch(
-  `https://api.github.com/repos/${filters.repo}/commits/${filters.branch}`,
-  { headers },
-);
-if (!refRes.ok) throw new Error(`Cannot resolve ${filters.repo}@${filters.branch}: ${refRes.status}`);
-const ref = await refRes.json();
-const commit = ref.sha;
-const commitDate = ref.commit.committer.date;
+
+if (process.argv.includes('--update')) {
+  const res = await fetch(`https://api.github.com/repos/${filters.repo}/commits/${filters.branch}`, { headers });
+  if (!res.ok) throw new Error(`Cannot resolve ${filters.repo}@${filters.branch}: ${res.status}`);
+  const latest = (await res.json()).sha;
+  if (!SHA_RE.test(latest)) throw new Error('Unexpected commit id from the API');
+  filters.commit = latest;
+  writeFileSync(join(root, 'sources.json'), JSON.stringify(sources, null, 2) + '\n');
+}
+
+if (!SHA_RE.test(filters.commit ?? '')) {
+  throw new Error('sources.json: filters.commit must be a full commit SHA');
+}
+const commit = filters.commit;
+const commitRes = await fetch(`https://api.github.com/repos/${filters.repo}/commits/${commit}`, { headers });
+if (!commitRes.ok) throw new Error(`Cannot read ${filters.repo}@${commit}: ${commitRes.status}`);
+const commitDate = (await commitRes.json()).commit.committer.date;
 
 const parsed = [];
 for (const file of filters.files) {
@@ -56,17 +69,18 @@ writeFileSync(
   JSON.stringify({ scriptlets, scopedSelectors }, null, 1) + '\n',
 );
 writeFileSync(join(root, 'public/generated/cosmetic.css'), cssLines.join('\n') + '\n');
+const { paths: _paths, ...engine } = sources.ublock;
 const meta = {
   filters: { repo: filters.repo, commit, date: commitDate },
-  engine: sources.ublock,
+  engine,
   counts: {
     scriptlets: scriptlets.length,
     selectors: cssLines.length,
     scopedSelectors: scopedSelectors.length,
     skippedProcedural: skipped.procedural,
     skippedRegexDomain: skipped.regexDomain,
+    skippedUnsafeSelector: skipped.unsafeSelector,
   },
 };
-delete meta.engine.paths;
 writeFileSync(join(root, 'public/generated/meta.json'), JSON.stringify(meta, null, 2) + '\n');
 console.log(`filters ${commit.slice(0, 7)} (${commitDate})`, meta.counts);
