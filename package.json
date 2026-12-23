@@ -8,7 +8,8 @@
   "scripts": {
     "prepare:vendor": "node scripts/fetch-vendor.mjs",
     "prepare:filters": "node scripts/build-filters.mjs && node scripts/build-network.mjs",
-    "prepare:all": "pnpm prepare:vendor && pnpm prepare:filters",
+    "prepare:technologies": "node scripts/build-technologies.mjs",
+    "prepare:all": "pnpm prepare:vendor && pnpm prepare:filters && pnpm prepare:technologies",
     "update:filters": "node scripts/build-filters.mjs --update && node scripts/build-network.mjs",
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox --mv3",

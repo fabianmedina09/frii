@@ -165,3 +165,4 @@ public/generated/network-*.json
 !public/generated/network-meta.json
 public/generated/cosmetic.json
 public/generated/cosmetic-*.json
+tools/public/generated/technologies.json

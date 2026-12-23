@@ -16,5 +16,14 @@
   },
   "copied": {
     "message": "Copiado"
+  },
+  "detectTech": {
+    "message": "Ver tecnologías de esta página"
+  },
+  "noTech": {
+    "message": "Sin tecnologías reconocidas"
+  },
+  "techFailed": {
+    "message": "No se pudo leer esta página"
   }
 }

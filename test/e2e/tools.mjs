@@ -27,7 +27,7 @@ try {
     permissions: chrome.runtime.getManifest().permissions,
   }));
   check('a fresh install runs nothing in pages and has no access to them', start.scripts === 0 && !start.access);
-  check('it asks for no more than storage and scripting', JSON.stringify(start.permissions) === '["storage","scripting"]');
+  check('it asks for no more than storage, scripting and the tab in use', JSON.stringify(start.permissions) === '["storage","scripting","activeTab"]');
 
   await context.route('https://example.org/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>v</title><video id="v"></video><input id="q"><p id="p">text</p>' }),
@@ -71,6 +71,11 @@ try {
   const kept = await worker.evaluate(async () => (await chrome.storage.local.get('colors')).colors);
   check('and kept among the recent ones', JSON.stringify(kept) === '["#3fe3b4"]' && (await popup.locator('.swatch').count()) === 1);
   check('picking a colour needs no access to pages', !(await worker.evaluate(() => chrome.permissions.contains({ origins: ['http://*/*', 'https://*/*'] }))));
+  const tech = await popup.evaluate(async () => {
+    const db = await (await fetch('/generated/technologies.json')).json();
+    return { count: Object.keys(db.technologies).length, react: 'React' in db.technologies, button: document.getElementById('detect').textContent !== '' };
+  });
+  check('the technology fingerprints ship with the extension', tech.count > 5000 && tech.react && tech.button, `count ${tech.count}`);
 } finally {
   await context.close();
   rmSync(profile, { recursive: true, force: true });

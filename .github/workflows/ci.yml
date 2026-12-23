@@ -29,7 +29,7 @@ jobs:
       - name: Fetch the pinned engine and build the filters
         run: pnpm prepare:all
       - name: Generated files match the pinned sources
-        run: git diff --exit-code -- generated public/generated
+        run: git diff --exit-code -- generated public/generated tools/public/generated
       - run: pnpm typecheck
       - run: pnpm test:coverage
       - run: pnpm build
