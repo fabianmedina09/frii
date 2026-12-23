@@ -21,7 +21,7 @@ export default defineUnlistedScript(() => {
       host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;pointer-events:none;display:none';
       badge = document.createElement('div');
       badge.style.cssText =
-        'padding:3px 7px;border-radius:6px;background:rgb(12 42 51 / 0.85);color:#fff;font:600 12px/1.2 system-ui,sans-serif;opacity:0.55;transition:opacity 0.2s';
+        'padding:3px 7px;border-radius:6px;background:rgb(12 42 51 / 0.85);color:#fff;font:600 12px/1.2 system-ui,sans-serif;opacity:0.8;transition:opacity 0.2s';
       host.attachShadow({ mode: 'closed' }).append(badge);
     }
     // In full screen only what is inside the full-screen element is drawn.
@@ -33,7 +33,9 @@ export default defineUnlistedScript(() => {
   /** Puts the badge on the corner of the video in use, or hides it when there is none in view. */
   function place(): void {
     if (host === undefined) return;
-    const box = current?.isConnected === true ? current.getBoundingClientRect() : undefined;
+    // Sites swap their player for another one; the badge follows to the video that is left.
+    if (current?.isConnected !== true) current = document.querySelector('video') ?? undefined;
+    const box = current?.getBoundingClientRect();
     if (box === undefined || box.width < 160 || box.height < 90 || box.bottom < 0 || box.top > innerHeight) {
       host.style.display = 'none';
       return;
@@ -54,7 +56,7 @@ export default defineUnlistedScript(() => {
     if (!changed) return;
     badge.style.opacity = '1';
     clearTimeout(dim);
-    dim = setTimeout(() => badge !== undefined && (badge.style.opacity = '0.55'), 1200);
+    dim = setTimeout(() => badge !== undefined && (badge.style.opacity = '0.8'), 1200);
   }
 
   const videoOf = (target: EventTarget | null): HTMLVideoElement | undefined => (target instanceof HTMLVideoElement ? target : undefined);
@@ -64,8 +66,11 @@ export default defineUnlistedScript(() => {
   for (const type of ['scroll', 'resize', 'fullscreenchange'] as const) {
     addEventListener(type, () => { if (current !== undefined) { ensure(); place(); } }, { capture: true, passive: true });
   }
-  const playing = [...document.querySelectorAll('video')].find((v) => !v.paused) ?? document.querySelector('video');
-  if (playing) show(playing, false);
+  // A video already there shows its speed at once; one that arrives later, as soon as it has data.
+  const first = [...document.querySelectorAll('video')].find((v) => !v.paused) ?? document.querySelector('video');
+  if (first) show(first, false);
+  document.addEventListener('loadeddata', (event) => { const v = videoOf(event.target); if (v && current?.isConnected !== true) show(v, false); }, true);
+  document.addEventListener('playing', (event) => { const v = videoOf(event.target); if (v) show(v, false); }, true);
 
   window.addEventListener(
     'keydown',
