@@ -1,9 +1,4 @@
 import { defineConfig } from 'wxt';
-import sources from './sources.json';
-
-const hostPatterns = [...new Set(sources.hosts.map((h) => h.split('.').slice(-2).join('.')))].map(
-  (d) => `*://*.${d}/*`,
-);
 
 export default defineConfig({
   manifest: ({ browser }) => ({
@@ -15,7 +10,8 @@ export default defineConfig({
     declarative_net_request: {
       rule_resources: [{ id: 'network', enabled: true, path: 'generated/network.json' }],
     },
-    host_permissions: hostPatterns,
+    // Hiding ads inside pages needs access to the pages; nothing is read from them but ids and classes.
+    host_permissions: ['http://*/*', 'https://*/*'],
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {

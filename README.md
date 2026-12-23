@@ -60,7 +60,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.
 ## Qué hace hoy
 
 - **En cualquier sitio:** bloquea las peticiones de anuncios y rastreadores con reglas de red (`declarativeNetRequest`), generadas desde EasyList y las listas de uBlock Origin con el conversor del propio uBlock Origin. Solo se empaquetan reglas que bloquean o permiten una petición; ninguna puede redirigir ni reescribir.
-- **En YouTube:** además quita los anuncios del reproductor y oculta los de la página.
+- **En cualquier sitio:** oculta los anuncios que quedan dentro de la página. La extensión solo mira qué ids y clases usa la página para elegir las reglas que aplican; no lee su contenido ni lo envía a ningún lado.
+- **En YouTube:** además quita los anuncios del reproductor.
 
 ## Permisos
 
@@ -69,5 +70,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.
 | `declarativeNetRequest` | Bloquear peticiones de anuncios en cualquier sitio. No da acceso al contenido de las páginas. |
 | `declarativeNetRequestFeedback` | Contar cuántas peticiones se bloquearon. |
 | `activeTab` | Mostrar en la ventana el sitio de la pestaña actual, solo al hacer clic en el ícono. |
-| `scripting` y acceso a YouTube | Quitar los anuncios del reproductor. |
+| `scripting` y acceso a los sitios web | Ocultar los anuncios dentro de las páginas y, en YouTube, quitarlos del reproductor. |
 | `storage` | Guardar si está en pausa y el contador, solo en tu navegador. |

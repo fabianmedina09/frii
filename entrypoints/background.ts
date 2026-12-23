@@ -1,8 +1,10 @@
+import { COSMETIC_MESSAGE, isCosmeticMessage, loadIndex, selectorsFor, toCss } from '../lib/cosmetic';
 import { HOST_PATTERNS } from '../lib/hosts';
 import { ENABLED_KEY, isEnabled } from '../lib/settings';
 import { isHiddenMessage, record, sampleBlocked, tabKey, type HiddenMessage } from '../lib/stats';
 
-const SCRIPT_IDS = ['frii-page', 'frii-counter'];
+const SCRIPT_IDS = ['frii-page', 'frii-cosmetic', 'frii-counter'];
+const WEB_PAGES = ['http://*/*', 'https://*/*'];
 const RULESET = 'network';
 
 async function sync(): Promise<void> {
@@ -20,17 +22,17 @@ async function sync(): Promise<void> {
       id: 'frii-page',
       matches: HOST_PATTERNS,
       js: ['page.js'],
-      css: ['generated/cosmetic.css'],
       runAt: 'document_start',
       world: 'MAIN',
       allFrames: true,
       persistAcrossSessions: true,
     },
     {
-      id: 'frii-counter',
-      matches: HOST_PATTERNS,
-      js: ['counter.js'],
-      runAt: 'document_idle',
+      id: 'frii-cosmetic',
+      matches: WEB_PAGES,
+      js: ['cosmetic.js'],
+      runAt: 'document_start',
+      allFrames: true,
       persistAcrossSessions: true,
     },
   ]);
@@ -50,6 +52,16 @@ async function showOnIcon(tabId: number, message: HiddenMessage, hidden: number)
   await browser.action.setBadgeText({ tabId, text: hidden === 0 ? '' : String(hidden) });
 }
 
+/** Hides what the lists say for this frame, as a user style sheet the page cannot override. */
+async function hideFor(tabId: number, frameId: number, url: string, keys: string[], first: boolean): Promise<string[]> {
+  if (!(await isEnabled())) return [];
+  const selectors = selectorsFor(await loadIndex(), new URL(url).hostname, keys, first);
+  if (selectors.length !== 0) {
+    await browser.scripting.insertCSS({ target: { tabId, frameIds: [frameId] }, css: toCss(selectors), origin: 'USER' });
+  }
+  return selectors;
+}
+
 // Counts are read, added and written back; one at a time so none is lost.
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -61,8 +73,22 @@ export default defineBackground(() => {
   });
 
   void browser.action.setBadgeBackgroundColor({ color: '#0a8f8a' });
-  browser.runtime.onMessage.addListener((message, sender) => {
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const tabId = sender.tab?.id;
+    if (
+      sender.id === browser.runtime.id &&
+      tabId !== undefined &&
+      sender.frameId !== undefined &&
+      sender.url !== undefined &&
+      (message as { type?: unknown } | null)?.type === COSMETIC_MESSAGE
+    ) {
+      if (!isCosmeticMessage(message)) return;
+      // The site comes from the browser's own record of the frame, never from the message.
+      hideFor(tabId, sender.frameId, sender.url, message.keys, message.first)
+        .then((selectors) => sendResponse({ selectors }))
+        .catch(() => sendResponse({ selectors: [] }));
+      return true; // the reply comes later
+    }
     // Only Frii's own content script, running in a tab, may report.
     if (sender.id !== browser.runtime.id || tabId === undefined || !isHiddenMessage(message)) return;
     queue = queue

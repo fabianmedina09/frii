@@ -78,6 +78,12 @@ try {
   check('a known ad request is blocked on any site', (await outcome(adRequest)) > 0);
   check('an ordinary request is not blocked', (await outcome({ url: 'https://example.com/app.js', type: 'script', initiator: 'https://example.com' })) === 0);
 
+  await context.route('https://example.org/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><title>other</title><div id="AD_160">ad</div><div id="AD_300" class="second">ad</div><p id="text">text</p>',
+    }),
+  );
   await context.route('https://www.youtube.com/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.startsWith('/youtubei/v1/player')) {
@@ -91,6 +97,8 @@ try {
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(String(e)));
   await page.goto(url, { waitUntil: 'load' });
+  // Hiding rules arrive a moment after the page starts loading.
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('feed-ad')).display === 'none', null, { timeout: 5000 }).catch(() => {});
   const on = await page.evaluate(probe);
   console.log('enabled:', JSON.stringify(on));
   check('page script strips ad fields from parsed player JSON', on.prunesJson);
@@ -112,6 +120,18 @@ try {
     return (await chrome.declarativeNetRequest.getMatchedRules({ tabId: tab.id })).rulesMatchedInfo.length;
   });
   check('the ad request made by the page is blocked and counted', blockedInTab === 1, `counted ${blockedInTab}`);
+  const other = await context.newPage();
+  await other.goto('https://example.org/', { waitUntil: 'load' });
+  await other.waitForFunction(() => getComputedStyle(document.getElementById('AD_160')).display === 'none', null, { timeout: 5000 }).catch(() => {});
+  const otherShown = await other.evaluate(() => ({
+    ad: getComputedStyle(document.getElementById('AD_160')).display !== 'none',
+    ins: getComputedStyle(document.querySelector('.second')).display !== 'none',
+    text: getComputedStyle(document.getElementById('text')).display !== 'none',
+    styles: document.querySelectorAll('style').length,
+  }));
+  check('generic ads are hidden on any site, content stays', !otherShown.ad && !otherShown.ins && otherShown.text);
+  check('hiding adds nothing to the page itself', otherShown.styles === 0);
+  await other.close();
   const own = pageErrors.filter((e) => e.includes(extensionId));
   check('no errors thrown from the extension', own.length === 0, own.join(' | '));
 

@@ -2,11 +2,22 @@
   "rules": 8379,
   "blockRules": 5871,
   "dropped": {
-    "error": 2715,
+    "error": 2714,
     "action": 385,
     "regex": 261,
     "condition": 275,
     "blocksPages": 66
   },
-  "sha256": "7d45d75f0231403b5085abf803cad4d6a3c5dd0c03b13a24dd16c627d8a32218"
+  "sha256": "7d45d75f0231403b5085abf803cad4d6a3c5dd0c03b13a24dd16c627d8a32218",
+  "cosmetic": {
+    "generic": 13357,
+    "high": 490,
+    "specificHosts": 10487,
+    "exceptHosts": 943,
+    "skipped": {
+      "procedural": 1091,
+      "unsafe": 0
+    },
+    "sha256": "2b7df6a1aea90dbdc7aa2eb99fe186af202d27aa01e88cf4586803707fecf036"
+  }
 }

@@ -2,12 +2,14 @@
 // pinned in sources.json, with uBlock Origin's own converter at its pinned commit.
 // Only rules that block or allow a request are kept: nothing here can rewrite a page.
 //   public/generated/network.json       the ruleset (not versioned: rebuilt from the pins)
+//   public/generated/cosmetic.json      lookup tables of hiding rules (not versioned either)
 //   public/generated/network-meta.json  counts and a checksum of the ruleset
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dnrRulesetFromRawLists } from '../vendor/ublock/src/js/static-dnr-filtering.js';
+import { buildCosmeticIndex } from './lib/cosmetic-index.mjs';
 import { toShippedRules } from './lib/network-rules.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,7 +28,7 @@ for (const source of filters) {
 }
 
 const converted = await dnrRulesetFromRawLists(lists, {
-  env: ['chromium', 'mv3', 'ublock', 'ubol', 'user_stylesheet'],
+  env: ['chromium', 'mv3', 'ublock', 'ubol', 'user_stylesheet', 'native_css_has'],
   extensionPaths: [],
 });
 const { rules, blockRules, dropped } = toShippedRules(converted.network.ruleset);
@@ -38,11 +40,16 @@ if (rules.length > GUARANTEED) throw new Error(`${rules.length} rules exceed the
 const json = JSON.stringify(rules);
 mkdirSync(join(root, 'public/generated'), { recursive: true });
 writeFileSync(join(root, 'public/generated/network.json'), json);
+const cosmetic = buildCosmeticIndex(converted);
+const cosmeticJson = JSON.stringify(cosmetic.index);
+writeFileSync(join(root, 'public/generated/cosmetic.json'), cosmeticJson);
+
 const meta = {
   rules: rules.length,
   blockRules,
   dropped,
   sha256: createHash('sha256').update(json).digest('hex'),
+  cosmetic: { ...cosmetic.counts, sha256: createHash('sha256').update(cosmeticJson).digest('hex') },
 };
 writeFileSync(join(root, 'public/generated/network-meta.json'), JSON.stringify(meta, null, 2) + '\n');
 console.log('network', meta);
