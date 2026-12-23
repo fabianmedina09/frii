@@ -30,8 +30,8 @@ Segunda extensión de este repositorio, en `tools/`: herramientas pequeñas para
 - Cada herramienta viene apagada y se activa desde la ventana.
 - La extensión no tiene acceso a ninguna página al instalarse. Lo pide al activar la primera herramienta que trabaja dentro de las páginas.
 - **Selector de color:** eliges un color de cualquier parte de la pantalla con el cuentagotas del propio navegador y queda copiado en hexadecimal; también se muestra en RGB y HSL. Guarda hasta 16 colores, que puedes volver a copiar o quitar uno por uno. No necesita acceso a las páginas. Solo en navegadores con cuentagotas propio (Chrome y derivados).
-- **Tecnologías de la página:** un botón lista con qué está hecha la página abierta (framework, gestor de contenido, analítica y demás), con su versión cuando se puede saber. Lee solo esa pestaña y solo al pulsar el botón; todo se compara en tu equipo y nada se envía. No ve lo que solo aparece en las cabeceras del servidor.
-- **Velocidad de video:** la ventana muestra la velocidad del video de la pestaña y deja cambiarla con los botones o escribiendo un valor. Con el interruptor de teclas, `S` baja y `D` sube la velocidad en cualquier página, de a 0,1; no actúa mientras escribes en un campo.
+- **Tecnologías de la página:** al abrir la ventana se lista con qué está hecha la página abierta (framework, gestor de contenido, analítica y demás), con su versión cuando se puede saber. Lee solo esa pestaña y solo cuando abres la ventana con la sección a la vista; todo se compara en tu equipo y nada se envía. No ve lo que solo aparece en las cabeceras del servidor.
+- **Velocidad de video:** la ventana muestra la velocidad del video de la pestaña y deja cambiarla con los botones o escribiendo un valor. Con el interruptor de teclas (en Ajustes), `S` baja y `D` sube la velocidad en cualquier página, de a 0,1; no actúa mientras escribes en un campo.
 - **Ventana a tu medida:** cada herramienta se pliega, se arrastra para cambiar el orden y se oculta desde Ajustes.
 
 Lo que comparten las dos extensiones (idioma, tipografía, estilos y piezas de interfaz) vive en `common/`.

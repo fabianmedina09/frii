@@ -91,6 +91,7 @@ try {
   await popup.waitForFunction(() => document.querySelector('#sections > section')?.dataset.section === 'tech', null, { timeout: 3000 }).catch(() => {});
   const stored = await worker.evaluate(async () => (await chrome.storage.local.get('layout')).layout);
   check('dragging a tool up changes the order, and all of it is remembered', JSON.stringify(stored) === '{"collapsed":["tech"],"hidden":["speed"],"order":["tech","color","speed"]}', JSON.stringify(stored));
+  check('the foot shows the version, support and report', /^Frii Tools \d/.test((await popup.locator('#about').textContent()) ?? '') && (await popup.locator('#donate').getAttribute('href')) === 'https://github.com/sponsors/fabianmedina09' && ((await popup.locator('#report').getAttribute('href')) ?? '').includes('/issues/new'));
   await popup.locator('[data-lang="es"]').click();
   await popup.waitForFunction(() => document.getElementById('tech-title')?.textContent === 'Tecnologías', null, { timeout: 3000 }).catch(() => {});
   check('the language switch turns the popup to Spanish', (await popup.locator('#tech-title').textContent()) === 'Tecnologías');

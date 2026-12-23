@@ -24,7 +24,7 @@
     "message": "blocked in this tab"
   },
   "totalLabel": {
-    "message": "Blocked in total"
+    "message": "Blocked"
   },
   "toggleLabel": {
     "message": "Turn Frii on or off"
@@ -61,5 +61,26 @@
   },
   "tipAnnoyances": {
     "message": "Hides newsletter pop-ups, notification prompts and social media buttons."
+  },
+  "periodWeek": {
+    "message": "Week"
+  },
+  "periodMonth": {
+    "message": "Month"
+  },
+  "periodAll": {
+    "message": "All"
+  },
+  "resetLabel": {
+    "message": "Blocked count"
+  },
+  "reset": {
+    "message": "Reset"
+  },
+  "resetConfirm": {
+    "message": "Reset?"
+  },
+  "license": {
+    "message": "GPL-3.0 license"
   }
 }

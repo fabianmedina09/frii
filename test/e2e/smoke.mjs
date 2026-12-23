@@ -191,6 +191,24 @@ try {
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.locator('#donate').filter({ hasText: /\S/ }).waitFor({ timeout: 5000 }).catch(() => {});
   check('the popup links to the donations page', (await popup.locator('#donate').getAttribute('href')) === 'https://github.com/sponsors/fabianmedina09' && (await popup.locator('#donate').textContent()) !== '');
+  check('the foot shows the version and the licence', /^Frii \d+\.\d+\.\d+$/.test((await popup.locator('#about').textContent()) ?? '') && (await popup.locator('#license').getAttribute('href'))?.endsWith('/LICENSE') === true);
+  await worker.evaluate(async () => {
+    const d = new Date();
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await chrome.storage.local.set({ hiddenTotal: 900, hiddenDaily: { [key]: 7 } });
+  });
+  await popup.locator('#period [data-value="week"]').click();
+  await popup.waitForFunction(() => document.getElementById('total')?.textContent === '7', null, { timeout: 3000 }).catch(() => {});
+  const week = await popup.locator('#total').textContent();
+  await popup.locator('#period [data-value="all"]').click();
+  await popup.waitForFunction(() => document.getElementById('total')?.textContent === '900', null, { timeout: 3000 }).catch(() => {});
+  check('the blocked count shows the week or the whole total', week === '7' && (await popup.locator('#total').textContent()) === '900', `${week} / ${await popup.locator('#total').textContent()}`);
+  await popup.locator('#settings-toggle').click();
+  await popup.locator('#reset').click();
+  await popup.locator('#reset').click();
+  await popup.waitForFunction(() => document.getElementById('total')?.textContent === '0', null, { timeout: 3000 }).catch(() => {});
+  check('the count starts over after confirming', (await popup.locator('#total').textContent()) === '0');
+  await popup.locator('#settings-toggle').click();
   const tip = await popup.locator('#list-cookies-label').getAttribute('data-tip');
   check('the optional lists explain themselves on hover', typeof tip === 'string' && tip.length > 20);
   await popup.locator('#settings-toggle').click();

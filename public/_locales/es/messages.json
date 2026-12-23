@@ -24,7 +24,7 @@
     "message": "bloqueados en esta pestaña"
   },
   "totalLabel": {
-    "message": "Bloqueados en total"
+    "message": "Bloqueados"
   },
   "toggleLabel": {
     "message": "Activar o pausar Frii"
@@ -61,5 +61,26 @@
   },
   "tipAnnoyances": {
     "message": "Oculta ventanas de boletín, avisos de notificaciones y botones de redes sociales."
+  },
+  "periodWeek": {
+    "message": "Semana"
+  },
+  "periodMonth": {
+    "message": "Mes"
+  },
+  "periodAll": {
+    "message": "Total"
+  },
+  "resetLabel": {
+    "message": "Conteo de bloqueados"
+  },
+  "reset": {
+    "message": "Reiniciar"
+  },
+  "resetConfirm": {
+    "message": "¿Reiniciar?"
+  },
+  "license": {
+    "message": "Licencia GPL-3.0"
   }
 }

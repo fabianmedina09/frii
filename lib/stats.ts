@@ -3,6 +3,54 @@ import { blockLimits } from './lists';
 
 /** Lifetime count of hidden ads, kept on this device only. */
 export const TOTAL_KEY = 'hiddenTotal';
+/** Counts per day, kept for the last weeks only, so the popup can show a week or a month. */
+export const DAILY_KEY = 'hiddenDaily';
+export const KEEP_DAYS = 35;
+export const PERIODS = ['week', 'month', 'all'] as const;
+export type Period = (typeof PERIODS)[number];
+export const PERIOD_KEY = 'statsPeriod';
+export const PERIOD_DAYS: Record<Exclude<Period, 'all'>, number> = { week: 7, month: 30 };
+
+/** "2026-12-23" for a moment, in the device's own time zone. */
+export function dayKey(date: Date): string {
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** The stored counts per day, without anything malformed. */
+export function cleanDaily(value: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return out;
+  for (const [day, count] of Object.entries(value)) {
+    if (DAY_RE.test(day) && typeof count === 'number' && Number.isFinite(count) && count > 0) out[day] = Math.floor(count);
+  }
+  return out;
+}
+
+/** Adds to a day and drops the days older than what is kept. */
+export function addToDay(daily: Record<string, number>, today: Date, amount: number): Record<string, number> {
+  const oldest = new Date(today);
+  oldest.setDate(oldest.getDate() - (KEEP_DAYS - 1));
+  const from = dayKey(oldest);
+  const key = dayKey(today);
+  const out: Record<string, number> = {};
+  for (const [day, count] of Object.entries(daily)) if (day >= from && day <= key) out[day] = count;
+  out[key] = (out[key] ?? 0) + amount;
+  return out;
+}
+
+/** What was counted in the last days, today included. */
+export function sumLast(daily: Record<string, number>, today: Date, days: number): number {
+  const first = new Date(today);
+  first.setDate(first.getDate() - (days - 1));
+  const from = dayKey(first);
+  const to = dayKey(today);
+  return Object.entries(daily).reduce((sum, [day, count]) => (day >= from && day <= to ? sum + count : sum), 0);
+}
+
+export const cleanPeriod = (value: unknown): Period => (PERIODS.includes(value as Period) ? (value as Period) : 'week');
+
 export const tabKey = (tabId: number): string => `hidden:${tabId}`;
 export const HIDDEN_MESSAGE = 'frii:hidden';
 
@@ -19,6 +67,35 @@ const asCount = (value: unknown): number =>
 
 export async function getTotal(): Promise<number> {
   return asCount((await browser.storage.local.get(TOTAL_KEY))[TOTAL_KEY]);
+}
+
+/** Adds to the lifetime total and to today's count. */
+async function addToTotal(amount: number): Promise<void> {
+  if (amount === 0) return;
+  const stored = await browser.storage.local.get([TOTAL_KEY, DAILY_KEY]);
+  await browser.storage.local.set({
+    [TOTAL_KEY]: asCount(stored[TOTAL_KEY]) + amount,
+    [DAILY_KEY]: addToDay(cleanDaily(stored[DAILY_KEY]), new Date(), amount),
+  });
+}
+
+/** The count for the period the popup shows. */
+export async function getCount(period: Period, today = new Date()): Promise<number> {
+  if (period === 'all') return getTotal();
+  return sumLast(cleanDaily((await browser.storage.local.get(DAILY_KEY))[DAILY_KEY]), today, PERIOD_DAYS[period]);
+}
+
+export async function getPeriod(): Promise<Period> {
+  return cleanPeriod((await browser.storage.local.get(PERIOD_KEY))[PERIOD_KEY]);
+}
+
+export async function setPeriod(period: Period): Promise<void> {
+  await browser.storage.local.set({ [PERIOD_KEY]: period });
+}
+
+/** Starts every count over. */
+export async function resetCounts(): Promise<void> {
+  await browser.storage.local.set({ [TOTAL_KEY]: 0, [DAILY_KEY]: {} });
 }
 
 export async function getTabCount(tabId: number): Promise<number> {
@@ -45,7 +122,7 @@ export async function record(tabId: number, message: HiddenMessage): Promise<num
   const key = tabKey(tabId);
   const tab = (message.fresh ? 0 : await getTabCount(tabId)) + message.delta;
   await browser.storage.session.set({ [key]: tab });
-  if (message.delta !== 0) await browser.storage.local.set({ [TOTAL_KEY]: (await getTotal()) + message.delta });
+  await addToTotal(message.delta);
   return tab;
 }
 
@@ -86,5 +163,5 @@ export async function sampleBlocked(): Promise<void> {
   if (now - last < SAMPLE_EVERY_MS) return;
   await browser.storage.session.set({ [SAMPLED_KEY]: now });
   const blocked = await blockedSince(last === 0 ? {} : { minTimeStamp: last });
-  if (blocked !== 0) await browser.storage.local.set({ [TOTAL_KEY]: (await getTotal()) + blocked });
+  await addToTotal(blocked);
 }

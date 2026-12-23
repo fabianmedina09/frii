@@ -17,6 +17,11 @@
     </header>
     <section id="settings" class="card settings" hidden>
       <div class="field"><span id="language-label"></span><span id="language"></span></div>
+      <div class="field"><span id="reset-label"></span><button id="reset" class="text-button" type="button"></button></div>
+    </section>
+    <section class="card stats rise">
+      <div class="stats-head"><span id="total-label"></span><span id="period"></span></div>
+      <strong id="total"></strong>
     </section>
     <main id="hero" class="rise">
       <p class="site"><span class="dot" aria-hidden="true"></span><span id="site"></span></p>
@@ -25,10 +30,6 @@
       <button id="site-toggle" class="site-toggle" type="button" hidden></button>
       <p id="reload-hint" class="hint" hidden></p>
     </main>
-    <section class="total rise">
-      <span id="total-label"></span>
-      <strong id="total"></strong>
-    </section>
     <section class="card extras rise">
       <h2 id="extras-title"></h2>
       <label class="row">
@@ -40,13 +41,6 @@
         <span class="switch"><input type="checkbox" id="list-annoyances" role="switch" /><span class="track" aria-hidden="true"></span></span>
       </label>
     </section>
-    <footer>
-      <span id="filters-date"></span>
-      <span class="links">
-        <a id="donate" href="https://github.com/sponsors/fabianmedina09" target="_blank" rel="noreferrer"></a>
-        <a id="report" target="_blank" rel="noreferrer"></a>
-      </span>
-    </footer>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
