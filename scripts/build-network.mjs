@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dnrRulesetFromRawLists } from '../vendor/ublock/src/js/static-dnr-filtering.js';
 import { buildCosmeticIndex } from './lib/cosmetic-index.mjs';
+import { pickHidingRulesFor } from './lib/scoped-filters.mjs';
 import { toShippedRules } from './lib/network-rules.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,6 +25,13 @@ for (const source of filters) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Download failed: ${res.status} ${url}`);
     lists.push({ name: `${source.repo}/${file}`, text: await res.text() });
+  }
+  // A broad list from which only the hiding rules for the named sites are taken.
+  for (const { file, hosts } of source.scoped ?? []) {
+    const url = `https://raw.githubusercontent.com/${source.repo}/${source.commit}/${file}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Download failed: ${res.status} ${url}`);
+    lists.push({ name: `${source.repo}/${file} (${hosts.join(', ')})`, text: pickHidingRulesFor(await res.text(), hosts) });
   }
 }
 

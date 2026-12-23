@@ -61,6 +61,14 @@
         "easylist/easylist_specific_hide.txt",
         "easylist/easylist_thirdparty.txt",
         "easylist/easylist_thirdparty_popup.txt"
+      ],
+      "scoped": [
+        {
+          "file": "fanboy-addon/fanboy_newsletter_specific_hide.txt",
+          "hosts": [
+            "medium.com"
+          ]
+        }
       ]
     }
   ],

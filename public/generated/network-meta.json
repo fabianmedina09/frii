@@ -12,12 +12,12 @@
   "cosmetic": {
     "generic": 13357,
     "high": 490,
-    "specificHosts": 10487,
+    "specificHosts": 10488,
     "exceptHosts": 943,
     "skipped": {
       "procedural": 1091,
       "unsafe": 0
     },
-    "sha256": "2b7df6a1aea90dbdc7aa2eb99fe186af202d27aa01e88cf4586803707fecf036"
+    "sha256": "c3fae1e48d64eb00da2146f1353a5eabc2cb9e59c5f47037ada8a1395e38f686"
   }
 }
