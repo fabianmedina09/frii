@@ -183,6 +183,16 @@
    "exclude": []
   },
   {
+   "name": "no-xhr-if",
+   "args": [
+    "/\\/api\\/stats\\/atr\\?.+?&rt=\\d+\\.\\d+.+?&volume=\\d+&cbr=.+?&fexp=v1%[-%0-9C]{300,}&.+?&muted=\\d(&vis=3)?&docid=/ method:POST"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
    "name": "json-prune",
    "args": [
     "playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots legacyImportant"
@@ -445,6 +455,139 @@
    "selector": "#toast:has(> #text-container > yt-formatted-string#text.yt-notification-action-renderer)",
    "include": [
     "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#contents > ytd-rich-item-renderer:has(> ytd-ad-slot-renderer)",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#description-inner > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#shopping-timely-shelf",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#shorts-inner-container > .ytd-shorts:has(> .ytd-reel-video-renderer > ytd-ad-slot-renderer)",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#sticker-layer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-section-list-renderer > .ytd-item-section-renderer > ytd-search-pyv-renderer.ytd-item-section-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-two-column-browse-results-renderer > ytd-rich-grid-renderer > #masthead-ad.ytd-rich-grid-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-watch-flexy > .ytd-watch-next-secondary-results-renderer > ytd-ad-slot-renderer.ytd-watch-next-secondary-results-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-watch-flexy > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytp-suggested-action > .ytp-suggested-action-badge",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytp-timely-shelf-overlay",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "lazy-list > ad-slot-renderer",
+   "include": [
+    "m.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "yt-overlay-product-sticker",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer)",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "ytm-companion-slot[data-content-type] > ytm-companion-ad-renderer",
+   "include": [
+    "m.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "ytm-rich-item-renderer:has(> ad-slot-renderer)",
+   "include": [
+    "m.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".grid.ytd-browse > #primary > .style-scope > .ytd-rich-grid-renderer > .ytd-rich-grid-renderer > .ytd-ad-slot-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-rich-item-renderer.style-scope > .ytd-rich-item-renderer > .ytd-ad-slot-renderer.style-scope",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "ytd-item-section-renderer > .ytd-item-section-renderer > ytd-ad-slot-renderer.style-scope",
+   "include": [
+    "youtube.com"
    ],
    "exclude": []
   }

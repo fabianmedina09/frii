@@ -11,15 +11,26 @@
       "LICENSE.txt"
     ]
   },
-  "filters": {
-    "repo": "uBlockOrigin/uAssets",
-    "branch": "master",
-    "commit": "9ba9e217f0739fb77cb589604a5fd46e324be79b",
-    "files": [
-      "filters/filters.txt",
-      "filters/quick-fixes.txt"
-    ]
-  },
+  "filters": [
+    {
+      "repo": "uBlockOrigin/uAssets",
+      "branch": "master",
+      "commit": "9ba9e217f0739fb77cb589604a5fd46e324be79b",
+      "files": [
+        "filters/filters.txt",
+        "filters/privacy.txt",
+        "filters/quick-fixes.txt"
+      ]
+    },
+    {
+      "repo": "easylist/easylist",
+      "branch": "master",
+      "commit": "d78c70037354d817c44734deff8e8847ae8688b6",
+      "files": [
+        "easylist/easylist_specific_hide.txt"
+      ]
+    }
+  ],
   "hosts": [
     "youtube.com",
     "www.youtube.com",

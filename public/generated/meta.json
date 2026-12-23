@@ -1,8 +1,18 @@
 {
   "filters": {
-    "repo": "uBlockOrigin/uAssets",
-    "commit": "9ba9e217f0739fb77cb589604a5fd46e324be79b",
-    "date": "2026-12-22T22:24:58Z"
+    "date": "2026-12-23T03:22:52Z",
+    "sources": [
+      {
+        "repo": "uBlockOrigin/uAssets",
+        "commit": "9ba9e217f0739fb77cb589604a5fd46e324be79b",
+        "date": "2026-12-22T22:24:58Z"
+      },
+      {
+        "repo": "easylist/easylist",
+        "commit": "d78c70037354d817c44734deff8e8847ae8688b6",
+        "date": "2026-12-23T03:22:52Z"
+      }
+    ]
   },
   "engine": {
     "repo": "gorhill/uBlock",
@@ -10,9 +20,9 @@
     "commit": "832faa22c8a42c1b580b396c7c6e4d822cc7edbd"
   },
   "counts": {
-    "scriptlets": 34,
+    "scriptlets": 35,
     "selectors": 0,
-    "scopedSelectors": 1,
+    "scopedSelectors": 20,
     "skippedProcedural": 1,
     "skippedRegexDomain": 2,
     "skippedUnsafeSelector": 0

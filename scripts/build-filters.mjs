@@ -23,30 +23,35 @@ const SHA_RE = /^[0-9a-f]{40}$/;
 const headers = { 'User-Agent': 'frii-build', Accept: 'application/vnd.github+json' };
 if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
-if (process.argv.includes('--update')) {
-  const res = await fetch(`https://api.github.com/repos/${filters.repo}/commits/${filters.branch}`, { headers });
-  if (!res.ok) throw new Error(`Cannot resolve ${filters.repo}@${filters.branch}: ${res.status}`);
-  const latest = (await res.json()).sha;
-  if (!SHA_RE.test(latest)) throw new Error('Unexpected commit id from the API');
-  filters.commit = latest;
-  writeFileSync(join(root, 'sources.json'), JSON.stringify(sources, null, 2) + '\n');
-}
-
-if (!SHA_RE.test(filters.commit ?? '')) {
-  throw new Error('sources.json: filters.commit must be a full commit SHA');
-}
-const commit = filters.commit;
-const commitRes = await fetch(`https://api.github.com/repos/${filters.repo}/commits/${commit}`, { headers });
-if (!commitRes.ok) throw new Error(`Cannot read ${filters.repo}@${commit}: ${commitRes.status}`);
-const commitDate = (await commitRes.json()).commit.committer.date;
-
+const update = process.argv.includes('--update');
 const parsed = [];
-for (const file of filters.files) {
-  const url = `https://raw.githubusercontent.com/${filters.repo}/${commit}/${file}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Download failed: ${res.status} ${url}`);
-  parsed.push(parseFilterList(await res.text(), hosts, { ArglistParser }));
+const metaSources = [];
+for (const source of filters) {
+  if (update) {
+    const res = await fetch(`https://api.github.com/repos/${source.repo}/commits/${source.branch}`, { headers });
+    if (!res.ok) throw new Error(`Cannot resolve ${source.repo}@${source.branch}: ${res.status}`);
+    const latest = (await res.json()).sha;
+    if (!SHA_RE.test(latest)) throw new Error('Unexpected commit id from the API');
+    source.commit = latest;
+  }
+  if (!SHA_RE.test(source.commit ?? '')) {
+    throw new Error(`sources.json: ${source.repo} needs a full commit SHA`);
+  }
+  const commitRes = await fetch(`https://api.github.com/repos/${source.repo}/commits/${source.commit}`, { headers });
+  if (!commitRes.ok) throw new Error(`Cannot read ${source.repo}@${source.commit}: ${commitRes.status}`);
+  const date = (await commitRes.json()).commit.committer.date;
+  metaSources.push({ repo: source.repo, commit: source.commit, date });
+
+  for (const file of source.files) {
+    const url = `https://raw.githubusercontent.com/${source.repo}/${source.commit}/${file}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Download failed: ${res.status} ${url}`);
+    parsed.push(parseFilterList(await res.text(), hosts, { ArglistParser }));
+  }
 }
+if (update) writeFileSync(join(root, 'sources.json'), JSON.stringify(sources, null, 2) + '\n');
+// The date shown to people is the newest among the sources.
+const newest = metaSources.map((s) => s.date).sort().at(-1);
 const { scriptlets, selectors, skipped } = mergeParsed(parsed);
 if (scriptlets.length === 0) throw new Error('No scriptlet filters found: refusing to build an empty package');
 
@@ -71,7 +76,7 @@ writeFileSync(
 writeFileSync(join(root, 'public/generated/cosmetic.css'), cssLines.join('\n') + '\n');
 const { paths: _paths, ...engine } = sources.ublock;
 const meta = {
-  filters: { repo: filters.repo, commit, date: commitDate },
+  filters: { date: newest, sources: metaSources },
   engine,
   counts: {
     scriptlets: scriptlets.length,
@@ -83,4 +88,4 @@ const meta = {
   },
 };
 writeFileSync(join(root, 'public/generated/meta.json'), JSON.stringify(meta, null, 2) + '\n');
-console.log(`filters ${commit.slice(0, 7)} (${commitDate})`, meta.counts);
+console.log(`filters ${newest}`, metaSources.map((s) => `${s.repo}@${s.commit.slice(0, 7)}`).join(' '), meta.counts);

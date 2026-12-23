@@ -21,14 +21,19 @@ const playerJson = JSON.stringify({
 });
 const fixtureHtml = `<!doctype html><html><head><title>fixture</title>
 <script>var ytInitialPlayerResponse = ${playerJson};</script>
-</head><body><div id="player"></div></body></html>`;
+</head><body><div id="player"></div>
+<div id="contents"><ytd-rich-item-renderer id="feed-ad"><ytd-ad-slot-renderer>ad</ytd-ad-slot-renderer></ytd-rich-item-renderer>
+<ytd-rich-item-renderer id="feed-video">video</ytd-rich-item-renderer></div></body></html>`;
 const profile = mkdtempSync(join(tmpdir(), 'frii-e2e-'));
 
 const probe = async () => {
   const sample = JSON.parse('{"playerResponse":{"adPlacements":[1],"adSlots":[1]},"keep":1}');
   const initial = globalThis.ytInitialPlayerResponse;
   const fetched = await (await fetch('/youtubei/v1/player?prettyPrint=false', { method: 'POST' })).json();
+  const shown = (id) => getComputedStyle(document.getElementById(id)).display !== 'none';
   return {
+    feedAdShown: shown('feed-ad'),
+    feedVideoShown: shown('feed-video'),
     fetchHasAds: fetched.adPlacements !== undefined || fetched.adSlots !== undefined,
     fetchKeepsVideo: fetched.videoDetails?.videoId === 'fixture',
     keepsVideo: initial?.videoDetails?.videoId === 'fixture',
@@ -76,12 +81,13 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(String(e)));
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.goto(url, { waitUntil: 'load' });
   const on = await page.evaluate(probe);
   console.log('enabled:', JSON.stringify(on));
   check('page script strips ad fields from parsed player JSON', on.prunesJson);
   check('initial player response carries no ad fields', on.hasInitialResponse && !on.initialHasAds && on.keepsVideo);
   check('fetched player response carries no ad fields', !on.fetchHasAds && on.fetchKeepsVideo);
+  check('sponsored card in the feed is hidden, videos stay', !on.feedAdShown && on.feedVideoShown);
   const own = pageErrors.filter((e) => e.includes(extensionId));
   check('no errors thrown from the extension', own.length === 0, own.join(' | '));
 
@@ -98,7 +104,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   const off = await page.evaluate(probe);
   console.log('paused: ', JSON.stringify(off));
-  check('pausing Frii stops the page script', off.prunesJson === false && off.initialHasAds && off.fetchHasAds);
+  check('pausing Frii stops the page script', off.prunesJson === false && off.initialHasAds && off.fetchHasAds && off.feedAdShown);
 } finally {
   await context.close();
   rmSync(profile, { recursive: true, force: true });
