@@ -14,12 +14,15 @@
     "dev:firefox": "wxt -b firefox --mv3",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox --mv3",
+    "build:tools": "wxt build tools",
+    "build:tools:firefox": "wxt build tools -b firefox --mv3",
+    "dev:tools": "wxt tools",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox --mv3",
-    "typecheck": "wxt prepare && tsc --noEmit",
+    "typecheck": "wxt prepare && tsc --noEmit && wxt prepare tools && tsc --noEmit -p tools",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "node test/e2e/smoke.mjs"
+    "test:e2e": "node test/e2e/smoke.mjs && node test/e2e/tools.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

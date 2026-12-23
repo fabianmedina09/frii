@@ -7,7 +7,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       // The logic lives here; entrypoints are thin and covered by the browser test.
-      include: ['lib/**/*.ts', 'scripts/lib/**/*.mjs'],
+      include: ['lib/**/*.ts', 'scripts/lib/**/*.mjs', 'tools/lib/**/*.ts'],
       reporter: ['text-summary', 'text'],
       // A floor that only moves up: raise it when coverage grows.
       thresholds: { lines: 85, functions: 80, branches: 80, statements: 85 },

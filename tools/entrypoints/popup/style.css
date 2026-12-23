@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f8f8;
+  --card: #ffffff;
+  --text: #0c2a33;
+  --muted: #5b7279;
+  --line: #dde8e9;
+  --mint: #3fe3b4;
+  --teal: #0a9d97;
+  --deep: #075a7c;
+  --off: #9aa9ad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1a1f;
+    --card: #12262d;
+    --text: #e9f4f3;
+    --muted: #8fa7ac;
+    --line: #1e3740;
+    --off: #5d7379;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  width: 320px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+p { margin: 0; }
+
+header { display: flex; align-items: center; gap: 8px; padding: 14px 16px 12px; }
+.logo { display: block; }
+h1 { margin: 0; flex: 1; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+
+.switch { position: relative; display: block; width: 44px; height: 26px; cursor: pointer; }
+.switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.track { pointer-events: none; position: absolute; inset: 0; border-radius: 13px; background: var(--off); transition: background 0.2s; }
+.track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.2s;
+}
+.switch input:checked + .track { background: linear-gradient(135deg, var(--mint), var(--teal)); }
+.switch input:checked + .track::after { transform: translateX(18px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--deep); outline-offset: 2px; }
+
+.tools { margin: 0 12px 12px; padding: 4px 16px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; }
+.row + .row { border-top: 1px solid var(--line); }
+.name { display: block; font-weight: 600; }
+.keys { display: block; color: var(--muted); font-size: 12px; }
+.hint { margin: 0 16px 14px; color: var(--muted); font-size: 12px; }

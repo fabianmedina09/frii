@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Frii Tools</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <img class="logo" src="/icon/128.png" alt="" width="32" height="32" />
+      <h1>Frii Tools</h1>
+    </header>
+    <section class="tools">
+      <label class="row">
+        <span>
+          <span id="tool-speed-label" class="name"></span>
+          <span id="tool-speed-keys" class="keys"></span>
+        </span>
+        <span class="switch"><input type="checkbox" id="tool-speed" role="switch" /><span class="track" aria-hidden="true"></span></span>
+      </label>
+    </section>
+    <p id="hint" class="hint" hidden></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
