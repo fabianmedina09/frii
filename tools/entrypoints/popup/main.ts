@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { formats, inkFor } from '../../lib/color';
 import { getColors, getTools, rememberColor, setTool } from '../../lib/settings';
+import { byCategory, collectGlobals, collectPage, detect, domQueries, jsChains, type Db } from '../../lib/tech';
 import { PAGE_ORIGINS, TOOLS } from '../../lib/tools';
 
 type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
@@ -94,6 +95,68 @@ if (EyeDropper !== undefined) {
     await copy(hex);
   });
 }
+
+// Technologies of the current page. Opening this popup gives access to that one tab; the page
+// is read only when the button is pressed, and the matching happens here, in the popup.
+const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+const detectButton = $<HTMLButtonElement>('detect');
+detectButton.textContent = t('detectTech');
+detectButton.disabled = tab?.id === undefined || !/^https?:/.test(tab.url ?? '');
+
+function showTech(groups: ReturnType<typeof byCategory>): void {
+  const nodes: HTMLElement[] = [];
+  for (const [category, items] of groups) {
+    const title = document.createElement('h2');
+    title.textContent = category;
+    const list = document.createElement('ul');
+    for (const item of items) {
+      const row = document.createElement('li');
+      const name = document.createElement(item.website === '' ? 'span' : 'a');
+      name.textContent = item.name;
+      if (name instanceof HTMLAnchorElement) {
+        name.href = item.website;
+        name.target = '_blank';
+        name.rel = 'noreferrer';
+      }
+      const version = document.createElement('span');
+      version.className = 'version';
+      version.textContent = item.version;
+      row.append(name, version);
+      list.append(row);
+    }
+    nodes.push(title, list);
+  }
+  if (nodes.length === 0) {
+    const none = document.createElement('p');
+    none.textContent = t('noTech');
+    nodes.push(none);
+  }
+  $('tech-list').replaceChildren(...nodes);
+}
+
+detectButton.addEventListener('click', async () => {
+  const tabId = tab?.id;
+  if (tabId === undefined) return;
+  detectButton.disabled = true;
+  try {
+    const db = (await (await fetch(browser.runtime.getURL('/generated/technologies.json'))).json()) as Db;
+    const [page] = await browser.scripting.executeScript({ target: { tabId }, func: collectPage, args: [domQueries(db)] });
+    const [globals] = await browser.scripting.executeScript({
+      target: { tabId },
+      world: 'MAIN',
+      func: collectGlobals,
+      args: [jsChains(db)],
+    });
+    if (page?.result === undefined) throw new Error('unreadable');
+    showTech(byCategory(detect(db, { ...page.result, js: globals?.result ?? {} })));
+  } catch {
+    const failed = document.createElement('p');
+    failed.textContent = t('techFailed');
+    $('tech-list').replaceChildren(failed);
+  } finally {
+    detectButton.disabled = false;
+  }
+});
 
 await render();
 browser.storage.onChanged.addListener(() => void render());

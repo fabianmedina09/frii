@@ -8,7 +8,8 @@ export default defineConfig({
     version: '0.0.1',
     description: '__MSG_extDescription__',
     default_locale: 'es',
-    permissions: ['storage', 'scripting'],
+    // activeTab: reading the current tab for the technology list, on a click in the popup only.
+    permissions: ['storage', 'scripting', 'activeTab'],
     optional_host_permissions: ['http://*/*', 'https://*/*'],
     ...(browser === 'firefox'
       ? {

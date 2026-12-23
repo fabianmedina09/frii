@@ -186,5 +186,11 @@
     "www.youtubekids.com",
     "youtube-nocookie.com",
     "www.youtube-nocookie.com"
-  ]
+  ],
+  "technologies": {
+    "repo": "enthec/webappanalyzer",
+    "branch": "main",
+    "commit": "1cef33b393b9f120abc7a6fa15c71c74a3b9ff49",
+    "date": "2026-12-23T14:36:56Z"
+  }
 }
