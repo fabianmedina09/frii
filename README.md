@@ -29,6 +29,7 @@ Segunda extensión de este repositorio, en `tools/`: herramientas pequeñas para
 
 - Cada herramienta viene apagada y se activa desde la ventana.
 - La extensión no tiene acceso a ninguna página al instalarse. Lo pide al activar la primera herramienta que trabaja dentro de las páginas.
+- **Selector de color:** eliges un color de cualquier parte de la pantalla con el cuentagotas del propio navegador y queda copiado en hexadecimal; también se muestra en RGB y HSL, con los últimos ocho colores a mano. No necesita acceso a las páginas. Solo en navegadores con cuentagotas propio (Chrome y derivados).
 - **Velocidad de video:** `S` baja y `D` sube la velocidad del video o audio de la página, de a 0,1. No actúa mientras escribes en un campo.
 
 | Comando | Qué hace |
