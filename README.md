@@ -1,0 +1,74 @@
+# Frii
+
+Bloqueador de anuncios libre y simple para el navegador. *Free, simple ad blocker for your browser.*
+
+> Estado: en desarrollo. Se puede construir y cargar a mano; todavía no está en las tiendas.
+> *Status: in development. It can be built and loaded by hand; it is not in the stores yet.*
+
+## Qué promete
+
+- **Sin plan pago.** Todas las funciones son gratis. Las donaciones nunca desbloquean nada.
+- **Sin "anuncios aceptables".** Nadie paga para que su anuncio pase.
+- **Sin datos.** No recolecta navegación ni telemetría, y no hace peticiones a servidores propios.
+- **Simple.** Un interruptor y una pantalla, en español y en inglés.
+- **Abierto.** El paquete de cada tienda se puede reconstruir desde este repositorio.
+
+## Qué no promete
+
+Bloquear el 100 % de los anuncios siempre. Las plataformas de video cambian a diario y a veces el bloqueo se rompe por unos días. La fecha de los filtros estará siempre visible.
+
+## Cómo funciona
+
+Frii no inventa filtros. Empaqueta las listas y los scripts que mantiene la comunidad y publica versiones con frecuencia. Los créditos y las licencias de cada fuente están en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+Navegadores previstos: Chrome, Firefox y Edge (Manifest V3).
+
+## Desarrollo
+
+Requiere Node 24 y pnpm.
+
+```bash
+pnpm install
+pnpm prepare:all     # baja el motor y genera los filtros, ambos fijados por commit
+pnpm update:filters  # mueve los filtros al último commit de las listas
+pnpm build           # Chrome y Edge: .output/chrome-mv3
+pnpm build:firefox   # Firefox: .output/firefox-mv3
+pnpm test            # pruebas de unidad
+pnpm test:e2e        # carga la extensión en Chromium contra una página de prueba local
+```
+
+Para probarla en Chrome: `chrome://extensions`, activar "Modo de desarrollador", "Cargar descomprimida" y elegir `.output/chrome-mv3`. En Firefox: `about:debugging`, "Este Firefox", "Cargar complemento temporal" y elegir `.output/firefox-mv3/manifest.json`.
+
+Hoy cubre solo YouTube. `sources.json` fija por commit el motor y las listas de filtros. Lo generado (`generated/` y `public/generated/`) está versionado: actualizar los filtros es siempre un pull request con su diferencia a la vista, porque esos filtros deciden qué código corre en la página.
+
+## Contribuir
+
+Lee [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar una vulnerabilidad, sigue [SECURITY.md](SECURITY.md); no abras un issue público.
+
+## Licencia
+
+[GPL-3.0](LICENSE).
+
+---
+
+## In English
+
+Frii is a free and open-source ad blocker. No paid plan, no "acceptable ads", no data collection, no requests to servers of our own. It packages community-maintained filter lists and ships updates often. It does not promise to block every ad at all times.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.md) to report a vulnerability. Licensed under [GPL-3.0](LICENSE).
+
+## Qué hace hoy
+
+- **En cualquier sitio:** bloquea las peticiones de anuncios y rastreadores con reglas de red (`declarativeNetRequest`), generadas desde EasyList y las listas de uBlock Origin con el conversor del propio uBlock Origin. Solo se empaquetan reglas que bloquean o permiten una petición; ninguna puede redirigir ni reescribir.
+- **En cualquier sitio:** oculta los anuncios que quedan dentro de la página. La extensión solo mira qué ids y clases usa la página para elegir las reglas que aplican; no lee su contenido ni lo envía a ningún lado.
+- **En YouTube:** además quita los anuncios del reproductor.
+
+## Permisos
+
+| Permiso | Para qué |
+| :-- | :-- |
+| `declarativeNetRequest` | Bloquear peticiones de anuncios en cualquier sitio. No da acceso al contenido de las páginas. |
+| `declarativeNetRequestFeedback` | Contar cuántas peticiones se bloquearon. |
+| `activeTab` | Mostrar en la ventana el sitio de la pestaña actual, solo al hacer clic en el ícono. |
+| `scripting` y acceso a los sitios web | Ocultar los anuncios dentro de las páginas y, en YouTube, quitarlos del reproductor. |
+| `storage` | Guardar si está en pausa y el contador, solo en tu navegador. |

@@ -1,0 +1,164 @@
+// Loads the built extension in Chromium and checks, on a covered hostname, that:
+//   1. the page script runs without errors and strips ad fields from player data;
+//   2. pausing Frii from its popup stops that on the next load.
+// Hermetic: requests to the covered host are answered locally with a fixture page,
+// so nothing is sent to the real site.
+// Run with: pnpm build && pnpm test:e2e
+import { chromium } from 'playwright';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const extension = join(root, '.output/chrome-mv3');
+const url = 'https://www.youtube.com/watch?v=fixture';
+const playerJson = JSON.stringify({
+  adPlacements: [{ ad: 1 }],
+  adSlots: [{ ad: 1 }],
+  playerAds: [{ ad: 1 }],
+  videoDetails: { videoId: 'fixture' },
+});
+const fixtureHtml = `<!doctype html><html><head><title>fixture</title>
+<script>var ytInitialPlayerResponse = ${playerJson};</script>
+<script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
+</head><body><div id="player"></div>
+<div id="contents"><ytd-rich-item-renderer id="feed-ad"><ytd-ad-slot-renderer>ad</ytd-ad-slot-renderer></ytd-rich-item-renderer>
+<ytd-rich-item-renderer id="feed-video">video</ytd-rich-item-renderer></div></body></html>`;
+const profile = mkdtempSync(join(tmpdir(), 'frii-e2e-'));
+
+const probe = async () => {
+  const sample = JSON.parse('{"playerResponse":{"adPlacements":[1],"adSlots":[1]},"keep":1}');
+  const initial = globalThis.ytInitialPlayerResponse;
+  const fetched = await (await fetch('/youtubei/v1/player?prettyPrint=false', { method: 'POST' })).json();
+  const shown = (id) => getComputedStyle(document.getElementById(id)).display !== 'none';
+  return {
+    feedAdShown: shown('feed-ad'),
+    feedVideoShown: shown('feed-video'),
+    fetchHasAds: fetched.adPlacements !== undefined || fetched.adSlots !== undefined,
+    fetchKeepsVideo: fetched.videoDetails?.videoId === 'fixture',
+    keepsVideo: initial?.videoDetails?.videoId === 'fixture',
+    host: location.hostname,
+    prunesJson: sample.playerResponse.adPlacements === undefined && sample.keep === 1,
+    hasInitialResponse: initial !== undefined && initial !== null,
+    initialHasAds:
+      initial != null &&
+      (initial.adPlacements !== undefined || initial.playerAds !== undefined || initial.adSlots !== undefined),
+  };
+};
+
+let failed = false;
+const check = (label, ok, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${detail ? ' — ' + detail : ''}`);
+  if (!ok) failed = true;
+};
+
+const context = await chromium.launchPersistentContext(profile, {
+  channel: 'chromium',
+  headless: true,
+  args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+});
+try {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  const extensionId = new URL(worker.url()).host;
+  // Registration happens in onInstalled; wait until it is visible.
+  await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      if ((await chrome.scripting.getRegisteredContentScripts()).length !== 0) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('content script was never registered');
+  });
+
+  const outcome = (request) =>
+    worker.evaluate(async (r) => (await chrome.declarativeNetRequest.testMatchOutcome(r)).matchedRules.length, request);
+  const adRequest = { url: 'https://securepubads.g.doubleclick.net/tag/js/gpt.js', type: 'script', initiator: 'https://example.com' };
+  const rulesLoaded = await worker.evaluate(async () => (await chrome.declarativeNetRequest.getEnabledRulesets()).includes('network'));
+  check('network rules are loaded', rulesLoaded);
+  check('a known ad request is blocked on any site', (await outcome(adRequest)) > 0);
+  check('an ordinary request is not blocked', (await outcome({ url: 'https://example.com/app.js', type: 'script', initiator: 'https://example.com' })) === 0);
+
+  await context.route('https://example.org/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><title>other</title><div id="AD_160">ad</div><div id="AD_300" class="second">ad</div><p id="text">text</p>',
+    }),
+  );
+  await context.route('https://www.youtube.com/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.startsWith('/youtubei/v1/player')) {
+      return route.fulfill({ contentType: 'application/json', body: playerJson });
+    }
+    if (path === '/watch') return route.fulfill({ contentType: 'text/html', body: fixtureHtml });
+    return route.fulfill({ status: 204, body: '' });
+  });
+
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(String(e)));
+  await page.goto(url, { waitUntil: 'load' });
+  // Hiding rules arrive a moment after the page starts loading.
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('feed-ad')).display === 'none', null, { timeout: 5000 }).catch(() => {});
+  const on = await page.evaluate(probe);
+  console.log('enabled:', JSON.stringify(on));
+  check('page script strips ad fields from parsed player JSON', on.prunesJson);
+  check('initial player response carries no ad fields', on.hasInitialResponse && !on.initialHasAds && on.keepsVideo);
+  check('fetched player response carries no ad fields', !on.fetchHasAds && on.fetchKeepsVideo);
+  check('sponsored card in the feed is hidden, videos stay', !on.feedAdShown && on.feedVideoShown);
+  // The counter scans once the page is idle; give it a moment to report.
+  const counted = await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      const { hiddenTotal } = await chrome.storage.local.get('hiddenTotal');
+      if (hiddenTotal) return hiddenTotal;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return 0;
+  });
+  check('the hidden card is counted once', counted === 1, `counted ${counted}`);
+  const blockedInTab = await worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: 'https://www.youtube.com/*' });
+    return (await chrome.declarativeNetRequest.getMatchedRules({ tabId: tab.id })).rulesMatchedInfo.length;
+  });
+  check('the ad request made by the page is blocked and counted', blockedInTab === 1, `counted ${blockedInTab}`);
+  const other = await context.newPage();
+  await other.goto('https://example.org/', { waitUntil: 'load' });
+  await other.waitForFunction(() => getComputedStyle(document.getElementById('AD_160')).display === 'none', null, { timeout: 5000 }).catch(() => {});
+  const otherShown = await other.evaluate(() => ({
+    ad: getComputedStyle(document.getElementById('AD_160')).display !== 'none',
+    ins: getComputedStyle(document.querySelector('.second')).display !== 'none',
+    text: getComputedStyle(document.getElementById('text')).display !== 'none',
+    styles: document.querySelectorAll('style').length,
+  }));
+  check('generic ads are hidden on any site, content stays', !otherShown.ad && !otherShown.ins && otherShown.text);
+  check('hiding adds nothing to the page itself', otherShown.styles === 0);
+  await other.evaluate(() => { document.getElementById('text').insertAdjacentHTML('afterend', '<div id="late">late</div>'); });
+  await other.waitForTimeout(400);
+  await other.evaluate(() => { document.getElementById('late').className = 'ad-banner-slot'; });
+  const lateHidden = await other
+    .waitForFunction(() => getComputedStyle(document.getElementById('late')).display === 'none', null, { timeout: 5000 })
+    .then(() => true, () => false);
+  check('a class set after loading is hidden too', lateHidden);
+  await other.close();
+  const own = pageErrors.filter((e) => e.includes(extensionId));
+  check('no errors thrown from the extension', own.length === 0, own.join(' | '));
+
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.locator('#enabled').uncheck();
+  await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      if ((await chrome.scripting.getRegisteredContentScripts()).length === 0) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('content script still registered after pausing');
+  });
+  check('pausing Frii stops network blocking', (await outcome(adRequest)) === 0);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const off = await page.evaluate(probe);
+  console.log('paused: ', JSON.stringify(off));
+  check('pausing Frii stops the page script', off.prunesJson === false && off.initialHasAds && off.fetchHasAds && off.feedAdShown);
+} finally {
+  await context.close();
+  rmSync(profile, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,32 @@
+{
+  "extDescription": {
+    "message": "Bloqueador de anuncios libre y simple. Sin plan pago, sin anuncios aceptables, sin datos."
+  },
+  "reloadHint": {
+    "message": "Recarga la página para aplicar el cambio."
+  },
+  "filtersDate": {
+    "message": "Filtros del $1"
+  },
+  "report": {
+    "message": "Reportar un fallo"
+  },
+  "stateActive": {
+    "message": "Activo en $1"
+  },
+  "statePaused": {
+    "message": "En pausa"
+  },
+  "stateUncovered": {
+    "message": "Frii no actúa en esta página"
+  },
+  "hiddenInTab": {
+    "message": "bloqueados en esta pestaña"
+  },
+  "totalLabel": {
+    "message": "Bloqueados en total"
+  },
+  "toggleLabel": {
+    "message": "Activar o pausar Frii"
+  }
+}

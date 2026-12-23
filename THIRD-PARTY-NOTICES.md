@@ -1,0 +1,13 @@
+# Avisos de terceros
+
+Frii reutiliza trabajo de la comunidad. Aquí se lista cada fuente con su licencia a medida que se incorpora al paquete.
+
+| Fuente | Qué aporta | Licencia |
+| :-- | :-- | :-- |
+| [uBlock Origin](https://github.com/gorhill/uBlock), de Raymond Hill y colaboradores | El código de los scriptlets que se ejecutan en la página (`src/js/resources` y sus auxiliares). Se empaqueta sin modificar, fijado por commit en `sources.json`. | GPL-3.0-or-later |
+| [uAssets](https://github.com/uBlockOrigin/uAssets), del equipo de uBlock Origin | Los filtros (`filters/filters.txt`, `filters/privacy.txt` y `filters/quick-fixes.txt`). De ellos se toman, al construir, los que aplican a los sitios cubiertos. `test/fixtures/youtube-filters.txt` es un extracto usado solo en pruebas. | GPL-3.0 |
+| [EasyList](https://github.com/easylist/easylist), de sus autores | Las reglas que ocultan anuncios dentro de la página (`easylist/easylist_specific_hide.txt`), solo las de los sitios cubiertos, y las reglas de red de la carpeta `easylist/`, para todos los sitios, junto con EasyPrivacy (`easyprivacy/`) para rastreadores y analítica. De su lista de molestias (`fanboy-addon/`), solo las reglas que ocultan avisos de registro en los sitios nombrados en `sources.json`. | GPL-3.0-or-later o CC BY-SA 3.0, a elección ([licencia](https://easylist.to/pages/licence.html)) |
+
+El commit exacto de cada fuente queda en `generated/meta.json` dentro del paquete.
+
+Toda fuente nueva se agrega a esta tabla, con su enlace y su licencia, en el mismo cambio que la incorpore.

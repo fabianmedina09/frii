@@ -1,0 +1,595 @@
+{
+ "scriptlets": [
+  {
+   "name": "trusted-replace-xhr-response",
+   "args": [
+    "\"adPlacements\"",
+    "\"no_ads\"",
+    "/playlist\\?list=|\\/player(?:\\?.+)?$|watch\\?[tv]=/"
+   ],
+   "include": [
+    "tv.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-replace-xhr-response",
+   "args": [
+    "/\"adPlacements.*?([A-Z]\"\\}|\"\\}{2,4})\\}\\],/",
+    "",
+    "/playlist\\?list=|\\/player(?:\\?.+)?$|watch\\?[tv]=/"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-replace-xhr-response",
+   "args": [
+    "/\"adPlacements.*?(\"adSlots\"|\"adBreakHeartbeatParams\")/gms",
+    "$1",
+    "/\\/player(?:\\?.+)?$/"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-rpfr",
+   "args": [
+    "\"adPlacements\"",
+    "\"no_ads\"",
+    "player?"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-rpfr",
+   "args": [
+    "\"adSlots\"",
+    "\"no_ads\"",
+    "player?"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "set",
+   "args": [
+    "ytInitialPlayerResponse.playerAds",
+    "undefined"
+   ],
+   "include": [
+    "m.youtube.com",
+    "music.youtube.com",
+    "tv.youtube.com",
+    "www.youtube.com",
+    "youtubekids.com",
+    "youtube-nocookie.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "set",
+   "args": [
+    "ytInitialPlayerResponse.adPlacements",
+    "undefined"
+   ],
+   "include": [
+    "m.youtube.com",
+    "music.youtube.com",
+    "tv.youtube.com",
+    "www.youtube.com",
+    "youtubekids.com",
+    "youtube-nocookie.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "set",
+   "args": [
+    "ytInitialPlayerResponse.adSlots",
+    "undefined"
+   ],
+   "include": [
+    "m.youtube.com",
+    "music.youtube.com",
+    "tv.youtube.com",
+    "www.youtube.com",
+    "youtubekids.com",
+    "youtube-nocookie.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "set",
+   "args": [
+    "playerResponse.adPlacements",
+    "undefined"
+   ],
+   "include": [
+    "m.youtube.com",
+    "music.youtube.com",
+    "tv.youtube.com",
+    "www.youtube.com",
+    "youtubekids.com",
+    "youtube-nocookie.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune",
+   "args": [
+    "playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots important"
+   ],
+   "include": [
+    "m.youtube.com",
+    "music.youtube.com",
+    "youtubekids.com",
+    "youtube-nocookie.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune-fetch-response",
+   "args": [
+    "reelWatchSequenceResponse.entries.[-].command.reelWatchEndpoint.adClientParams.isAd entries.[-].command.reelWatchEndpoint.adClientParams.isAd",
+    "",
+    "propsToMatch",
+    "url:/reel_watch_sequence?"
+   ],
+   "include": [
+    "m.youtube.com",
+    "music.youtube.com",
+    "tv.youtube.com",
+    "www.youtube.com",
+    "youtubekids.com",
+    "youtube-nocookie.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune",
+   "args": [
+    "entries.[-].command.reelWatchEndpoint.adClientParams.isAd"
+   ],
+   "include": [
+    "m.youtube.com",
+    "music.youtube.com",
+    "tv.youtube.com",
+    "www.youtube.com",
+    "youtubekids.com",
+    "youtube-nocookie.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-edit-fetch-response",
+   "args": [
+    "..itemSectionRenderer.contents.*[?.adSlotRenderer]",
+    "propsToMatch",
+    "/get_watch"
+   ],
+   "include": [
+    "m.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "no-xhr-if",
+   "args": [
+    "/\\/api\\/stats\\/atr\\?.+?&rt=\\d+\\.\\d+.+?&volume=\\d+&cbr=.+?&fexp=v1%[-%0-9C]{300,}&.+?&muted=\\d(&vis=3)?&docid=/ method:POST"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune",
+   "args": [
+    "playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots legacyImportant"
+   ],
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "rpnt",
+   "args": [
+    "script",
+    "/(\\(function serverContract\\(\\)|^if \\(window\\.ytcsi|^writeEmbed)/",
+    "(()=>{if(\"YOUTUBE_PREMIUM_LOGO\"===window.ytInitialData?.topbar?.desktopTopbarRenderer?.logo?.topbarLogoRenderer?.iconImage?.iconType||\"YOUTUBE_PREMIUM_LOGO\"===document.getElementById(\"masthead\")?.attributes?.[\"logo-type\"]?.value||location.href.startsWith(\"https://www.youtube.com/tv#/\"))return;const e=window.ytcfg.data_.INNERTUBE_CONTEXT.client.userAgent;var t;t=location.href.startsWith(\"https://www.youtube.com/embed/\")?[\"channel\",\"eafg\"]:[\"channel\",\"oaeb\",\"eafg\"];let r=!1,o=t;const a=t=>{if(t){let r=e?.match?.(/Mozilla\\/5\\.0 \\([^)]+/)?.[0];window.ytcfg.data_.INNERTUBE_CONTEXT.client.userAgent=r?e.replace?.(r,r+\"; \"+t):e}else window.ytcfg.data_.INNERTUBE_CONTEXT.client.userAgent=e},n=()=>{let e=document.getElementById(\"movie_player\");return{player:e,response:e?.getPlayerResponse?.(),stats:e?.getStatsForNerds?.(),progress:e?.getProgressState?.(),buffer:e?.getPlayerStateObject?.()?.isBuffering}},s=(e,t,r)=>e&&\"0.00 s\"===t?.buffer_health_seconds&&\"0x0\"===t?.resolution&&r.length>0,l=()=>{let{player:e,response:t,stats:a,buffer:l}=n();!r&&e&&s(l,a,o)&&(t?.playbackTracking?.videostatsPlaybackUrl?.baseUrl?.includes?.(\"reloadxhr\")&&(o=o.slice(1)),r=!0)};document.addEventListener(\"DOMContentLoaded\",(function(){const e=()=>{let e,l,{player:i,response:d,stats:c,progress:p,buffer:y}=n();if(i&&(window.location.href.includes(\"/watch?\")||window.location.href.includes(\"/embed/\"))){if(p&&p.duration>0&&(p.loaded<p.duration||p.duration-p.current>1)||d?.videoDetails?.isLive){if(c&&!c?.debug_info?.startsWith?.(\"SSAP, AD\")){const t=new URLSearchParams(window.location.search),n=d.videoDetails?.videoId,u=d.playerConfig?.playbackStartConfig?.startSeconds||parseInt(t.get(\"t\"),10)||0,g=d.playabilityStatus?.errorScreen,w=JSON.stringify(g?.playerErrorMessageRenderer?.subreason?.runs||g?.playerInterstitialRenderer?.content?.interstitialViewModel?.description?.commandRuns);return void(\"UNPLAYABLE\"===d?.playabilityStatus?.status&&!g?.playerErrorMessageRenderer?.playerCaptchaViewModel&&w?.includes?.(\"WEB_PAGE_TYPE_UNKNOWN\")&&w?.includes?.(\"https://support.google.com/youtube/answer/3037019\")?(o=o.slice(1),o.length>0?a(o[0]):a(\"\"),r=!1,i.loadVideoById(n,u)):0===o.length?(r=!1,a(\"\")):s(y,c,o)&&r?(a(o[0]),r=!1,i.loadVideoById(n,u)):!r&&p.current-u>.1&&p.current-u<5&&location.href.includes(\"&list=\")&&null===i.getPlaylistId?.()&&(e=document.querySelector(\"yt-playlist-manager\"),l=e?.getPlaylistData?.(),l&&(e.setPlaylistData?.(l),e.setPlayerPlaybackControlData?.({playlistPanelRenderer:l}))))}c&&p.duration>0&&i.seekTo?.(p.duration)}}else o=t};e(),new MutationObserver((()=>{e()})).observe(document,{childList:!0,subtree:!0})})),window.Map.prototype.has=new Proxy(window.Map.prototype.has,{apply:(e,t,o)=>(\"onSnackbarMessage\"!==o?.[0]||r||l(),Reflect.apply(e,t,o))}),window.Array.prototype.push=new Proxy(window.Array.prototype.push,{apply:(e,t,r)=>{let o=r?.[0];return!o||\"object\"!=typeof o||\"Uint8Array\"!==o.constructor.name||o.buffer?.byteLength!==o.length||105!==o.length&&104!==o.length||l(),Reflect.apply(e,t,r)}});const i={apply:(e,t,r)=>{const o=r[0];return\"function\"==typeof o&&o.toString().includes(\"onAbnormalityDetected\")&&(r[0]=function(){}),Reflect.apply(e,t,r)}};window.Promise.prototype.then=new Proxy(window.Promise.prototype.then,i)})();$1",
+    "sedCount",
+    "1",
+    "excludes",
+    "MutationObserver",
+    "condition",
+    "/serverContract|js_ld|writeEmbed/"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-edit-inbound-object",
+   "args": [
+    "JSON.stringify",
+    "0",
+    "[?.attestationRequest][?.context.client.userAgent*=\"channel\"].context.client[?.clientName==\"WEB\"]+={\"clientScreen\":\"CHANNEL\"}"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-edit-inbound-object",
+   "args": [
+    "JSON.stringify",
+    "0",
+    "[?.attestationRequest][?.context.client.userAgent*=\"oaeb\"]+={\"params\":\"oAEBogYBLg\"}"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-edit-inbound-object",
+   "args": [
+    "JSON.stringify",
+    "0",
+    "[?.attestationRequest][?.context.client.userAgent*=\"eafg\"]+={\"params\":\"eAFgAQ\"}"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-edit-inbound-object",
+   "args": [
+    "JSON.stringify",
+    "0",
+    "[?.attestationRequest][?.context.client.userAgent=/channel|oaeb|eafg|yaf4/].playbackContext.contentPlaybackContext.referer=repl({\"regex\":\"(?:#reloadxhr)?$\",\"replacement\":\"#reloadxhr\"})"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-edit-inbound-object",
+   "args": [
+    "JSON.stringify",
+    "0",
+    "[?.createCommentParams].context.client.userAgent=repl({\"regex\":\"/; (channel|oaeb|eafg|yaf4)\\b/\",\"replacement\":\"\"})"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-edit-inbound-object",
+   "args": [
+    "JSON.stringify",
+    "0",
+    "[?.serializedThirdPartyEmbedConfig][?.context.client.userAgent*=\"channel\"].context.client[?.clientName==\"WEB_EMBEDDED_PLAYER\"]+={\"clientScreen\":\"CHANNEL\"}"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-edit-inbound-object",
+   "args": [
+    "JSON.stringify",
+    "0",
+    "[?.serializedThirdPartyEmbedConfig][?.context.client.userAgent*=\"eafg\"]+={\"params\":\"eAFgAQ\"}"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-edit-inbound-object",
+   "args": [
+    "JSON.stringify",
+    "0",
+    "[?.context.thirdParty.embeddedPlayerContext][?.context.client.userAgent=/channel|eafg|yaf4/].playbackContext.contentPlaybackContext.referer=repl({\"regex\":\"(?:#reloadxhr)?$\",\"replacement\":\"#reloadxhr\"})"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "nano-stb",
+   "args": [
+    "[native code]",
+    "17000",
+    "0.001"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune-fetch-response",
+   "args": [
+    "adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots [].playerResponse.adPlacements [].playerResponse.adSlots",
+    "",
+    "propsToMatch",
+    "/\\/player(\\?|$)/"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune-fetch-response",
+   "args": [
+    "adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots",
+    "",
+    "propsToMatch",
+    "/playlist?"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune-fetch-response",
+   "args": [
+    "endpoint.watchEndpoint.unserializedPrefetchData.playerResponse.playerAds endpoint.watchEndpoint.unserializedPrefetchData.playerResponse.adPlacements endpoint.watchEndpoint.unserializedPrefetchData.playerResponse.adSlots",
+    "",
+    "propsToMatch",
+    "/resolve_url?"
+   ],
+   "include": [
+    "m.youtube.com",
+    "www.youtube.com",
+    "www.youtube-nocookie.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune-xhr-response",
+   "args": [
+    "adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots [].playerResponse.adPlacements [].playerResponse.adSlots",
+    "",
+    "propsToMatch",
+    "/\\/player(?:\\?.+)?$/"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-rpfr",
+   "args": [
+    "\"adSlots\"",
+    "\"no_ads\"",
+    "/^\\W+$/"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "rmnt",
+   "args": [
+    "script",
+    "window,\"fetch\""
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-prevent-dom-bypass",
+   "args": [
+    "Node.prototype.appendChild",
+    "fetch"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-prevent-dom-bypass",
+   "args": [
+    "Node.prototype.appendChild",
+    "Request"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "json-prune",
+   "args": [
+    "entries.[-].command.reelWatchEndpoint.adClientParams.isAd"
+   ],
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "name": "trusted-rpfr",
+   "args": [
+    "\"adSlots\"",
+    "\"no_ads\"",
+    "/get_watch?"
+   ],
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  }
+ ],
+ "scopedSelectors": [
+  {
+   "selector": "#toast:has(> #text-container > yt-formatted-string#text.yt-notification-action-renderer)",
+   "include": [
+    "www.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#contents > ytd-rich-item-renderer:has(> ytd-ad-slot-renderer)",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#description-inner > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#shopping-timely-shelf",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#shorts-inner-container > .ytd-shorts:has(> .ytd-reel-video-renderer > ytd-ad-slot-renderer)",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "#sticker-layer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-section-list-renderer > .ytd-item-section-renderer > ytd-search-pyv-renderer.ytd-item-section-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-two-column-browse-results-renderer > ytd-rich-grid-renderer > #masthead-ad.ytd-rich-grid-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-watch-flexy > .ytd-watch-next-secondary-results-renderer > ytd-ad-slot-renderer.ytd-watch-next-secondary-results-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-watch-flexy > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytp-suggested-action > .ytp-suggested-action-badge",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytp-timely-shelf-overlay",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "lazy-list > ad-slot-renderer",
+   "include": [
+    "m.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "yt-overlay-product-sticker",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer)",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "ytm-companion-slot[data-content-type] > ytm-companion-ad-renderer",
+   "include": [
+    "m.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "ytm-rich-item-renderer:has(> ad-slot-renderer)",
+   "include": [
+    "m.youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".grid.ytd-browse > #primary > .style-scope > .ytd-rich-grid-renderer > .ytd-rich-grid-renderer > .ytd-ad-slot-renderer",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": ".ytd-rich-item-renderer.style-scope > .ytd-rich-item-renderer > .ytd-ad-slot-renderer.style-scope",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  },
+  {
+   "selector": "ytd-item-section-renderer > .ytd-item-section-renderer > ytd-ad-slot-renderer.style-scope",
+   "include": [
+    "youtube.com"
+   ],
+   "exclude": []
+  }
+ ]
+}
