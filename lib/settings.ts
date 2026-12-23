@@ -1,5 +1,7 @@
 import { browser } from 'wxt/browser';
+import { cleanLists, type OptionalList } from './lists';
 import { cleanSites } from './sites';
+
 export const ENABLED_KEY = 'enabled';
 
 export async function isEnabled(): Promise<boolean> {
@@ -20,4 +22,15 @@ export async function getPausedSites(): Promise<string[]> {
 export async function setSitePaused(site: string, paused: boolean): Promise<void> {
   const rest = (await getPausedSites()).filter((s) => s !== site);
   await browser.storage.local.set({ [PAUSED_SITES_KEY]: cleanSites(paused ? [...rest, site] : rest) });
+}
+
+export const LISTS_KEY = 'lists';
+
+export async function getLists(): Promise<OptionalList[]> {
+  return cleanLists((await browser.storage.local.get(LISTS_KEY))[LISTS_KEY]);
+}
+
+export async function setList(name: OptionalList, on: boolean): Promise<void> {
+  const rest = (await getLists()).filter((n) => n !== name);
+  await browser.storage.local.set({ [LISTS_KEY]: cleanLists(on ? [...rest, name] : rest) });
 }

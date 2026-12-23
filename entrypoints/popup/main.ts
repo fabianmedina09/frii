@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
-import { getPausedSites, isEnabled, setEnabled, setSitePaused } from '../../lib/settings';
+import { OPTIONAL_LISTS } from '../../lib/lists';
+import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../../lib/settings';
 import { isPaused, siteOf } from '../../lib/sites';
 import { getTabBlocked, getTabCount, getTotal } from '../../lib/stats';
 
@@ -38,8 +39,25 @@ async function render(): Promise<void> {
     $('count').textContent = format.format((await getTabCount(tab.id)) + (await getTabBlocked(tab.id)));
     $('count-label').textContent = t('hiddenInTab');
   }
+  const lists = await getLists();
+  for (const name of OPTIONAL_LISTS) $<HTMLInputElement>(`list-${name}`).checked = lists.includes(name);
   $('total-label').textContent = t('totalLabel');
   $('total').textContent = format.format(await getTotal());
+}
+
+const showReloadHint = (): void => {
+  if (host === '') return;
+  $('reload-hint').textContent = t('reloadHint');
+  $('reload-hint').hidden = false;
+};
+$('extras-title').textContent = t('extrasTitle');
+for (const name of OPTIONAL_LISTS) {
+  $(`list-${name}-label`).textContent = t(name === 'cookies' ? 'listCookies' : 'listAnnoyances');
+  const input = $<HTMLInputElement>(`list-${name}`);
+  input.addEventListener('change', async () => {
+    await setList(name, input.checked);
+    showReloadHint();
+  });
 }
 
 await render();

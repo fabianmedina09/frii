@@ -37,5 +37,14 @@
   },
   "resumeSite": {
     "message": "Resume on this site"
+  },
+  "extrasTitle": {
+    "message": "Also hide"
+  },
+  "listCookies": {
+    "message": "Cookie notices"
+  },
+  "listAnnoyances": {
+    "message": "Other annoyances"
   }
 }

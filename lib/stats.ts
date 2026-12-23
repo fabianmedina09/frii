@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { blockLimits } from './lists';
 
 /** Lifetime count of hidden ads, kept on this device only. */
 export const TOTAL_KEY = 'hiddenTotal';
@@ -48,18 +49,17 @@ export async function record(tabId: number, message: HiddenMessage): Promise<num
   return tab;
 }
 
-const RULESET = 'network';
 const SAMPLED_KEY = 'blockedSampledAt';
 /** The browser allows 20 reads per 10 minutes; one a minute stays well under. */
 const SAMPLE_EVERY_MS = 60_000;
 
-let blockRules: Promise<number> | undefined;
-function getBlockRules(): Promise<number> {
-  blockRules ??= fetch(browser.runtime.getURL('/generated/network-meta.json'))
+let limits: Promise<Map<string, number>> | undefined;
+function getLimits(): Promise<Map<string, number>> {
+  limits ??= fetch(browser.runtime.getURL('/generated/network-meta.json'))
     .then((r) => r.json())
-    .then((meta) => asCount(meta.blockRules))
-    .catch(() => 0);
-  return blockRules;
+    .then(blockLimits)
+    .catch(() => blockLimits(null));
+  return limits;
 }
 
 type Matched = { rule: { ruleId: number; rulesetId: string } };
@@ -68,9 +68,9 @@ async function blockedSince(filter: { tabId?: number; minTimeStamp?: number }): 
   const dnr = browser.declarativeNetRequest as { getMatchedRules?: (f: object) => Promise<{ rulesMatchedInfo: Matched[] }> };
   if (typeof dnr.getMatchedRules !== 'function') return 0;
   try {
-    const limit = await getBlockRules();
+    const limit = await getLimits();
     const { rulesMatchedInfo } = await dnr.getMatchedRules(filter);
-    return rulesMatchedInfo.filter((m) => m.rule.rulesetId === RULESET && m.rule.ruleId <= limit).length;
+    return rulesMatchedInfo.filter((m) => m.rule.ruleId <= (limit.get(m.rule.rulesetId) ?? 0)).length;
   } catch {
     return 0;
   }

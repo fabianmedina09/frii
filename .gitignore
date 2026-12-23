@@ -161,4 +161,7 @@ vite.config.ts.timestamp-*
 vendor/
 # Rebuilt from the commits pinned in sources.json; its checksum is in network-meta.json
 public/generated/network.json
+public/generated/network-*.json
+!public/generated/network-meta.json
 public/generated/cosmetic.json
+public/generated/cosmetic-*.json

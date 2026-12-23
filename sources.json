@@ -35,7 +35,15 @@
         "filters/privacy.txt",
         "filters/unbreak.txt",
         "filters/quick-fixes.txt"
-      ]
+      ],
+      "optional": {
+        "cookies": [
+          "filters/annoyances-cookies.txt"
+        ],
+        "annoyances": [
+          "filters/annoyances-others.txt"
+        ]
+      }
     },
     {
       "repo": "easylist/easylist",
@@ -107,7 +115,65 @@
             "medium.com"
           ]
         }
-      ]
+      ],
+      "optional": {
+        "cookies": [
+          "easylist_cookie/easylist_cookie_allowlist.txt",
+          "easylist_cookie/easylist_cookie_allowlist_general_hide.txt",
+          "easylist_cookie/easylist_cookie_general_block.txt",
+          "easylist_cookie/easylist_cookie_general_hide.txt",
+          "easylist_cookie/easylist_cookie_international_specific_block.txt",
+          "easylist_cookie/easylist_cookie_international_specific_hide.txt",
+          "easylist_cookie/easylist_cookie_specific_block.txt",
+          "easylist_cookie/easylist_cookie_specific_hide.txt",
+          "easylist_cookie/easylist_cookie_specific_uBO.txt",
+          "easylist_cookie/easylist_cookie_thirdparty.txt"
+        ],
+        "annoyances": [
+          "fanboy-addon/fanboy_ai_suggestions.txt",
+          "fanboy-addon/fanboy_annoyance_allowlist.txt",
+          "fanboy-addon/fanboy_annoyance_allowlist_general_hide.txt",
+          "fanboy-addon/fanboy_annoyance_general_block.txt",
+          "fanboy-addon/fanboy_annoyance_general_hide.txt",
+          "fanboy-addon/fanboy_annoyance_international.txt",
+          "fanboy-addon/fanboy_annoyance_specific_block.txt",
+          "fanboy-addon/fanboy_annoyance_specific_hide.txt",
+          "fanboy-addon/fanboy_annoyance_specific_uBO.txt",
+          "fanboy-addon/fanboy_annoyance_thirdparty.txt",
+          "fanboy-addon/fanboy_newsletter_allowlist.txt",
+          "fanboy-addon/fanboy_newsletter_allowlist_general_hide.txt",
+          "fanboy-addon/fanboy_newsletter_general_block.txt",
+          "fanboy-addon/fanboy_newsletter_general_hide.txt",
+          "fanboy-addon/fanboy_newsletter_international_block.txt",
+          "fanboy-addon/fanboy_newsletter_international_hide.txt",
+          "fanboy-addon/fanboy_newsletter_shopping_allowlist.txt",
+          "fanboy-addon/fanboy_newsletter_shopping_allowlist_general_hide.txt",
+          "fanboy-addon/fanboy_newsletter_shopping_specific_block.txt",
+          "fanboy-addon/fanboy_newsletter_shopping_specific_hide.txt",
+          "fanboy-addon/fanboy_newsletter_shopping_specific_uBO.txt",
+          "fanboy-addon/fanboy_newsletter_specific_block.txt",
+          "fanboy-addon/fanboy_newsletter_specific_hide.txt",
+          "fanboy-addon/fanboy_newsletter_specific_uBO.txt",
+          "fanboy-addon/fanboy_newsletter_thirdparty.txt",
+          "fanboy-addon/fanboy_notifications_allowlist.txt",
+          "fanboy-addon/fanboy_notifications_allowlist_general_hide.txt",
+          "fanboy-addon/fanboy_notifications_general_block.txt",
+          "fanboy-addon/fanboy_notifications_general_hide.txt",
+          "fanboy-addon/fanboy_notifications_specific_block.txt",
+          "fanboy-addon/fanboy_notifications_specific_hide.txt",
+          "fanboy-addon/fanboy_notifications_specific_uBO.txt",
+          "fanboy-addon/fanboy_notifications_thirdparty.txt",
+          "fanboy-addon/fanboy_social_allowlist.txt",
+          "fanboy-addon/fanboy_social_allowlist_general_hide.txt",
+          "fanboy-addon/fanboy_social_general_block.txt",
+          "fanboy-addon/fanboy_social_general_hide.txt",
+          "fanboy-addon/fanboy_social_international.txt",
+          "fanboy-addon/fanboy_social_specific_block.txt",
+          "fanboy-addon/fanboy_social_specific_hide.txt",
+          "fanboy-addon/fanboy_social_specific_uBO.txt",
+          "fanboy-addon/fanboy_social_thirdparty.txt"
+        ]
+      }
     }
   ],
   "hosts": [

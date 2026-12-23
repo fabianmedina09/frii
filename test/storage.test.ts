@@ -13,7 +13,7 @@ const areas = vi.hoisted(() => {
 });
 vi.mock('wxt/browser', () => ({ browser: { storage: areas } }));
 
-import { getPausedSites, isEnabled, setEnabled, setSitePaused } from '../lib/settings';
+import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../lib/settings';
 import { getTabCount, getTotal, isHiddenMessage, record } from '../lib/stats';
 
 beforeEach(() => {
@@ -33,6 +33,14 @@ describe('settings', () => {
     expect(await getPausedSites()).toEqual(['ok.org', 'example.com']);
     await setSitePaused('ok.org', false);
     expect(await getPausedSites()).toEqual(['example.com']);
+  });
+  it('has no optional list on until one is chosen', async () => {
+    expect(await getLists()).toEqual([]);
+    await setList('annoyances', true);
+    await setList('cookies', true);
+    expect(await getLists()).toEqual(['cookies', 'annoyances']);
+    await setList('annoyances', false);
+    expect(await getLists()).toEqual(['cookies']);
   });
   it('ignores stored sites that are not host names', async () => {
     areas.local.data.pausedSites = ['example.com', '<all_urls>', 7];

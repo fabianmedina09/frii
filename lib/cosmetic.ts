@@ -64,15 +64,25 @@ export function selectorsFor(index: CosmeticIndex, hostname: string, keys: strin
 export const toCss = (selectors: string[]): string =>
   selectors.map((s) => `${s}{display:none!important}`).join('\n');
 
-let loaded: Promise<CosmeticIndex> | undefined;
-export function loadIndex(): Promise<CosmeticIndex> {
-  loaded ??= fetch(browser.runtime.getURL('/generated/cosmetic.json'))
-    .then((r) => r.json())
-    .then((raw) => ({
-      generic: new Map(Object.entries(raw.generic as Record<string, string[]>)),
-      high: raw.high as string[],
-      specific: new Map(Object.entries(raw.specific as Record<string, string[]>)),
-      except: new Map(Object.entries(raw.except as Record<string, string[]>)),
-    }));
-  return loaded;
+/** Selectors from several tables together; each table applies its own exceptions. */
+export function selectorsForAll(indexes: CosmeticIndex[], hostname: string, keys: string[], first: boolean): string[] {
+  return [...new Set(indexes.flatMap((index) => selectorsFor(index, hostname, keys, first)))];
+}
+
+const loaded = new Map<string, Promise<CosmeticIndex>>();
+/** Reads one table of hiding rules shipped with the extension, once. */
+export function loadIndex(file = 'cosmetic'): Promise<CosmeticIndex> {
+  let index = loaded.get(file);
+  if (index === undefined) {
+    index = fetch(browser.runtime.getURL(`/generated/${file}.json` as Parameters<typeof browser.runtime.getURL>[0]))
+      .then((r) => r.json())
+      .then((raw) => ({
+        generic: new Map(Object.entries(raw.generic as Record<string, string[]>)),
+        high: raw.high as string[],
+        specific: new Map(Object.entries(raw.specific as Record<string, string[]>)),
+        except: new Map(Object.entries(raw.except as Record<string, string[]>)),
+      }));
+    loaded.set(file, index);
+  }
+  return index;
 }

@@ -81,7 +81,7 @@ try {
   await context.route('https://example.org/**', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<!doctype html><title>other</title><div id="AD_160">ad</div><div id="AD_300" class="second">ad</div><p id="text">text</p>',
+      body: '<!doctype html><title>other</title><div id="AD_160">ad</div><div id="AD_300" class="second">ad</div><div id="CNIL-cookie">cookies</div><p id="text">text</p>',
     }),
   );
   await context.route('https://www.youtube.com/**', (route) => {
@@ -138,6 +138,25 @@ try {
     .waitForFunction(() => getComputedStyle(document.getElementById('late')).display === 'none', null, { timeout: 5000 })
     .then(() => true, () => false);
   check('a class set after loading is hidden too', lateHidden);
+  const cookieRequest = { url: 'https://consent.cookiebot.com/uc.js', type: 'script', initiator: 'https://example.com' };
+  const noticeShown = () => other.evaluate(() => getComputedStyle(document.getElementById('CNIL-cookie')).display !== 'none');
+  check('cookie notices are left alone until asked', (await noticeShown()) && (await outcome(cookieRequest)) === 0);
+  await worker.evaluate(() => chrome.storage.local.set({ lists: ['cookies'] }));
+  await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      if ((await chrome.declarativeNetRequest.getEnabledRulesets()).includes('cookies')) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('the cookie list was never switched on');
+  });
+  await other.reload({ waitUntil: 'load' });
+  const noticeHidden = await other
+    .waitForFunction(() => getComputedStyle(document.getElementById('CNIL-cookie')).display === 'none', null, { timeout: 5000 })
+    .then(() => true, () => false);
+  check('the cookie switch hides notices and blocks their scripts', noticeHidden && (await outcome(cookieRequest)) > 0);
+  const annoyancesOff = await worker.evaluate(async () => !(await chrome.declarativeNetRequest.getEnabledRulesets()).includes('annoyances'));
+  check('the other optional list stays off', annoyancesOff);
+
   await worker.evaluate(() => chrome.storage.local.set({ pausedSites: ['example.org'] }));
   await worker.evaluate(async () => {
     for (let i = 0; i < 50; i++) {
