@@ -9,31 +9,64 @@
     <header>
       <img class="logo" src="/icon/128.png" alt="" width="32" height="32" />
       <h1>Frii Tools</h1>
+      <button id="settings-toggle" class="icon-button" type="button" aria-expanded="false" aria-controls="settings">⚙</button>
     </header>
-    <section id="color" class="color" hidden>
-      <button id="pick" class="pick" type="button"></button>
-      <div id="picked" class="picked" hidden>
-        <button id="copy-hex" class="value" type="button"></button>
-        <button id="copy-rgb" class="value" type="button"></button>
-        <button id="copy-hsl" class="value" type="button"></button>
-      </div>
-      <div id="recent" class="recent"></div>
-      <p id="copied" class="copied" role="status"></p>
+    <section id="settings" class="card settings" hidden>
+      <div class="field"><span id="language-label"></span><span id="language"></span></div>
+      <h2 id="visible-title"></h2>
+      <label class="row"><span id="show-color-label"></span><span class="switch"><input type="checkbox" id="show-color" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+      <label class="row"><span id="show-speed-label"></span><span class="switch"><input type="checkbox" id="show-speed" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+      <label class="row"><span id="show-tech-label"></span><span class="switch"><input type="checkbox" id="show-tech" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
     </section>
-    <section class="tools">
-      <label class="row">
-        <span>
-          <span id="tool-speed-label" class="name"></span>
-          <span id="tool-speed-keys" class="keys"></span>
-        </span>
-        <span class="switch"><input type="checkbox" id="tool-speed" role="switch" /><span class="track" aria-hidden="true"></span></span>
-      </label>
-    </section>
-    <section class="tech">
-      <button id="detect" class="detect" type="button"></button>
-      <div id="tech-list" class="tech-list"></div>
-    </section>
-    <p id="hint" class="hint" hidden></p>
+    <div id="sections">
+      <section class="card tool" data-section="color">
+        <div class="tool-head" draggable="true">
+          <span class="grip" aria-hidden="true">⠿</span>
+          <h2 id="color-title"></h2>
+          <button class="icon-button collapse" type="button" data-collapse="color" aria-controls="color-body"></button>
+        </div>
+        <div id="color-body" class="tool-body">
+          <button id="pick" class="pick" type="button"></button>
+          <div id="picked" class="picked" hidden>
+            <button id="copy-hex" class="value" type="button"></button>
+            <button id="copy-rgb" class="value" type="button"></button>
+            <button id="copy-hsl" class="value" type="button"></button>
+          </div>
+          <div id="recent" class="recent"></div>
+          <p id="copied" class="copied" role="status"></p>
+        </div>
+      </section>
+      <section class="card tool" data-section="speed">
+        <div class="tool-head" draggable="true">
+          <span class="grip" aria-hidden="true">⠿</span>
+          <h2 id="speed-title"></h2>
+          <button class="icon-button collapse" type="button" data-collapse="speed" aria-controls="speed-body"></button>
+        </div>
+        <div id="speed-body" class="tool-body">
+          <div class="speed-control">
+            <button id="slower" class="key" type="button"><kbd>S</kbd><span aria-hidden="true">−</span></button>
+            <label class="rate"><input id="rate" type="number" min="0.1" max="16" step="0.1" inputmode="decimal" /><span aria-hidden="true">×</span></label>
+            <button id="faster" class="key" type="button"><kbd>D</kbd><span aria-hidden="true">+</span></button>
+          </div>
+          <label class="row">
+            <span id="tool-speed-label"></span>
+            <span class="switch"><input type="checkbox" id="tool-speed" role="switch" /><span class="track" aria-hidden="true"></span></span>
+          </label>
+          <p id="hint" class="hint" hidden></p>
+        </div>
+      </section>
+      <section class="card tool" data-section="tech">
+        <div class="tool-head" draggable="true">
+          <span class="grip" aria-hidden="true">⠿</span>
+          <h2 id="tech-title"></h2>
+          <button class="icon-button collapse" type="button" data-collapse="tech" aria-controls="tech-body"></button>
+        </div>
+        <div id="tech-body" class="tool-body">
+          <button id="detect" class="detect" type="button"></button>
+          <div id="tech-list" class="tech-list"></div>
+        </div>
+      </section>
+    </div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

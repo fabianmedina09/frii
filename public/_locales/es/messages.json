@@ -48,6 +48,18 @@
     "message": "Otras molestias"
   },
   "donate": {
-    "message": "Apoyar"
+    "message": "❤️ Apoyar"
+  },
+  "settings": {
+    "message": "Ajustes"
+  },
+  "language": {
+    "message": "Idioma"
+  },
+  "tipCookies": {
+    "message": "Oculta los avisos que piden aceptar cookies. No acepta ni rechaza nada por ti."
+  },
+  "tipAnnoyances": {
+    "message": "Oculta ventanas de boletín, avisos de notificaciones y botones de redes sociales."
   }
 }

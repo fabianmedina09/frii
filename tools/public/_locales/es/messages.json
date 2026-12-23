@@ -2,11 +2,8 @@
   "extDescription": {
     "message": "Herramientas pequeñas para quien construye la web. Libres, sin anuncios y sin datos."
   },
-  "toolSpeed": {
-    "message": "Velocidad de video"
-  },
   "toolSpeedKeys": {
-    "message": "S más lento · D más rápido"
+    "message": "Teclas S y D en las páginas"
   },
   "reloadHint": {
     "message": "Recarga la página para aplicar el cambio."
@@ -25,5 +22,32 @@
   },
   "techFailed": {
     "message": "No se pudo leer esta página"
+  },
+  "settings": {
+    "message": "Ajustes"
+  },
+  "language": {
+    "message": "Idioma"
+  },
+  "visibleTools": {
+    "message": "Herramientas visibles"
+  },
+  "sectionColor": {
+    "message": "Color"
+  },
+  "sectionSpeed": {
+    "message": "Velocidad de video"
+  },
+  "sectionTech": {
+    "message": "Tecnologías"
+  },
+  "slower": {
+    "message": "Más lento (S)"
+  },
+  "faster": {
+    "message": "Más rápido (D)"
+  },
+  "removeColor": {
+    "message": "Quitar"
   }
 }

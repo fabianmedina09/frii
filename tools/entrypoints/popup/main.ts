@@ -1,38 +1,98 @@
 import { browser } from 'wxt/browser';
+import { loadTranslator, setLang } from '../../../common/i18n';
+import { languageControl } from '../../../common/ui';
 import { formats, inkFor } from '../../lib/color';
-import { getColors, getTools, rememberColor, setTool } from '../../lib/settings';
+import { SECTIONS, moveBefore, toggled, type Layout, type Section } from '../../lib/layout';
+import { forgetColor, getColors, getLayout, getTools, rememberColor, setLayout, setTool } from '../../lib/settings';
+import { applyRate, clampRate, nextRate, readRate } from '../../lib/speed';
 import { byCategory, collectGlobals, collectPage, detect, domQueries, jsChains, type Db } from '../../lib/tech';
-import { PAGE_ORIGINS, TOOLS } from '../../lib/tools';
+import { PAGE_ORIGINS } from '../../lib/tools';
 
-type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
-const t = (key: MessageKey) => browser.i18n.getMessage(key);
+const { lang, t } = await loadTranslator();
+document.documentElement.lang = lang;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-$('tool-speed-label').textContent = t('toolSpeed');
-$('tool-speed-keys').textContent = t('toolSpeedKeys');
+// Opening this popup gives access to the tab in use, and to nothing else.
+const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+const tabId = tab?.id !== undefined && /^https?:/.test(tab.url ?? '') ? tab.id : undefined;
 
-async function render(): Promise<void> {
-  const hasAccess = await browser.permissions.contains({ origins: PAGE_ORIGINS });
-  const tools = await getTools();
-  for (const name of TOOLS) $<HTMLInputElement>(`tool-${name}`).checked = hasAccess && tools.includes(name);
+// ── Settings ────────────────────────────────────────────────────────────────
+const settingsToggle = $<HTMLButtonElement>('settings-toggle');
+settingsToggle.setAttribute('aria-label', t('settings'));
+settingsToggle.title = t('settings');
+settingsToggle.addEventListener('click', () => {
+  const open = $('settings').hidden;
+  $('settings').hidden = !open;
+  settingsToggle.setAttribute('aria-expanded', String(open));
+});
+$('language-label').textContent = t('language');
+$('language').append(
+  languageControl(lang, async (next) => {
+    await setLang(next);
+    location.reload();
+  }),
+);
+$('visible-title').textContent = t('visibleTools');
+
+// ── Sections: order, folding and which ones show ────────────────────────────
+const TITLES: Record<Section, string> = { color: t('sectionColor'), speed: t('sectionSpeed'), tech: t('sectionTech') };
+const sectionOf = (name: Section) => document.querySelector<HTMLElement>(`[data-section="${name}"]`) as HTMLElement;
+let layout: Layout = await getLayout();
+
+function applyLayout(): void {
+  for (const name of layout.order) {
+    const section = sectionOf(name);
+    $('sections').append(section);
+    section.hidden = layout.hidden.includes(name);
+    const collapsed = layout.collapsed.includes(name);
+    section.dataset.collapsed = String(collapsed);
+    const button = section.querySelector<HTMLButtonElement>('.collapse') as HTMLButtonElement;
+    button.setAttribute('aria-expanded', String(!collapsed));
+    $<HTMLInputElement>(`show-${name}`).checked = !layout.hidden.includes(name);
+  }
+}
+async function change(next: Layout): Promise<void> {
+  layout = next;
+  applyLayout();
+  await setLayout(layout);
 }
 
-for (const name of TOOLS) {
-  const input = $<HTMLInputElement>(`tool-${name}`);
-  input.addEventListener('change', async () => {
-    // Asked here, on the click, and only when a tool that works inside pages is switched on.
-    if (input.checked && !(await browser.permissions.request({ origins: PAGE_ORIGINS }))) {
-      input.checked = false;
-      return;
-    }
-    await setTool(name, input.checked);
-    $('hint').textContent = t('reloadHint');
-    $('hint').hidden = false;
+let dragged: Section | undefined;
+for (const name of SECTIONS) {
+  const section = sectionOf(name);
+  $(`${name}-title`).textContent = TITLES[name];
+  $(`show-${name}-label`).textContent = TITLES[name];
+  const collapse = section.querySelector<HTMLButtonElement>('.collapse') as HTMLButtonElement;
+  collapse.setAttribute('aria-label', TITLES[name]);
+  collapse.addEventListener('click', () => void change({ ...layout, collapsed: toggled(layout.collapsed, name) }));
+  $<HTMLInputElement>(`show-${name}`).addEventListener('change', () => void change({ ...layout, hidden: toggled(layout.hidden, name) }));
+
+  const head = section.querySelector<HTMLElement>('.tool-head') as HTMLElement;
+  head.addEventListener('dragstart', (event) => {
+    dragged = name;
+    section.classList.add('dragging');
+    event.dataTransfer?.setData('text/plain', name);
+  });
+  head.addEventListener('dragend', () => {
+    dragged = undefined;
+    for (const s of SECTIONS) sectionOf(s).classList.remove('dragging', 'over');
+  });
+  section.addEventListener('dragover', (event) => {
+    if (dragged === undefined || dragged === name) return;
+    event.preventDefault();
+    section.classList.add('over');
+  });
+  section.addEventListener('dragleave', () => section.classList.remove('over'));
+  section.addEventListener('drop', (event) => {
+    event.preventDefault();
+    if (dragged !== undefined) void change(moveBefore(layout, dragged, name));
   });
 }
+applyLayout();
 
-// The colour picker uses the browser's own eyedropper: it needs no access to pages, and the
-// browser hands over one colour, nothing else. Browsers without it do not show the tool.
+// ── Colour ──────────────────────────────────────────────────────────────────
+// The browser's own eyedropper: it needs no access to pages, and hands over one colour,
+// nothing else. Browsers without it do not show the tool.
 type Dropper = new () => { open: () => Promise<{ sRGBHex: string }> };
 const EyeDropper = (window as unknown as { EyeDropper?: Dropper }).EyeDropper;
 
@@ -45,18 +105,21 @@ async function copy(text: string): Promise<void> {
   }
 }
 
-function showColor(hex: string): void {
+function showColor(hex: string | undefined): void {
+  $('picked').hidden = hex === undefined;
+  if (hex === undefined) return;
   const f = formats(hex);
   const hexButton = $<HTMLButtonElement>('copy-hex');
   hexButton.style.background = f.hex;
   hexButton.style.color = inkFor(f.hex);
   for (const kind of ['hex', 'rgb', 'hsl'] as const) $(`copy-${kind}`).textContent = f[kind];
-  $('picked').hidden = false;
 }
 
 function showRecent(colors: string[]): void {
   $('recent').replaceChildren(
     ...colors.map((hex) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
       const swatch = document.createElement('button');
       swatch.type = 'button';
       swatch.className = 'swatch';
@@ -67,13 +130,28 @@ function showRecent(colors: string[]): void {
         showColor(hex);
         void copy(hex);
       });
-      return swatch;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `${t('removeColor')} ${hex}`);
+      remove.title = t('removeColor');
+      remove.addEventListener('click', async () => {
+        const left = await forgetColor(hex);
+        showRecent(left);
+        if ($('copy-hex').textContent === hex) showColor(left[0]);
+        $('copied').textContent = '';
+      });
+      chip.append(swatch, remove);
+      return chip;
     }),
   );
 }
 
-if (EyeDropper !== undefined) {
-  $('color').hidden = false;
+if (EyeDropper === undefined) {
+  sectionOf('color').remove();
+  ($('show-color').closest('.row') as HTMLElement).remove();
+} else {
   $('pick').textContent = t('pickColor');
   for (const kind of ['hex', 'rgb', 'hsl'] as const) {
     const button = $(`copy-${kind}`);
@@ -81,7 +159,7 @@ if (EyeDropper !== undefined) {
   }
   const colors = await getColors();
   showRecent(colors);
-  if (colors[0] !== undefined) showColor(colors[0]);
+  showColor(colors[0]);
   $('pick').addEventListener('click', async () => {
     let picked: string;
     try {
@@ -96,12 +174,61 @@ if (EyeDropper !== undefined) {
   });
 }
 
-// Technologies of the current page. Opening this popup gives access to that one tab; the page
-// is read only when the button is pressed, and the matching happens here, in the popup.
-const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+// ── Video speed ─────────────────────────────────────────────────────────────
+const rateInput = $<HTMLInputElement>('rate');
+const speedButtons = [$<HTMLButtonElement>('slower'), $<HTMLButtonElement>('faster')];
+$('slower').title = t('slower');
+$('slower').setAttribute('aria-label', t('slower'));
+$('faster').title = t('faster');
+$('faster').setAttribute('aria-label', t('faster'));
+rateInput.setAttribute('aria-label', t('sectionSpeed'));
+$('tool-speed-label').textContent = t('toolSpeedKeys');
+
+/** Runs a function in every frame of the tab and gives the first answer that is a number. */
+async function inTab<A extends unknown[]>(func: (...args: A) => number | null, args: A): Promise<number | null> {
+  if (tabId === undefined) return null;
+  try {
+    const results = await browser.scripting.executeScript({ target: { tabId, allFrames: true }, func, args });
+    return results.map((r) => r.result).find((r): r is number => typeof r === 'number') ?? null;
+  } catch {
+    return null; // a page the browser keeps extensions out of
+  }
+}
+
+function showRate(rate: number | null): void {
+  const has = rate !== null;
+  rateInput.disabled = !has;
+  for (const button of speedButtons) button.disabled = !has;
+  rateInput.value = has ? String(Number(rate.toFixed(2))) : '';
+  rateInput.placeholder = has ? '' : '–';
+}
+async function setRate(rate: number): Promise<void> {
+  if (rate === 0) return showRate(await inTab(readRate, []));
+  showRate(await inTab(applyRate, [rate]));
+}
+showRate(await inTab(readRate, []));
+$('slower').addEventListener('click', () => void setRate(nextRate(clampRate(rateInput.value) || 1, -1)));
+$('faster').addEventListener('click', () => void setRate(nextRate(clampRate(rateInput.value) || 1, 1)));
+rateInput.addEventListener('change', () => void setRate(clampRate(rateInput.value)));
+
+const keysSwitch = $<HTMLInputElement>('tool-speed');
+keysSwitch.checked = (await browser.permissions.contains({ origins: PAGE_ORIGINS })) && (await getTools()).includes('speed');
+keysSwitch.addEventListener('change', async () => {
+  // Asked here, on the click, and only for the keys, which must work in every page.
+  if (keysSwitch.checked && !(await browser.permissions.request({ origins: PAGE_ORIGINS }))) {
+    keysSwitch.checked = false;
+    return;
+  }
+  await setTool('speed', keysSwitch.checked);
+  $('hint').textContent = t('reloadHint');
+  $('hint').hidden = false;
+});
+
+// ── Technologies ────────────────────────────────────────────────────────────
+// The page is read only when the button is pressed, and the matching happens here.
 const detectButton = $<HTMLButtonElement>('detect');
 detectButton.textContent = t('detectTech');
-detectButton.disabled = tab?.id === undefined || !/^https?:/.test(tab.url ?? '');
+detectButton.disabled = tabId === undefined;
 
 function showTech(groups: ReturnType<typeof byCategory>): void {
   const nodes: HTMLElement[] = [];
@@ -135,7 +262,6 @@ function showTech(groups: ReturnType<typeof byCategory>): void {
 }
 
 detectButton.addEventListener('click', async () => {
-  const tabId = tab?.id;
   if (tabId === undefined) return;
   detectButton.disabled = true;
   try {
@@ -157,6 +283,3 @@ detectButton.addEventListener('click', async () => {
     detectButton.disabled = false;
   }
 });
-
-await render();
-browser.storage.onChanged.addListener(() => void render());

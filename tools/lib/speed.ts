@@ -46,3 +46,24 @@ export function changeFor(event: KeyLike, target: TargetLike | null): -1 | 0 | 1
 
 /** How a speed is shown: "1.5×". */
 export const label = (rate: number): string => `${Number(rate.toFixed(2))}×`;
+
+/** A speed typed by hand, kept inside what browsers accept; 0 when it is not a number. */
+export function clampRate(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number.parseFloat(String(value).replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(MAX_RATE, Math.max(MIN_RATE, Math.round(n * 100) / 100));
+}
+
+/** Runs inside the page: the speed of its first video (or audio), or null when it has none. Self-contained. */
+export function readRate(): number | null {
+  const media = document.querySelector<HTMLMediaElement>('video') ?? document.querySelector<HTMLMediaElement>('audio');
+  return media === null ? null : media.playbackRate;
+}
+
+/** Runs inside the page: sets the speed of every video and audio; null when there is none. Self-contained. */
+export function applyRate(rate: number): number | null {
+  const media = [...document.querySelectorAll<HTMLMediaElement>('video, audio')];
+  if (media.length === 0) return null;
+  for (const m of media) m.playbackRate = rate;
+  return rate;
+}

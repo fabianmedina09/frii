@@ -2,11 +2,8 @@
   "extDescription": {
     "message": "Small tools for people who build the web. Free, no ads, no data."
   },
-  "toolSpeed": {
-    "message": "Video speed"
-  },
   "toolSpeedKeys": {
-    "message": "S slower · D faster"
+    "message": "S and D keys in pages"
   },
   "reloadHint": {
     "message": "Reload the page to apply the change."
@@ -25,5 +22,32 @@
   },
   "techFailed": {
     "message": "This page could not be read"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "language": {
+    "message": "Language"
+  },
+  "visibleTools": {
+    "message": "Visible tools"
+  },
+  "sectionColor": {
+    "message": "Color"
+  },
+  "sectionSpeed": {
+    "message": "Video speed"
+  },
+  "sectionTech": {
+    "message": "Technologies"
+  },
+  "slower": {
+    "message": "Slower (S)"
+  },
+  "faster": {
+    "message": "Faster (D)"
+  },
+  "removeColor": {
+    "message": "Remove"
   }
 }

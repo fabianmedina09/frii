@@ -189,7 +189,14 @@ try {
 
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.locator('#donate').filter({ hasText: /\S/ }).waitFor({ timeout: 5000 }).catch(() => {});
   check('the popup links to the donations page', (await popup.locator('#donate').getAttribute('href')) === 'https://github.com/sponsors/fabianmedina09' && (await popup.locator('#donate').textContent()) !== '');
+  const tip = await popup.locator('#list-cookies-label').getAttribute('data-tip');
+  check('the optional lists explain themselves on hover', typeof tip === 'string' && tip.length > 20);
+  await popup.locator('#settings-toggle').click();
+  await popup.locator('[data-lang="es"]').click();
+  await popup.waitForFunction(() => document.getElementById('extras-title')?.textContent === 'También ocultar', null, { timeout: 3000 }).catch(() => {});
+  check('the language switch turns the popup to Spanish', (await popup.locator('#extras-title').textContent()) === 'También ocultar');
   await popup.locator('#enabled').uncheck();
   await worker.evaluate(async () => {
     for (let i = 0; i < 50; i++) {

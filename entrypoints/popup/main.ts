@@ -1,13 +1,15 @@
 import { browser } from 'wxt/browser';
+import { loadTranslator, setLang } from '../../common/i18n';
+import { countUp, explain, languageControl } from '../../common/ui';
 import { OPTIONAL_LISTS } from '../../lib/lists';
 import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../../lib/settings';
 import { isPaused, siteOf } from '../../lib/sites';
 import { getTabBlocked, getTabCount, getTotal } from '../../lib/stats';
 
-type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
-const t = (key: MessageKey, sub?: string) => browser.i18n.getMessage(key, sub);
+const { lang, t } = await loadTranslator();
+document.documentElement.lang = lang;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const format = new Intl.NumberFormat(browser.i18n.getUILanguage());
+const format = new Intl.NumberFormat(lang);
 
 const checkbox = $<HTMLInputElement>('enabled');
 checkbox.setAttribute('aria-label', t('toggleLabel'));
@@ -36,13 +38,13 @@ async function render(): Promise<void> {
   siteToggle.textContent = t(sitePaused ? 'resumeSite' : 'pauseSite');
   siteToggle.dataset.paused = String(sitePaused);
   if (state === 'active' && tab?.id !== undefined) {
-    $('count').textContent = format.format((await getTabCount(tab.id)) + (await getTabBlocked(tab.id)));
+    countUp($('count'), (await getTabCount(tab.id)) + (await getTabBlocked(tab.id)), (n) => format.format(n));
     $('count-label').textContent = t('hiddenInTab');
   }
   const lists = await getLists();
   for (const name of OPTIONAL_LISTS) $<HTMLInputElement>(`list-${name}`).checked = lists.includes(name);
   $('total-label').textContent = t('totalLabel');
-  $('total').textContent = format.format(await getTotal());
+  countUp($('total'), await getTotal(), (n) => format.format(n));
 }
 
 const showReloadHint = (): void => {
@@ -50,6 +52,23 @@ const showReloadHint = (): void => {
   $('reload-hint').textContent = t('reloadHint');
   $('reload-hint').hidden = false;
 };
+const settingsToggle = $<HTMLButtonElement>('settings-toggle');
+settingsToggle.setAttribute('aria-label', t('settings'));
+settingsToggle.title = t('settings');
+settingsToggle.addEventListener('click', () => {
+  const open = $('settings').hidden;
+  $('settings').hidden = !open;
+  settingsToggle.setAttribute('aria-expanded', String(open));
+});
+$('language-label').textContent = t('language');
+$('language').append(
+  languageControl(lang, async (next) => {
+    await setLang(next);
+    location.reload();
+  }),
+);
+explain($('list-cookies-label'), t('tipCookies'));
+explain($('list-annoyances-label'), t('tipAnnoyances'));
 $('extras-title').textContent = t('extrasTitle');
 for (const name of OPTIONAL_LISTS) {
   $(`list-${name}-label`).textContent = t(name === 'cookies' ? 'listCookies' : 'listAnnoyances');
