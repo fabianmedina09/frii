@@ -18,13 +18,13 @@
     "message": "Paused"
   },
   "stateUncovered": {
-    "message": "This site is not covered yet"
+    "message": "Frii does not act on this page"
   },
   "hiddenInTab": {
-    "message": "ads hidden in this tab"
+    "message": "blocked in this tab"
   },
   "totalLabel": {
-    "message": "Hidden in total"
+    "message": "Blocked in total"
   },
   "toggleLabel": {
     "message": "Turn Frii on or off"

@@ -56,3 +56,18 @@ Lee [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar una vulnerabilidad, sigue 
 Frii is a free and open-source ad blocker. No paid plan, no "acceptable ads", no data collection, no requests to servers of our own. It packages community-maintained filter lists and ships updates often. It does not promise to block every ad at all times.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.md) to report a vulnerability. Licensed under [GPL-3.0](LICENSE).
+
+## Qué hace hoy
+
+- **En cualquier sitio:** bloquea las peticiones de anuncios y rastreadores con reglas de red (`declarativeNetRequest`), generadas desde EasyList y las listas de uBlock Origin con el conversor del propio uBlock Origin. Solo se empaquetan reglas que bloquean o permiten una petición; ninguna puede redirigir ni reescribir.
+- **En YouTube:** además quita los anuncios del reproductor y oculta los de la página.
+
+## Permisos
+
+| Permiso | Para qué |
+| :-- | :-- |
+| `declarativeNetRequest` | Bloquear peticiones de anuncios en cualquier sitio. No da acceso al contenido de las páginas. |
+| `declarativeNetRequestFeedback` | Contar cuántas peticiones se bloquearon. |
+| `activeTab` | Mostrar en la ventana el sitio de la pestaña actual, solo al hacer clic en el ícono. |
+| `scripting` y acceso a YouTube | Quitar los anuncios del reproductor. |
+| `storage` | Guardar si está en pausa y el contador, solo en tu navegador. |

@@ -21,6 +21,7 @@ const playerJson = JSON.stringify({
 });
 const fixtureHtml = `<!doctype html><html><head><title>fixture</title>
 <script>var ytInitialPlayerResponse = ${playerJson};</script>
+<script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
 </head><body><div id="player"></div>
 <div id="contents"><ytd-rich-item-renderer id="feed-ad"><ytd-ad-slot-renderer>ad</ytd-ad-slot-renderer></ytd-rich-item-renderer>
 <ytd-rich-item-renderer id="feed-video">video</ytd-rich-item-renderer></div></body></html>`;
@@ -69,6 +70,14 @@ try {
     throw new Error('content script was never registered');
   });
 
+  const outcome = (request) =>
+    worker.evaluate(async (r) => (await chrome.declarativeNetRequest.testMatchOutcome(r)).matchedRules.length, request);
+  const adRequest = { url: 'https://securepubads.g.doubleclick.net/tag/js/gpt.js', type: 'script', initiator: 'https://example.com' };
+  const rulesLoaded = await worker.evaluate(async () => (await chrome.declarativeNetRequest.getEnabledRulesets()).includes('network'));
+  check('network rules are loaded', rulesLoaded);
+  check('a known ad request is blocked on any site', (await outcome(adRequest)) > 0);
+  check('an ordinary request is not blocked', (await outcome({ url: 'https://example.com/app.js', type: 'script', initiator: 'https://example.com' })) === 0);
+
   await context.route('https://www.youtube.com/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.startsWith('/youtubei/v1/player')) {
@@ -98,6 +107,11 @@ try {
     return 0;
   });
   check('the hidden card is counted once', counted === 1, `counted ${counted}`);
+  const blockedInTab = await worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: 'https://www.youtube.com/*' });
+    return (await chrome.declarativeNetRequest.getMatchedRules({ tabId: tab.id })).rulesMatchedInfo.length;
+  });
+  check('the ad request made by the page is blocked and counted', blockedInTab === 1, `counted ${blockedInTab}`);
   const own = pageErrors.filter((e) => e.includes(extensionId));
   check('no errors thrown from the extension', own.length === 0, own.join(' | '));
 
@@ -111,6 +125,7 @@ try {
     }
     throw new Error('content script still registered after pausing');
   });
+  check('pausing Frii stops network blocking', (await outcome(adRequest)) === 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
   const off = await page.evaluate(probe);
   console.log('paused: ', JSON.stringify(off));

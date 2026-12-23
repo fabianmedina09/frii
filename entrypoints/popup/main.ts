@@ -1,7 +1,6 @@
 import { browser } from 'wxt/browser';
-import { isCovered } from '../../lib/hosts';
 import { isEnabled, setEnabled } from '../../lib/settings';
-import { getTabCount, getTotal } from '../../lib/stats';
+import { getTabBlocked, getTabCount, getTotal } from '../../lib/stats';
 
 type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
 const t = (key: MessageKey, sub?: string) => browser.i18n.getMessage(key, sub);
@@ -11,10 +10,16 @@ const format = new Intl.NumberFormat(browser.i18n.getUILanguage());
 const checkbox = $<HTMLInputElement>('enabled');
 checkbox.setAttribute('aria-label', t('toggleLabel'));
 
-// Without the "tabs" permission the browser only reveals the address of tabs on sites
-// Frii has access to, so a missing address means a site Frii does not act on.
+// activeTab reveals the current tab's address for this click only. Frii acts on web pages;
+// browser pages and other extensions are out of reach.
 const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-const host = tab?.url && isCovered(tab.url) ? new URL(tab.url).hostname.replace(/^www\./, '') : '';
+let host = '';
+try {
+  const url = new URL(tab?.url ?? '');
+  if (url.protocol === 'https:' || url.protocol === 'http:') host = url.hostname.replace(/^www\./, '');
+} catch {
+  // No readable address: treated as a page Frii does not act on.
+}
 
 async function render(): Promise<void> {
   const enabled = await isEnabled();
@@ -24,7 +29,7 @@ async function render(): Promise<void> {
   $('site').textContent =
     state === 'paused' ? t('statePaused') : state === 'uncovered' ? t('stateUncovered') : t('stateActive', host);
   if (state === 'active' && tab?.id !== undefined) {
-    $('count').textContent = format.format(await getTabCount(tab.id));
+    $('count').textContent = format.format((await getTabCount(tab.id)) + (await getTabBlocked(tab.id)));
     $('count-label').textContent = t('hiddenInTab');
   }
   $('total-label').textContent = t('totalLabel');

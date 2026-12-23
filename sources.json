@@ -4,10 +4,8 @@
     "tag": "1.78.0",
     "commit": "832faa22c8a42c1b580b396c7c6e4d822cc7edbd",
     "paths": [
-      "src/js/resources",
-      "src/js/arglist-parser.js",
-      "src/js/jsonpath.js",
-      "src/js/urlskip.js",
+      "src/js",
+      "src/lib",
       "LICENSE.txt"
     ]
   },
@@ -22,6 +20,21 @@
         "filters/filters.txt",
         "filters/privacy.txt",
         "filters/quick-fixes.txt"
+      ],
+      "network": [
+        "filters/filters.txt",
+        "filters/filters-general.txt",
+        "filters/filters-2020.txt",
+        "filters/filters-2021.txt",
+        "filters/filters-2022.txt",
+        "filters/filters-2023.txt",
+        "filters/filters-2024.txt",
+        "filters/filters-2025.txt",
+        "filters/filters-2026.txt",
+        "filters/filters-mobile.txt",
+        "filters/privacy.txt",
+        "filters/unbreak.txt",
+        "filters/quick-fixes.txt"
       ]
     },
     {
@@ -31,6 +44,23 @@
       "date": "2026-12-23T03:22:52Z",
       "files": [
         "easylist/easylist_specific_hide.txt"
+      ],
+      "network": [
+        "easylist/easylist_adservers.txt",
+        "easylist/easylist_adservers_popup.txt",
+        "easylist/easylist_allowlist.txt",
+        "easylist/easylist_allowlist_dimensions.txt",
+        "easylist/easylist_allowlist_general_hide.txt",
+        "easylist/easylist_allowlist_popup.txt",
+        "easylist/easylist_general_block.txt",
+        "easylist/easylist_general_block_dimensions.txt",
+        "easylist/easylist_general_block_popup.txt",
+        "easylist/easylist_general_hide.txt",
+        "easylist/easylist_specific_block.txt",
+        "easylist/easylist_specific_block_popup.txt",
+        "easylist/easylist_specific_hide.txt",
+        "easylist/easylist_thirdparty.txt",
+        "easylist/easylist_thirdparty_popup.txt"
       ]
     }
   ],

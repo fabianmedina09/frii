@@ -18,13 +18,13 @@
     "message": "En pausa"
   },
   "stateUncovered": {
-    "message": "Este sitio aún no está cubierto"
+    "message": "Frii no actúa en esta página"
   },
   "hiddenInTab": {
-    "message": "anuncios ocultos en esta pestaña"
+    "message": "bloqueados en esta pestaña"
   },
   "totalLabel": {
-    "message": "Ocultos en total"
+    "message": "Bloqueados en total"
   },
   "toggleLabel": {
     "message": "Activar o pausar Frii"
