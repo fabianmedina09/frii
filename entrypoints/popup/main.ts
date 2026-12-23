@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
-import { isEnabled, setEnabled } from '../../lib/settings';
+import { getPausedSites, isEnabled, setEnabled, setSitePaused } from '../../lib/settings';
+import { isPaused, siteOf } from '../../lib/sites';
 import { getTabBlocked, getTabCount, getTotal } from '../../lib/stats';
 
 type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
@@ -13,21 +14,26 @@ checkbox.setAttribute('aria-label', t('toggleLabel'));
 // activeTab reveals the current tab's address for this click only. Frii acts on web pages;
 // browser pages and other extensions are out of reach.
 const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-let host = '';
-try {
-  const url = new URL(tab?.url ?? '');
-  if (url.protocol === 'https:' || url.protocol === 'http:') host = url.hostname.replace(/^www\./, '');
-} catch {
-  // No readable address: treated as a page Frii does not act on.
-}
+const host = siteOf(tab?.url ?? '');
 
 async function render(): Promise<void> {
   const enabled = await isEnabled();
   checkbox.checked = enabled;
-  const state = !enabled ? 'paused' : host === '' ? 'uncovered' : 'active';
+  const sitePaused = host !== '' && isPaused(await getPausedSites(), host);
+  const state = !enabled ? 'paused' : host === '' ? 'uncovered' : sitePaused ? 'site-paused' : 'active';
   document.body.dataset.state = state;
   $('site').textContent =
-    state === 'paused' ? t('statePaused') : state === 'uncovered' ? t('stateUncovered') : t('stateActive', host);
+    state === 'paused'
+      ? t('statePaused')
+      : state === 'uncovered'
+        ? t('stateUncovered')
+        : state === 'site-paused'
+          ? t('stateSitePaused', host)
+          : t('stateActive', host);
+  const siteToggle = $<HTMLButtonElement>('site-toggle');
+  siteToggle.hidden = state !== 'active' && state !== 'site-paused';
+  siteToggle.textContent = t(sitePaused ? 'resumeSite' : 'pauseSite');
+  siteToggle.dataset.paused = String(sitePaused);
   if (state === 'active' && tab?.id !== undefined) {
     $('count').textContent = format.format((await getTabCount(tab.id)) + (await getTabBlocked(tab.id)));
     $('count-label').textContent = t('hiddenInTab');
@@ -38,6 +44,12 @@ async function render(): Promise<void> {
 
 await render();
 browser.storage.onChanged.addListener(() => void render());
+$<HTMLButtonElement>('site-toggle').addEventListener('click', async (event) => {
+  const paused = (event.currentTarget as HTMLButtonElement).dataset.paused === 'true';
+  await setSitePaused(host, !paused);
+  $('reload-hint').textContent = t('reloadHint');
+  $('reload-hint').hidden = false;
+});
 checkbox.addEventListener('change', async () => {
   await setEnabled(checkbox.checked);
   if (host !== '') {

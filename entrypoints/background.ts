@@ -1,6 +1,7 @@
 import { COSMETIC_MESSAGE, isCosmeticMessage, loadIndex, selectorsFor, toCss } from '../lib/cosmetic';
 import { HOST_PATTERNS } from '../lib/hosts';
-import { ENABLED_KEY, isEnabled } from '../lib/settings';
+import { ENABLED_KEY, PAUSED_SITES_KEY, getPausedSites, isEnabled } from '../lib/settings';
+import { excludePatterns, isPaused, pauseRules } from '../lib/sites';
 import { isHiddenMessage, record, sampleBlocked, tabKey, type HiddenMessage } from '../lib/stats';
 
 const SCRIPT_IDS = ['frii-page', 'frii-cosmetic', 'frii-counter'];
@@ -16,11 +17,19 @@ async function sync(): Promise<void> {
   if (existing.length !== 0) {
     await browser.scripting.unregisterContentScripts({ ids: existing.map((s) => s.id) });
   }
+  const paused = await getPausedSites();
+  const current = await browser.declarativeNetRequest.getDynamicRules();
+  await browser.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: current.map((r) => r.id),
+    addRules: pauseRules(paused) as Parameters<typeof browser.declarativeNetRequest.updateDynamicRules>[0]['addRules'],
+  });
   if (!enabled) return;
+  const excludeMatches = excludePatterns(paused);
   await browser.scripting.registerContentScripts([
     {
       id: 'frii-page',
       matches: HOST_PATTERNS,
+      excludeMatches,
       js: ['page.js'],
       runAt: 'document_start',
       world: 'MAIN',
@@ -30,6 +39,7 @@ async function sync(): Promise<void> {
     {
       id: 'frii-cosmetic',
       matches: WEB_PAGES,
+      excludeMatches,
       js: ['cosmetic.js'],
       runAt: 'document_start',
       allFrames: true,
@@ -54,22 +64,29 @@ async function showOnIcon(tabId: number, message: HiddenMessage, hidden: number)
 
 /** Hides what the lists say for this frame, as a user style sheet the page cannot override. */
 async function hideFor(tabId: number, frameId: number, url: string, keys: string[], first: boolean): Promise<string[]> {
-  if (!(await isEnabled())) return [];
-  const selectors = selectorsFor(await loadIndex(), new URL(url).hostname, keys, first);
+  const hostname = new URL(url).hostname;
+  if (!(await isEnabled()) || isPaused(await getPausedSites(), hostname)) return [];
+  const selectors = selectorsFor(await loadIndex(), hostname, keys, first);
   if (selectors.length !== 0) {
     await browser.scripting.insertCSS({ target: { tabId, frameIds: [frameId] }, css: toCss(selectors), origin: 'USER' });
   }
   return selectors;
 }
 
+// Settings changes are applied one after another, never interleaved.
+let syncing: Promise<unknown> = Promise.resolve();
+const syncSoon = (): void => {
+  syncing = syncing.then(sync).catch(() => {});
+};
+
 // Counts are read, added and written back; one at a time so none is lost.
 let queue: Promise<unknown> = Promise.resolve();
 
 export default defineBackground(() => {
-  browser.runtime.onInstalled.addListener(() => void sync());
-  browser.runtime.onStartup.addListener(() => void sync());
+  browser.runtime.onInstalled.addListener(syncSoon);
+  browser.runtime.onStartup.addListener(syncSoon);
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && ENABLED_KEY in changes) void sync();
+    if (area === 'local' && (ENABLED_KEY in changes || PAUSED_SITES_KEY in changes)) syncSoon();
   });
 
   void browser.action.setBadgeBackgroundColor({ color: '#0a8f8a' });

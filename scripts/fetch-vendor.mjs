@@ -22,9 +22,11 @@ rmSync(dest, { recursive: true, force: true });
 mkdirSync(dest, { recursive: true });
 const tarPath = join(dest, 'source.tar.gz');
 writeFileSync(tarPath, tarball);
+// GitHub names the archive's top folder "<repository>-<commit>"; exact paths work in every tar.
+const top = `${ublock.repo.split('/')[1]}-${ublock.commit}`;
 execFileSync(
   'tar',
-  ['-xzf', tarPath, '--strip-components=1', '-C', dest, ...ublock.paths.map((p) => `*/${p}`)],
+  ['-xzf', tarPath, '--strip-components=1', '-C', dest, ...ublock.paths.map((p) => `${top}/${p}`)],
   { stdio: 'inherit' },
 );
 rmSync(tarPath);

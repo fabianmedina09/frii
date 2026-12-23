@@ -72,3 +72,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.
 | `activeTab` | Mostrar en la ventana el sitio de la pestaña actual, solo al hacer clic en el ícono. |
 | `scripting` y acceso a los sitios web | Ocultar los anuncios dentro de las páginas y, en YouTube, quitarlos del reproductor. |
 | `storage` | Guardar si está en pausa y el contador, solo en tu navegador. |
+
+## Pruebas
+
+| Comando | Qué comprueba |
+| :-- | :-- |
+| `pnpm typecheck` | Tipos. |
+| `pnpm test:coverage` | Pruebas de unidad con cobertura. El mínimo está en `vitest.config.ts` y solo sube. |
+| `pnpm build && pnpm test:e2e` | La extensión cargada en Chromium, contra páginas locales: bloqueo de red, ocultación, contador y pausas. |
+
+Cada pull request corre todo esto en GitHub (`.github/workflows/ci.yml`), y además comprueba que los archivos generados coincidan con las fuentes fijadas en `sources.json`.

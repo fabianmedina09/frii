@@ -28,5 +28,14 @@
   },
   "toggleLabel": {
     "message": "Turn Frii on or off"
+  },
+  "stateSitePaused": {
+    "message": "Paused on $1"
+  },
+  "pauseSite": {
+    "message": "Pause on this site"
+  },
+  "resumeSite": {
+    "message": "Resume on this site"
   }
 }
