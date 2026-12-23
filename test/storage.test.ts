@@ -11,10 +11,23 @@ const areas = vi.hoisted(() => {
   };
   return { local: make(), session: make() };
 });
-vi.mock('wxt/browser', () => ({ browser: { storage: areas } }));
+const dnr = vi.hoisted(() => ({ matched: [] as { rule: { ruleId: number; rulesetId: string }; tabId: number; timeStamp: number }[], fail: false }));
+vi.mock('wxt/browser', () => ({
+  browser: {
+    storage: areas,
+    runtime: { getURL: (path: string) => path },
+    declarativeNetRequest: {
+      getMatchedRules: async () => {
+        if (dnr.fail) throw new Error('quota');
+        return { rulesMatchedInfo: dnr.matched };
+      },
+    },
+  },
+}));
+vi.stubGlobal('fetch', async () => ({ json: async () => ({ blockRules: 100 }) }));
 
 import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../lib/settings';
-import { addToDay, cleanDaily, cleanPeriod, dayKey, getCount, getPeriod, getTabCount, getTotal, isHiddenMessage, record, resetCounts, setPeriod, sumLast } from '../lib/stats';
+import { addToDay, cleanDaily, cleanPeriod, dayKey, getCount, getPeriod, getTabCount, getTotal, isHiddenMessage, record, refreshBlocked, resetCounts, setPeriod, sumLast } from '../lib/stats';
 
 beforeEach(() => {
   for (const area of [areas.local, areas.session]) for (const k of Object.keys(area.data)) delete area.data[k];
@@ -100,5 +113,19 @@ describe('counts', () => {
     expect(await getPeriod()).toBe('all');
     await resetCounts();
     expect([await getCount('month'), await getTotal()]).toEqual([0, 0]);
+  });
+  it('brings the totals up to now with one read, and counts the tab', async () => {
+    const hit = (tabId: number, timeStamp: number, ruleId = 1) => ({ rule: { ruleId, rulesetId: 'network' }, tabId, timeStamp });
+    dnr.matched = [hit(7, 1000), hit(7, 2000), hit(8, 2500), hit(7, 3000, 5000)];
+    expect(await refreshBlocked(7, 5000)).toBe(2);
+    expect([await getTotal(), await getCount('week')]).toEqual([3, 3]);
+    dnr.matched.push(hit(7, 6000));
+    expect(await refreshBlocked(7, 7000)).toBe(3);
+    expect(await getTotal()).toBe(4);
+    dnr.fail = true;
+    expect(await refreshBlocked(7, 8000)).toBe(3);
+    expect(await refreshBlocked(9, 8000)).toBe(0);
+    expect(await getTotal()).toBe(4);
+    dnr.fail = false;
   });
 });

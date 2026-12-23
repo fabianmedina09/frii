@@ -139,22 +139,20 @@ function getLimits(): Promise<Map<string, number>> {
   return limits;
 }
 
-type Matched = { rule: { ruleId: number; rulesetId: string } };
-async function blockedSince(filter: { tabId?: number; minTimeStamp?: number }): Promise<number> {
-  // Not every browser can report matched rules; the count is then left out.
+type Matched = { rule: { ruleId: number; rulesetId: string }; tabId: number; timeStamp: number };
+/** Every blocked request the browser still remembers, or null when it cannot tell right now. */
+async function readBlocked(filter: { tabId?: number; minTimeStamp?: number }): Promise<Matched[] | null> {
+  // Not every browser can report matched rules, and the ones that do limit how often.
   const dnr = browser.declarativeNetRequest as { getMatchedRules?: (f: object) => Promise<{ rulesMatchedInfo: Matched[] }> };
-  if (typeof dnr.getMatchedRules !== 'function') return 0;
+  if (typeof dnr?.getMatchedRules !== 'function') return null;
   try {
     const limit = await getLimits();
     const { rulesMatchedInfo } = await dnr.getMatchedRules(filter);
-    return rulesMatchedInfo.filter((m) => m.rule.ruleId <= (limit.get(m.rule.rulesetId) ?? 0)).length;
+    return rulesMatchedInfo.filter((m) => m.rule.ruleId <= (limit.get(m.rule.rulesetId) ?? 0));
   } catch {
-    return 0;
+    return null;
   }
 }
-
-/** Requests blocked in a tab since its last navigation. */
-export const getTabBlocked = (tabId: number): Promise<number> => blockedSince({ tabId });
 
 /** Adds the requests blocked since the last sample to the lifetime total, at most once a minute. */
 export async function sampleBlocked(): Promise<void> {
@@ -162,6 +160,24 @@ export async function sampleBlocked(): Promise<void> {
   const last = asCount((await browser.storage.session.get(SAMPLED_KEY))[SAMPLED_KEY]);
   if (now - last < SAMPLE_EVERY_MS) return;
   await browser.storage.session.set({ [SAMPLED_KEY]: now });
-  const blocked = await blockedSince(last === 0 ? {} : { minTimeStamp: last });
-  await addToTotal(blocked);
+  await addToTotal((await readBlocked(last === 0 ? {} : { minTimeStamp: last }))?.length ?? 0);
+}
+
+export const blockedKey = (tabId: number): string => `blocked:${tabId}`;
+
+/**
+ * For the popup: with a single read, brings the totals up to this moment and tells how many
+ * requests were blocked in the tab since its last navigation. When the browser will not answer,
+ * the last known number for the tab is used, so the count never drops by itself.
+ */
+export async function refreshBlocked(tabId: number, now = Date.now()): Promise<number> {
+  const key = blockedKey(tabId);
+  const stored = await browser.storage.session.get([SAMPLED_KEY, key]);
+  const all = await readBlocked({});
+  if (all === null) return asCount(stored[key]);
+  const last = asCount(stored[SAMPLED_KEY]);
+  const inTab = all.filter((m) => m.tabId === tabId).length;
+  await browser.storage.session.set({ [SAMPLED_KEY]: now, [key]: inTab });
+  await addToTotal(all.filter((m) => m.timeStamp > last).length);
+  return inTab;
 }

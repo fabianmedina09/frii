@@ -61,5 +61,11 @@
   },
   "detectAgain": {
     "message": "Check again"
+  },
+  "showAll": {
+    "message": "Show all $1"
+  },
+  "enableKeys": {
+    "message": "Use the S and D keys in every page"
   }
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { slimTechnologies } from '../scripts/lib/slim-technologies.mjs';
-import { byCategory, collectGlobals, collectPage, detect, domQueries, jsChains, parsePattern, versionFrom, type Db, type Signals } from '../tools/lib/tech';
+import { byCategory, collectGlobals, collectPage, detect, domQueries, jsChains, parsePattern, versionFrom, type Db, type Signals, FIRST_SHOWN, flat, tileHue } from '../tools/lib/tech';
 
 const slim = slimTechnologies as unknown as (t: object, c: object) => Db;
 
@@ -132,5 +132,20 @@ describe('what is asked of the page', () => {
     scope.ReactOnRails = {};
     Object.defineProperty(scope, 'Trap', { get: () => { throw new Error('no'); }, configurable: true });
     expect(collectGlobals(['React.version', 'ReactOnRails', 'Missing.deep.name', 'Trap.x'])).toEqual({ 'React.version': '19.0.0', ReactOnRails: '' });
+  });
+});
+
+describe('the compact list', () => {
+  it('lists each technology once, in category order', () => {
+    const a = { name: 'A', version: '', website: '', categories: ['X', 'Y'] };
+    const b = { name: 'B', version: '1', website: '', categories: ['Y'] };
+    expect(flat([['X', [a]], ['Y', [a, b]]]).map((f) => f.name)).toEqual(['A', 'B']);
+    expect(FIRST_SHOWN).toBeGreaterThan(3);
+  });
+  it('gives a name the same colour every time', () => {
+    expect(tileHue('React')).toBe(tileHue('React'));
+    expect(tileHue('React')).not.toBe(tileHue('Vue.js'));
+    expect(tileHue('Next.js')).toBeGreaterThanOrEqual(0);
+    expect(tileHue('Next.js')).toBeLessThan(360);
   });
 });
