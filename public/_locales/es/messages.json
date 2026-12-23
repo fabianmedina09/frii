@@ -1,8 +1,32 @@
 {
-  "extDescription": { "message": "Bloqueador de anuncios libre y simple. Sin plan pago, sin anuncios aceptables, sin datos." },
-  "stateOn": { "message": "Activo" },
-  "stateOff": { "message": "Pausado" },
-  "reloadHint": { "message": "Recarga la página para aplicar el cambio." },
-  "filtersDate": { "message": "Filtros del $1" },
-  "report": { "message": "Reportar un fallo" }
+  "extDescription": {
+    "message": "Bloqueador de anuncios libre y simple. Sin plan pago, sin anuncios aceptables, sin datos."
+  },
+  "reloadHint": {
+    "message": "Recarga la página para aplicar el cambio."
+  },
+  "filtersDate": {
+    "message": "Filtros del $1"
+  },
+  "report": {
+    "message": "Reportar un fallo"
+  },
+  "stateActive": {
+    "message": "Activo en $1"
+  },
+  "statePaused": {
+    "message": "En pausa"
+  },
+  "stateUncovered": {
+    "message": "Este sitio aún no está cubierto"
+  },
+  "hiddenInTab": {
+    "message": "anuncios ocultos en esta pestaña"
+  },
+  "totalLabel": {
+    "message": "Ocultos en total"
+  },
+  "toggleLabel": {
+    "message": "Activar o pausar Frii"
+  }
 }

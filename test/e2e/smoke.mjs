@@ -88,6 +88,16 @@ try {
   check('initial player response carries no ad fields', on.hasInitialResponse && !on.initialHasAds && on.keepsVideo);
   check('fetched player response carries no ad fields', !on.fetchHasAds && on.fetchKeepsVideo);
   check('sponsored card in the feed is hidden, videos stay', !on.feedAdShown && on.feedVideoShown);
+  // The counter scans once the page is idle; give it a moment to report.
+  const counted = await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      const { hiddenTotal } = await chrome.storage.local.get('hiddenTotal');
+      if (hiddenTotal) return hiddenTotal;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return 0;
+  });
+  check('the hidden card is counted once', counted === 1, `counted ${counted}`);
   const own = pageErrors.filter((e) => e.includes(extensionId));
   check('no errors thrown from the extension', own.length === 0, own.join(' | '));
 

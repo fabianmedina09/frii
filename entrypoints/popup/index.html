@@ -7,13 +7,23 @@
   </head>
   <body>
     <header>
+      <img class="logo" src="/icon/128.png" alt="" width="32" height="32" />
       <h1>Frii</h1>
       <label class="switch">
-        <input type="checkbox" id="enabled" />
-        <span id="state"></span>
+        <input type="checkbox" id="enabled" role="switch" />
+        <span class="track" aria-hidden="true"></span>
       </label>
     </header>
-    <p id="reload-hint" hidden></p>
+    <main id="hero">
+      <p class="site"><span class="dot" aria-hidden="true"></span><span id="site"></span></p>
+      <p id="count" class="count"></p>
+      <p id="count-label" class="count-label"></p>
+      <p id="reload-hint" class="hint" hidden></p>
+    </main>
+    <section class="total">
+      <span id="total-label"></span>
+      <strong id="total"></strong>
+    </section>
     <footer>
       <span id="filters-date"></span>
       <a id="report" target="_blank" rel="noreferrer"></a>
