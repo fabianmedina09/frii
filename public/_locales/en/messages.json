@@ -48,6 +48,18 @@
     "message": "Other annoyances"
   },
   "donate": {
-    "message": "Support"
+    "message": "❤️ Support"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "language": {
+    "message": "Language"
+  },
+  "tipCookies": {
+    "message": "Hides the notices that ask you to accept cookies. It does not accept or reject anything for you."
+  },
+  "tipAnnoyances": {
+    "message": "Hides newsletter pop-ups, notification prompts and social media buttons."
   }
 }

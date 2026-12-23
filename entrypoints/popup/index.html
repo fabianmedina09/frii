@@ -9,23 +9,27 @@
     <header>
       <img class="logo" src="/icon/128.png" alt="" width="32" height="32" />
       <h1>Frii</h1>
+      <button id="settings-toggle" class="icon-button" type="button" aria-expanded="false" aria-controls="settings">⚙</button>
       <label class="switch">
         <input type="checkbox" id="enabled" role="switch" />
         <span class="track" aria-hidden="true"></span>
       </label>
     </header>
-    <main id="hero">
+    <section id="settings" class="card settings" hidden>
+      <div class="field"><span id="language-label"></span><span id="language"></span></div>
+    </section>
+    <main id="hero" class="rise">
       <p class="site"><span class="dot" aria-hidden="true"></span><span id="site"></span></p>
       <p id="count" class="count"></p>
       <p id="count-label" class="count-label"></p>
       <button id="site-toggle" class="site-toggle" type="button" hidden></button>
       <p id="reload-hint" class="hint" hidden></p>
     </main>
-    <section class="total">
+    <section class="total rise">
       <span id="total-label"></span>
       <strong id="total"></strong>
     </section>
-    <section class="extras">
+    <section class="card extras rise">
       <h2 id="extras-title"></h2>
       <label class="row">
         <span id="list-cookies-label"></span>

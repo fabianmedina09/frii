@@ -76,6 +76,24 @@ try {
     return { count: Object.keys(db.technologies).length, react: 'React' in db.technologies, button: document.getElementById('detect').textContent !== '' };
   });
   check('the technology fingerprints ship with the extension', tech.count > 5000 && tech.react && tech.button, `count ${tech.count}`);
+  await popup.locator('.chip').hover();
+  await popup.locator('.remove').click();
+  await popup.locator('.chip').waitFor({ state: 'detached' });
+  const left = await worker.evaluate(async () => (await chrome.storage.local.get('colors')).colors);
+  check('a saved colour can be removed', JSON.stringify(left) === '[]' && (await popup.locator('#picked').isHidden()), `${JSON.stringify(left)} hidden=${await popup.locator('#picked').isHidden()}`);
+
+  await popup.locator('[data-collapse="tech"]').click();
+  check('a tool folds away', await popup.locator('#tech-body').isHidden());
+  await popup.locator('#settings-toggle').click();
+  await popup.locator('label:has(#show-speed)').click();
+  check('a tool can be hidden from settings', await popup.locator('[data-section="speed"]').isHidden());
+  await popup.locator('[data-section="tech"] .tool-head').dragTo(popup.locator('[data-section="color"]'));
+  await popup.waitForFunction(() => document.querySelector('#sections > section')?.dataset.section === 'tech', null, { timeout: 3000 }).catch(() => {});
+  const stored = await worker.evaluate(async () => (await chrome.storage.local.get('layout')).layout);
+  check('dragging a tool up changes the order, and all of it is remembered', JSON.stringify(stored) === '{"collapsed":["tech"],"hidden":["speed"],"order":["tech","color","speed"]}', JSON.stringify(stored));
+  await popup.locator('[data-lang="es"]').click();
+  await popup.waitForFunction(() => document.getElementById('tech-title')?.textContent === 'Tecnologías', null, { timeout: 3000 }).catch(() => {});
+  check('the language switch turns the popup to Spanish', (await popup.locator('#tech-title').textContent()) === 'Tecnologías');
 } finally {
   await context.close();
   rmSync(profile, { recursive: true, force: true });

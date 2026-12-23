@@ -166,6 +166,9 @@ importers:
 
   .:
     devDependencies:
+      '@fontsource-variable/outfit':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -235,6 +238,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/outfit@5.3.1':
+    resolution: {integrity: sha512-o4c2iq5H9aqz5Rwq+JIG+HWDWms24n1FBPsAFp8r5a02iez7e6OYfv5bjpopzeDEhm+UC2k4azdkyMyFlLNfxg==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1346,6 +1352,8 @@ snapshots:
   '@bcoe/v8-coverage@1.0.2': {}
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource-variable/outfit@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

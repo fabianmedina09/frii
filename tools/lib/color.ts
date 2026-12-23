@@ -43,7 +43,7 @@ export function formats(hex: string): Formats {
 }
 
 export const HISTORY_KEY = 'colors';
-export const MAX_HISTORY = 8;
+export const MAX_HISTORY = 16;
 
 /** Keeps only well-formed colours, once each, newest first. Stored data is not trusted blindly. */
 export function cleanHistory(value: unknown): string[] {
@@ -54,6 +54,12 @@ export function cleanHistory(value: unknown): string[] {
 /** Puts a colour at the front of the recent ones. */
 export function addToHistory(history: string[], hex: string): string[] {
   return cleanHistory([hex, ...history]);
+}
+
+/** Takes one colour out of the saved ones. */
+export function removeFromHistory(history: string[], hex: string): string[] {
+  const gone = normalizeHex(hex);
+  return cleanHistory(history).filter((c) => c !== gone);
 }
 
 /** Black or white, whichever reads better on the colour. */

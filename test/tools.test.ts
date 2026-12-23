@@ -102,10 +102,10 @@ describe('colour', () => {
     expect(rgbToHsl([0, 0, 255])).toEqual([240, 100, 50]);
     expect(rgbToHsl([255, 0, 255])).toEqual([300, 100, 50]);
   });
-  it('keeps the newest colours first, once each, up to eight', () => {
+  it('keeps the newest colours first, once each, up to sixteen', () => {
     expect(addToHistory(['#111111', '#222222'], '#222222')).toEqual(['#222222', '#111111']);
-    const many = Array.from({ length: 12 }, (_, i) => `#0000${String(i).padStart(2, '0')}`);
-    expect(cleanHistory(many)).toHaveLength(8);
+    const many = Array.from({ length: 20 }, (_, i) => `#0000${String(i).padStart(2, '0')}`);
+    expect(cleanHistory(many)).toHaveLength(16);
     expect(cleanHistory(['#fff', 'red', 3])).toEqual(['#ffffff']);
     expect(cleanHistory('x')).toEqual([]);
   });
