@@ -25,6 +25,7 @@
     "scopedSelectors": 20,
     "skippedProcedural": 1,
     "skippedRegexDomain": 2,
-    "skippedUnsafeSelector": 0
+    "skippedUnsafeSelector": 0,
+    "skippedUntrustedScriptlet": 0
   }
 }

@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { hostMatches, mergeParsed, parseFilterList } from './lib/parse-filters.mjs';
+import { hostMatches, mergeParsed, parseFilterList, restrictToCosmetic } from './lib/parse-filters.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sources = JSON.parse(readFileSync(join(root, 'sources.json'), 'utf8'));
@@ -30,23 +30,26 @@ for (const source of filters) {
   if (update) {
     const res = await fetch(`https://api.github.com/repos/${source.repo}/commits/${source.branch}`, { headers });
     if (!res.ok) throw new Error(`Cannot resolve ${source.repo}@${source.branch}: ${res.status}`);
-    const latest = (await res.json()).sha;
-    if (!SHA_RE.test(latest)) throw new Error('Unexpected commit id from the API');
-    source.commit = latest;
+    const latest = await res.json();
+    if (!SHA_RE.test(latest.sha)) throw new Error('Unexpected commit id from the API');
+    source.commit = latest.sha;
+    source.date = latest.commit.committer.date;
   }
   if (!SHA_RE.test(source.commit ?? '')) {
     throw new Error(`sources.json: ${source.repo} needs a full commit SHA`);
   }
-  const commitRes = await fetch(`https://api.github.com/repos/${source.repo}/commits/${source.commit}`, { headers });
-  if (!commitRes.ok) throw new Error(`Cannot read ${source.repo}@${source.commit}: ${commitRes.status}`);
-  const date = (await commitRes.json()).commit.committer.date;
-  metaSources.push({ repo: source.repo, commit: source.commit, date });
+  if (Number.isNaN(Date.parse(source.date ?? ''))) {
+    throw new Error(`sources.json: ${source.repo} needs the date of its pinned commit (run pnpm update:filters)`);
+  }
+  metaSources.push({ repo: source.repo, commit: source.commit, date: source.date });
 
   for (const file of source.files) {
     const url = `https://raw.githubusercontent.com/${source.repo}/${source.commit}/${file}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Download failed: ${res.status} ${url}`);
-    parsed.push(parseFilterList(await res.text(), hosts, { ArglistParser }));
+    const list = parseFilterList(await res.text(), hosts, { ArglistParser });
+    // Only sources marked "scriptlets": true in sources.json may add code that runs in the page.
+    parsed.push(source.scriptlets === true ? list : restrictToCosmetic(list));
   }
 }
 if (update) writeFileSync(join(root, 'sources.json'), JSON.stringify(sources, null, 2) + '\n');
@@ -85,6 +88,7 @@ const meta = {
     skippedProcedural: skipped.procedural,
     skippedRegexDomain: skipped.regexDomain,
     skippedUnsafeSelector: skipped.unsafeSelector,
+    skippedUntrustedScriptlet: skipped.untrustedScriptlet,
   },
 };
 writeFileSync(join(root, 'public/generated/meta.json'), JSON.stringify(meta, null, 2) + '\n');

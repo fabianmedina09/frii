@@ -140,6 +140,20 @@ export function parseFilterList(text, hosts, { ArglistParser }) {
   return { scriptlets, scriptletExceptions, selectors, selectorExceptions, skipped };
 }
 
+/**
+ * Scriptlets run code in the page, so only sources explicitly trusted for them may
+ * contribute any. For every other source, scriptlet filters and their exceptions are dropped.
+ */
+export function restrictToCosmetic(parsed) {
+  const dropped = parsed.scriptlets.length + parsed.scriptletExceptions.length;
+  return {
+    ...parsed,
+    scriptlets: [],
+    scriptletExceptions: [],
+    skipped: { ...parsed.skipped, untrustedScriptlet: dropped },
+  };
+}
+
 const sameCall = (a, b) =>
   a.name === b.name && a.args.length === b.args.length && a.args.every((x, i) => x === b.args[i]);
 
@@ -147,7 +161,7 @@ const sameCall = (a, b) =>
 export function mergeParsed(parsedLists) {
   const scriptlets = [];
   const selectors = [];
-  const skipped = { procedural: 0, regexDomain: 0, unsafeSelector: 0 };
+  const skipped = { procedural: 0, regexDomain: 0, unsafeSelector: 0, untrustedScriptlet: 0 };
   const scriptletExceptions = parsedLists.flatMap((p) => p.scriptletExceptions);
   const selectorExceptions = parsedLists.flatMap((p) => p.selectorExceptions);
 
@@ -155,6 +169,7 @@ export function mergeParsed(parsedLists) {
     skipped.procedural += p.skipped.procedural;
     skipped.regexDomain += p.skipped.regexDomain;
     skipped.unsafeSelector += p.skipped.unsafeSelector;
+    skipped.untrustedScriptlet += p.skipped.untrustedScriptlet ?? 0;
     for (const s of p.scriptlets) {
       const dup = scriptlets.find(
         (o) => sameCall(o, s) && o.include.join() === s.include.join() && o.exclude.join() === s.exclude.join(),

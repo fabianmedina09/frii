@@ -9,6 +9,7 @@ import {
   parseDomains,
   parseFilterList,
   parseScriptletArgs,
+  restrictToCosmetic,
 } from '../scripts/lib/parse-filters.mjs';
 import sources from '../sources.json';
 
@@ -112,5 +113,27 @@ describe('isSafeSelector', () => {
     const out = parseFilterList('www.youtube.com##.a{} body{display:none} .b', hosts, deps);
     expect(out.selectors).toEqual([]);
     expect(out.skipped.unsafeSelector).toBe(1);
+  });
+});
+
+describe('restrictToCosmetic', () => {
+  it('lets a cosmetic-only source add hiding rules but never scriptlets or their exceptions', () => {
+    const trusted = parseFilterList('youtube.com##+js(json-prune, adPlacements)', hosts, deps);
+    const untrusted = restrictToCosmetic(
+      parseFilterList(
+        [
+          'youtube.com##+js(trusted-replace-node-text, script, a, b)',
+          'youtube.com#@#+js(json-prune, adPlacements)',
+          'youtube.com##.ad-card',
+        ].join('\n'),
+        hosts,
+        deps,
+      ),
+    );
+    const merged = mergeParsed([trusted, untrusted]);
+    expect(merged.scriptlets.map((s) => s.name)).toEqual(['json-prune']);
+    expect(merged.scriptlets[0].exclude).toEqual([]);
+    expect(merged.selectors.map((s) => s.selector)).toEqual(['.ad-card']);
+    expect(merged.skipped.untrustedScriptlet).toBe(2);
   });
 });
