@@ -19,5 +19,53 @@
       "unsafe": 0
     },
     "sha256": "0f31b8a9d1828b61267713b08a8be078e0933737a637667dc25a2ba7552fe964"
+  },
+  "optional": {
+    "cookies": {
+      "rules": 1880,
+      "blockRules": 1394,
+      "dropped": {
+        "error": 2021,
+        "action": 0,
+        "regex": 1,
+        "condition": 0,
+        "blocksPages": 0
+      },
+      "sha256": "e4efd3820a294b77f6ee1a752586aa4f68c133f471e90631e6bb4e0841125946",
+      "cosmetic": {
+        "generic": 15108,
+        "high": 168,
+        "specificHosts": 20146,
+        "exceptHosts": 768,
+        "skipped": {
+          "procedural": 127,
+          "unsafe": 0
+        },
+        "sha256": "3ef8428a0da25d6bca47b3128c77efae2a664d5475754e24c6a0ccb4d582191f"
+      }
+    },
+    "annoyances": {
+      "rules": 1553,
+      "blockRules": 1415,
+      "dropped": {
+        "error": 168,
+        "action": 16,
+        "regex": 0,
+        "condition": 1,
+        "blocksPages": 0
+      },
+      "sha256": "982ab872c18fb78f76e9f8c6c9df3fbfea198f150a313019721e1aa96c3fa824",
+      "cosmetic": {
+        "generic": 11865,
+        "high": 166,
+        "specificHosts": 11372,
+        "exceptHosts": 192,
+        "skipped": {
+          "procedural": 773,
+          "unsafe": 0
+        },
+        "sha256": "3f9f8ededb77c761bc1da860c26021f688c98f0d02df95ba012dfa37dc04111a"
+      }
+    }
   }
 }

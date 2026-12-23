@@ -1,18 +1,22 @@
-import { COSMETIC_MESSAGE, isCosmeticMessage, loadIndex, selectorsFor, toCss } from '../lib/cosmetic';
+import { COSMETIC_MESSAGE, isCosmeticMessage, loadIndex, selectorsForAll, toCss } from '../lib/cosmetic';
 import { HOST_PATTERNS } from '../lib/hosts';
-import { ENABLED_KEY, PAUSED_SITES_KEY, getPausedSites, isEnabled } from '../lib/settings';
+import { cosmeticFiles, rulesetPlan } from '../lib/lists';
+import { ENABLED_KEY, LISTS_KEY, PAUSED_SITES_KEY, getLists, getPausedSites, isEnabled } from '../lib/settings';
 import { excludePatterns, isPaused, pauseRules } from '../lib/sites';
 import { isHiddenMessage, record, sampleBlocked, tabKey, type HiddenMessage } from '../lib/stats';
 
 const SCRIPT_IDS = ['frii-page', 'frii-cosmetic', 'frii-counter'];
 const WEB_PAGES = ['http://*/*', 'https://*/*'];
-const RULESET = 'network';
 
 async function sync(): Promise<void> {
   const enabled = await isEnabled();
-  await browser.declarativeNetRequest.updateEnabledRulesets(
-    enabled ? { enableRulesetIds: [RULESET] } : { disableRulesetIds: [RULESET] },
-  );
+  const plan = rulesetPlan(enabled, await getLists());
+  try {
+    await browser.declarativeNetRequest.updateEnabledRulesets(plan);
+  } catch {
+    // The browser had no room for the optional lists: ads and trackers still come first.
+    await browser.declarativeNetRequest.updateEnabledRulesets(rulesetPlan(enabled, []));
+  }
   const existing = await browser.scripting.getRegisteredContentScripts({ ids: SCRIPT_IDS });
   if (existing.length !== 0) {
     await browser.scripting.unregisterContentScripts({ ids: existing.map((s) => s.id) });
@@ -66,7 +70,8 @@ async function showOnIcon(tabId: number, message: HiddenMessage, hidden: number)
 async function hideFor(tabId: number, frameId: number, url: string, keys: string[], first: boolean): Promise<string[]> {
   const hostname = new URL(url).hostname;
   if (!(await isEnabled()) || isPaused(await getPausedSites(), hostname)) return [];
-  const selectors = selectorsFor(await loadIndex(), hostname, keys, first);
+  const indexes = await Promise.all(cosmeticFiles(await getLists()).map((file) => loadIndex(file)));
+  const selectors = selectorsForAll(indexes, hostname, keys, first);
   if (selectors.length !== 0) {
     await browser.scripting.insertCSS({ target: { tabId, frameIds: [frameId] }, css: toCss(selectors), origin: 'USER' });
   }
@@ -86,7 +91,7 @@ export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(syncSoon);
   browser.runtime.onStartup.addListener(syncSoon);
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (ENABLED_KEY in changes || PAUSED_SITES_KEY in changes)) syncSoon();
+    if (area === 'local' && (ENABLED_KEY in changes || PAUSED_SITES_KEY in changes || LISTS_KEY in changes)) syncSoon();
   });
 
   void browser.action.setBadgeBackgroundColor({ color: '#0a8f8a' });

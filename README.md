@@ -62,6 +62,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.
 - **En cualquier sitio:** bloquea las peticiones de anuncios y rastreadores con reglas de red (`declarativeNetRequest`), generadas desde EasyList y las listas de uBlock Origin con el conversor del propio uBlock Origin. Solo se empaquetan reglas que bloquean o permiten una petición; ninguna puede redirigir ni reescribir.
 - **En cualquier sitio:** oculta los anuncios que quedan dentro de la página. La extensión solo mira qué ids y clases usa la página para elegir las reglas que aplican; no lee su contenido ni lo envía a ningún lado.
 - **En YouTube:** además quita los anuncios del reproductor.
+- **Si lo activas:** oculta los avisos de cookies y otras molestias (boletines, avisos de notificaciones, botones de redes). Vienen apagados. Ocultar un aviso de cookies no acepta ni rechaza nada: el sitio queda como si no hubieras respondido.
+- **Pausa por sitio:** en un sitio en pausa Frii no bloquea, no oculta y no corre nada.
 
 ## Permisos
 
