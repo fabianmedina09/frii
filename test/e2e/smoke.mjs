@@ -138,6 +138,24 @@ try {
     .waitForFunction(() => getComputedStyle(document.getElementById('late')).display === 'none', null, { timeout: 5000 })
     .then(() => true, () => false);
   check('a class set after loading is hidden too', lateHidden);
+  await worker.evaluate(() => chrome.storage.local.set({ pausedSites: ['example.org'] }));
+  await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      if ((await chrome.declarativeNetRequest.getDynamicRules()).length === 1) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('pausing a site added no rule');
+  });
+  await other.waitForTimeout(300);
+  await other.reload({ waitUntil: 'load' });
+  await other.waitForTimeout(1200);
+  const pausedSiteShowsAd = await other.evaluate(() => getComputedStyle(document.getElementById('AD_160')).display !== 'none');
+  check('pausing one site leaves that site alone', pausedSiteShowsAd);
+  await page.reload({ waitUntil: 'load' });
+  const stillHidden = await page
+    .waitForFunction(() => getComputedStyle(document.getElementById('feed-ad')).display === 'none', null, { timeout: 5000 })
+    .then(() => true, () => false);
+  check('and Frii keeps working on the others', stillHidden);
   await other.close();
   const own = pageErrors.filter((e) => e.includes(extensionId));
   check('no errors thrown from the extension', own.length === 0, own.join(' | '));
