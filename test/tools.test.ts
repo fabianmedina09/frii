@@ -10,7 +10,8 @@ const local = vi.hoisted(() => {
 });
 vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
-import { getTools, setTool } from '../tools/lib/settings';
+import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
+import { getColors, getTools, rememberColor, setTool } from '../tools/lib/settings';
 import { changeFor, directionFor, isTyping, label, nextRate } from '../tools/lib/speed';
 import { cleanTools, scriptsFor } from '../tools/lib/tools';
 
@@ -78,5 +79,43 @@ describe('tools', () => {
     expect(await getTools()).toEqual(['speed']);
     await setTool('speed', false);
     expect(await getTools()).toEqual([]);
+  });
+});
+
+describe('colour', () => {
+  it('reads hex in either length and case', () => {
+    expect(normalizeHex('#3FE3B4')).toBe('#3fe3b4');
+    expect(normalizeHex(' #0af ')).toBe('#00aaff');
+    expect(normalizeHex('3fe3b4')).toBe('');
+    expect(normalizeHex('#12345g')).toBe('');
+    expect(normalizeHex(7)).toBe('');
+  });
+  it('writes a colour the three usual ways', () => {
+    expect(formats('#ff0000')).toEqual({ hex: '#ff0000', rgb: 'rgb(255, 0, 0)', hsl: 'hsl(0, 100%, 50%)' });
+    expect(formats('#0A9D97')).toEqual({ hex: '#0a9d97', rgb: 'rgb(10, 157, 151)', hsl: 'hsl(178, 88%, 33%)' });
+    expect(formats('nope').hex).toBe('#000000');
+  });
+  it('converts greys and each primary', () => {
+    expect(hexToRgb('#808080')).toEqual([128, 128, 128]);
+    expect(rgbToHsl([128, 128, 128])).toEqual([0, 0, 50]);
+    expect(rgbToHsl([0, 255, 0])).toEqual([120, 100, 50]);
+    expect(rgbToHsl([0, 0, 255])).toEqual([240, 100, 50]);
+    expect(rgbToHsl([255, 0, 255])).toEqual([300, 100, 50]);
+  });
+  it('keeps the newest colours first, once each, up to eight', () => {
+    expect(addToHistory(['#111111', '#222222'], '#222222')).toEqual(['#222222', '#111111']);
+    const many = Array.from({ length: 12 }, (_, i) => `#0000${String(i).padStart(2, '0')}`);
+    expect(cleanHistory(many)).toHaveLength(8);
+    expect(cleanHistory(['#fff', 'red', 3])).toEqual(['#ffffff']);
+    expect(cleanHistory('x')).toEqual([]);
+  });
+  it('picks readable ink for a swatch', () => {
+    expect(inkFor('#ffffff')).toBe('#000000');
+    expect(inkFor('#0c2a33')).toBe('#ffffff');
+  });
+  it('remembers picked colours', async () => {
+    expect(await getColors()).toEqual([]);
+    await rememberColor('#3FE3B4');
+    expect(await rememberColor('#000')).toEqual(['#000000', '#3fe3b4']);
   });
 });

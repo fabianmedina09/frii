@@ -53,6 +53,24 @@ try {
   await page.keyboard.type('sd');
   check('typing in a field leaves the speed alone', (await rate()) === 0.9 && (await page.inputValue('#q')) === 'sd');
   check('no errors in the page', errors.length === 0, errors.join('; '));
+
+  // The browser's eyedropper cannot be driven here; a stand-in hands the popup a colour.
+  const popup = await context.newPage();
+  await popup.addInitScript(() => {
+    window.EyeDropper = class {
+      open() {
+        return Promise.resolve({ sRGBHex: '#3FE3B4' });
+      }
+    };
+  });
+  await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
+  await popup.locator('#pick').click();
+  await popup.locator('#picked').waitFor({ state: 'visible' });
+  const shown = await popup.evaluate(() => ['hex', 'rgb', 'hsl'].map((k) => document.getElementById(`copy-${k}`).textContent));
+  check('a picked colour is shown as hex, rgb and hsl', JSON.stringify(shown) === '["#3fe3b4","rgb(63, 227, 180)","hsl(163, 75%, 57%)"]', JSON.stringify(shown));
+  const kept = await worker.evaluate(async () => (await chrome.storage.local.get('colors')).colors);
+  check('and kept among the recent ones', JSON.stringify(kept) === '["#3fe3b4"]' && (await popup.locator('.swatch').count()) === 1);
+  check('picking a colour needs no access to pages', !(await worker.evaluate(() => chrome.permissions.contains({ origins: ['http://*/*', 'https://*/*'] }))));
 } finally {
   await context.close();
   rmSync(profile, { recursive: true, force: true });

@@ -10,5 +10,11 @@
   },
   "reloadHint": {
     "message": "Reload the page to apply the change."
+  },
+  "pickColor": {
+    "message": "Pick a color"
+  },
+  "copied": {
+    "message": "Copied"
   }
 }
