@@ -18,7 +18,7 @@ vi.mock('wxt/browser', () => ({
 }));
 
 import { fill, flatten, loadTranslator, pickLang, setLang } from '../common/i18n';
-import { countSteps, countUp, explain, languageControl } from '../common/ui';
+import { DONATE_URL, countSteps, countUp, explain, footer, languageControl, reportUrl, segmented } from '../common/ui';
 import { removeFromHistory } from '../tools/lib/color';
 import { cleanLayout, moveBefore, shown, toggled } from '../tools/lib/layout';
 import { forgetColor, getLayout, rememberColor, setLayout } from '../tools/lib/settings';
@@ -80,6 +80,25 @@ describe('shared interface pieces', () => {
     expect(buttons.map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([['Español', 'true'], ['English', 'false']]);
     buttons[1]?.click();
     expect(picked).toEqual(['en']);
+  });
+  it('builds a group where one option is chosen', () => {
+    const picked: string[] = [];
+    const group = segmented([{ value: 'week', label: 'Semana' }, { value: 'all', label: 'Total' }], 'week', (v) => picked.push(v));
+    const buttons = [...group.querySelectorAll('button')];
+    buttons[1]?.click();
+    expect(picked).toEqual(['all']);
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+  });
+  it('builds the foot: version, support, report and licence', () => {
+    const url = reportUrl('Frii Tools', '0.0.1');
+    expect(decodeURIComponent(url)).toContain('Frii Tools 0.0.1');
+    const el = footer({ about: 'Frii 0.0.1', note: 'Filtros del 2026-12-23', donate: 'Apoyar', report: 'Reportar', reportUrl: url, license: 'Licencia GPL-3.0' }, 2026);
+    expect(el.querySelector('#about')?.textContent).toBe('Frii 0.0.1');
+    expect(el.querySelector<HTMLAnchorElement>('#donate')?.href).toBe(DONATE_URL);
+    expect(el.querySelector<HTMLAnchorElement>('#report')?.href).toBe(url);
+    expect(el.textContent).toContain('Filtros del 2026-12-23');
+    expect(el.querySelector('.foot-legal')?.textContent).toBe('© 2026 Fabián Medina · Licencia GPL-3.0');
+    expect(footer({ about: 'A', donate: 'd', report: 'r', reportUrl: url, license: 'l' }).querySelectorAll('p')).toHaveLength(2);
   });
   it('makes a label explain itself, reachable by keyboard', () => {
     const el = document.createElement('span');

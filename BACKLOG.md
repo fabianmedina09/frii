@@ -14,6 +14,7 @@ Ideas anotadas para más adelante. Nada de esto está en construcción; cada una
 - **Reglas propias:** ocultar un elemento de una página con un clic.
 - **Lista de sitios reportados** con arreglos a medida (primer caso: espacios en blanco en El Tiempo).
 - **Actualización de filtros sin esperar una versión nueva.**
+- **Historial de bloqueados más largo** que los 35 días que se guardan hoy, con gráfica por día.
 - **Pausa por tiempo** (por ejemplo, una hora) además de la pausa por sitio.
 - **Aviso de Google en Medium** y publicaciones de Medium con dominio propio.
 

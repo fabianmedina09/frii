@@ -1,10 +1,10 @@
 import { browser } from 'wxt/browser';
 import { loadTranslator, setLang } from '../../common/i18n';
-import { countUp, explain, languageControl } from '../../common/ui';
+import { countUp, explain, footer, languageControl, reportUrl, segmented } from '../../common/ui';
 import { OPTIONAL_LISTS } from '../../lib/lists';
 import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../../lib/settings';
 import { isPaused, siteOf } from '../../lib/sites';
-import { getTabBlocked, getTabCount, getTotal } from '../../lib/stats';
+import { PERIODS, getCount, getPeriod, getTabBlocked, getTabCount, resetCounts, setPeriod, type Period } from '../../lib/stats';
 
 const { lang, t } = await loadTranslator();
 document.documentElement.lang = lang;
@@ -18,6 +18,7 @@ checkbox.setAttribute('aria-label', t('toggleLabel'));
 // browser pages and other extensions are out of reach.
 const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
 const host = siteOf(tab?.url ?? '');
+let period: Period = await getPeriod();
 
 async function render(): Promise<void> {
   const enabled = await isEnabled();
@@ -44,7 +45,7 @@ async function render(): Promise<void> {
   const lists = await getLists();
   for (const name of OPTIONAL_LISTS) $<HTMLInputElement>(`list-${name}`).checked = lists.includes(name);
   $('total-label').textContent = t('totalLabel');
-  countUp($('total'), await getTotal(), (n) => format.format(n));
+  countUp($('total'), await getCount(period), (n) => format.format(n));
 }
 
 const showReloadHint = (): void => {
@@ -67,6 +68,33 @@ $('language').append(
     location.reload();
   }),
 );
+const PERIOD_LABELS: Record<Period, string> = { week: t('periodWeek'), month: t('periodMonth'), all: t('periodAll') };
+$('period').append(
+  segmented(PERIODS.map((value) => ({ value, label: PERIOD_LABELS[value] })), period, async (next) => {
+    period = next;
+    $('total').dataset.value = '0';
+    await setPeriod(next);
+    await render();
+  }),
+);
+const reset = $<HTMLButtonElement>('reset');
+$('reset-label').textContent = t('resetLabel');
+reset.textContent = t('reset');
+reset.addEventListener('click', async () => {
+  // The first click asks, the second one does it.
+  if (reset.dataset.armed !== 'true') {
+    reset.dataset.armed = 'true';
+    reset.textContent = t('resetConfirm');
+    return;
+  }
+  reset.dataset.armed = 'false';
+  reset.textContent = t('reset');
+  await resetCounts();
+});
+reset.addEventListener('blur', () => {
+  reset.dataset.armed = 'false';
+  reset.textContent = t('reset');
+});
 explain($('list-cookies-label'), t('tipCookies'));
 explain($('list-annoyances-label'), t('tipAnnoyances'));
 $('extras-title').textContent = t('extrasTitle');
@@ -100,13 +128,16 @@ let filtersDate = '';
 try {
   const meta = await (await fetch(browser.runtime.getURL('/generated/meta.json'))).json();
   filtersDate = String(meta.filters.date).slice(0, 10);
-  $('filters-date').textContent = t('filtersDate', filtersDate);
 } catch {
   // The date is informative only.
 }
-
-$('donate').textContent = t('donate');
-const report = $<HTMLAnchorElement>('report');
-report.textContent = t('report');
-const body = `Frii ${version}\nFilters: ${filtersDate}\nBrowser: \nSite: \n\nWhat happened:\n`;
-report.href = `https://github.com/fabianmedina09/frii/issues/new?title=${encodeURIComponent('Blocking failed')}&body=${encodeURIComponent(body)}`;
+document.body.append(
+  footer({
+    about: `Frii ${version}`,
+    note: filtersDate === '' ? '' : t('filtersDate', filtersDate),
+    donate: t('donate'),
+    report: t('report'),
+    reportUrl: reportUrl('Frii', version, `Filters: ${filtersDate}\n`),
+    license: t('license'),
+  }),
+);

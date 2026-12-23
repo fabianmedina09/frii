@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import { loadTranslator, setLang } from '../../../common/i18n';
-import { languageControl } from '../../../common/ui';
+import { footer, languageControl, reportUrl } from '../../../common/ui';
 import { formats, inkFor } from '../../lib/color';
 import { SECTIONS, moveBefore, toggled, type Layout, type Section } from '../../lib/layout';
 import { forgetColor, getColors, getLayout, getTools, rememberColor, setLayout, setTool } from '../../lib/settings';
@@ -183,6 +183,7 @@ $('faster').title = t('faster');
 $('faster').setAttribute('aria-label', t('faster'));
 rateInput.setAttribute('aria-label', t('sectionSpeed'));
 $('tool-speed-label').textContent = t('toolSpeedKeys');
+$('speed-settings-title').textContent = t('sectionSpeed');
 
 /** Runs a function in every frame of the tab and gives the first answer that is a number. */
 async function inTab<A extends unknown[]>(func: (...args: A) => number | null, args: A): Promise<number | null> {
@@ -261,8 +262,10 @@ function showTech(groups: ReturnType<typeof byCategory>): void {
   $('tech-list').replaceChildren(...nodes);
 }
 
-detectButton.addEventListener('click', async () => {
+let detected = false;
+async function runDetect(): Promise<void> {
   if (tabId === undefined) return;
+  detected = true;
   detectButton.disabled = true;
   try {
     const db = (await (await fetch(browser.runtime.getURL('/generated/technologies.json'))).json()) as Db;
@@ -281,5 +284,19 @@ detectButton.addEventListener('click', async () => {
     $('tech-list').replaceChildren(failed);
   } finally {
     detectButton.disabled = false;
+    detectButton.textContent = t('detectAgain');
   }
-});
+}
+detectButton.addEventListener('click', () => void runDetect());
+// Opening the popup already gives access to this tab, so the answer is there without a click
+// whenever the section is in view.
+const techInView = (): boolean => tabId !== undefined && !layout.hidden.includes('tech') && !layout.collapsed.includes('tech');
+if (techInView()) void runDetect();
+new MutationObserver(() => {
+  if (!detected && techInView()) void runDetect();
+}).observe(sectionOf('tech'), { attributes: true, attributeFilter: ['hidden', 'data-collapsed'] });
+
+const version = browser.runtime.getManifest().version;
+document.body.append(
+  footer({ about: `Frii Tools ${version}`, donate: t('donate'), report: t('report'), reportUrl: reportUrl('Frii Tools', version), license: t('license') }),
+);

@@ -49,5 +49,17 @@
   },
   "removeColor": {
     "message": "Remove"
+  },
+  "donate": {
+    "message": "❤️ Support"
+  },
+  "report": {
+    "message": "Report"
+  },
+  "license": {
+    "message": "GPL-3.0 license"
+  },
+  "detectAgain": {
+    "message": "Check again"
   }
 }

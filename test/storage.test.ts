@@ -5,7 +5,7 @@ const areas = vi.hoisted(() => {
     const data: Record<string, unknown> = {};
     return {
       data,
-      get: async (key: string) => (key in data ? { [key]: data[key] } : {}),
+      get: async (keys: string | string[]) => Object.fromEntries([keys].flat().filter((k) => k in data).map((k) => [k, data[k]])),
       set: async (items: Record<string, unknown>) => void Object.assign(data, items),
     };
   };
@@ -14,7 +14,7 @@ const areas = vi.hoisted(() => {
 vi.mock('wxt/browser', () => ({ browser: { storage: areas } }));
 
 import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../lib/settings';
-import { getTabCount, getTotal, isHiddenMessage, record } from '../lib/stats';
+import { addToDay, cleanDaily, cleanPeriod, dayKey, getCount, getPeriod, getTabCount, getTotal, isHiddenMessage, record, resetCounts, setPeriod, sumLast } from '../lib/stats';
 
 beforeEach(() => {
   for (const area of [areas.local, areas.session]) for (const k of Object.keys(area.data)) delete area.data[k];
@@ -70,5 +70,35 @@ describe('counts', () => {
     expect(isHiddenMessage({ type: 'frii:hidden', delta: 1.5, fresh: false })).toBe(false);
     expect(isHiddenMessage({ type: 'other', delta: 1, fresh: false })).toBe(false);
     expect(isHiddenMessage(null)).toBe(false);
+  });
+  it('keeps a count per day for the last weeks only', () => {
+    const today = new Date(2026, 11, 23);
+    expect(dayKey(today)).toBe('2026-12-23');
+    const daily = addToDay({ '2026-12-22': 4, '2026-10-01': 9, '2027-01-01': 1 }, today, 3);
+    expect(daily).toEqual({ '2026-12-22': 4, '2026-12-23': 3 });
+    expect(addToDay(daily, today, 2)['2026-12-23']).toBe(5);
+  });
+  it('adds up a week or a month, today included', () => {
+    const today = new Date(2026, 11, 23);
+    const daily = { '2026-12-23': 1, '2026-12-17': 10, '2026-12-16': 100, '2026-11-24': 1000, '2026-11-23': 10000 };
+    expect(sumLast(daily, today, 7)).toBe(11);
+    expect(sumLast(daily, today, 30)).toBe(1111);
+  });
+  it('reads damaged stored days as nothing', () => {
+    expect(cleanDaily({ '2026-12-23': 2.9, bad: 3, '2026-12-22': 'x', '2026-12-21': -1 })).toEqual({ '2026-12-23': 2 });
+    expect(cleanDaily([1])).toEqual({});
+    expect(cleanPeriod('month')).toBe('month');
+    expect(cleanPeriod('year')).toBe('week');
+  });
+  it('shows the chosen period and starts over on request', async () => {
+    await record(1, { type: 'frii:hidden', delta: 4, fresh: true });
+    expect([await getCount('week'), await getCount('month'), await getCount('all')]).toEqual([4, 4, 4]);
+    areas.local.data.hiddenTotal = 500;
+    expect([await getCount('week'), await getCount('all')]).toEqual([4, 500]);
+    expect(await getPeriod()).toBe('week');
+    await setPeriod('all');
+    expect(await getPeriod()).toBe('all');
+    await resetCounts();
+    expect([await getCount('month'), await getTotal()]).toEqual([0, 0]);
   });
 });

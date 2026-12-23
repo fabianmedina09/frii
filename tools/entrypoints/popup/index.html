@@ -17,6 +17,9 @@
       <label class="row"><span id="show-color-label"></span><span class="switch"><input type="checkbox" id="show-color" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
       <label class="row"><span id="show-speed-label"></span><span class="switch"><input type="checkbox" id="show-speed" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
       <label class="row"><span id="show-tech-label"></span><span class="switch"><input type="checkbox" id="show-tech" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+      <h2 id="speed-settings-title"></h2>
+      <label class="row"><span id="tool-speed-label"></span><span class="switch"><input type="checkbox" id="tool-speed" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+      <p id="hint" class="hint" hidden></p>
     </section>
     <div id="sections">
       <section class="card tool" data-section="color">
@@ -48,11 +51,6 @@
             <label class="rate"><input id="rate" type="number" min="0.1" max="16" step="0.1" inputmode="decimal" /><span aria-hidden="true">×</span></label>
             <button id="faster" class="key" type="button"><kbd>D</kbd><span aria-hidden="true">+</span></button>
           </div>
-          <label class="row">
-            <span id="tool-speed-label"></span>
-            <span class="switch"><input type="checkbox" id="tool-speed" role="switch" /><span class="track" aria-hidden="true"></span></span>
-          </label>
-          <p id="hint" class="hint" hidden></p>
         </div>
       </section>
       <section class="card tool" data-section="tech">
@@ -62,8 +60,8 @@
           <button class="icon-button collapse" type="button" data-collapse="tech" aria-controls="tech-body"></button>
         </div>
         <div id="tech-body" class="tool-body">
-          <button id="detect" class="detect" type="button"></button>
           <div id="tech-list" class="tech-list"></div>
+          <button id="detect" class="detect" type="button"></button>
         </div>
       </section>
     </div>
