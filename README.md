@@ -23,6 +23,19 @@ Frii no inventa filtros. Empaqueta las listas y los scripts que mantiene la comu
 
 Navegadores previstos: Chrome, Firefox y Edge (Manifest V3).
 
+## Frii Tools
+
+Segunda extensión de este repositorio, en `tools/`: herramientas pequeñas para quien construye la web. Va aparte de Frii porque las tiendas piden un solo propósito por extensión.
+
+- Cada herramienta viene apagada y se activa desde la ventana.
+- La extensión no tiene acceso a ninguna página al instalarse. Lo pide al activar la primera herramienta que trabaja dentro de las páginas.
+- **Velocidad de video:** `S` baja y `D` sube la velocidad del video o audio de la página, de a 0,1. No actúa mientras escribes en un campo.
+
+| Comando | Qué hace |
+| :-- | :-- |
+| `pnpm dev:tools` | Abre un navegador con Frii Tools cargada. |
+| `pnpm build:tools` | Compila en `tools/.output/chrome-mv3`. |
+
 ## Apoyar
 
 Frii no tiene plan pago ni anuncios, y no vende datos. Se sostiene con donaciones: [github.com/sponsors/fabianmedina09](https://github.com/sponsors/fabianmedina09).
@@ -85,6 +98,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.
 | :-- | :-- |
 | `pnpm typecheck` | Tipos. |
 | `pnpm test:coverage` | Pruebas de unidad con cobertura. El mínimo está en `vitest.config.ts` y solo sube. |
-| `pnpm build && pnpm test:e2e` | La extensión cargada en Chromium, contra páginas locales: bloqueo de red, ocultación, contador y pausas. |
+| `pnpm build && pnpm build:tools && pnpm test:e2e` | Las dos extensiones cargadas en Chromium, contra páginas locales: bloqueo de red, ocultación, contador y pausas en Frii; arranque sin permisos y teclas de velocidad en Frii Tools. |
 
 Cada pull request corre todo esto en GitHub (`.github/workflows/ci.yml`), y además comprueba que los archivos generados coincidan con las fuentes fijadas en `sources.json`.

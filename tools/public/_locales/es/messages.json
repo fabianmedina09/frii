@@ -1,0 +1,14 @@
+{
+  "extDescription": {
+    "message": "Herramientas pequeñas para quien construye la web. Libres, sin anuncios y sin datos."
+  },
+  "toolSpeed": {
+    "message": "Velocidad de video"
+  },
+  "toolSpeedKeys": {
+    "message": "S más lento · D más rápido"
+  },
+  "reloadHint": {
+    "message": "Recarga la página para aplicar el cambio."
+  }
+}

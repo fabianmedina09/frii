@@ -6,5 +6,5 @@
     "resolveJsonModule": true,
     "strict": true
   },
-  "exclude": ["vendor", "node_modules", ".output"]
+  "exclude": ["vendor", "node_modules", ".output", "tools"]
 }
