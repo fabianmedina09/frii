@@ -181,6 +181,7 @@ try {
 
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  check('the popup links to the donations page', (await popup.locator('#donate').getAttribute('href')) === 'https://github.com/sponsors/fabianmedina09' && (await popup.locator('#donate').textContent()) !== '');
   await popup.locator('#enabled').uncheck();
   await worker.evaluate(async () => {
     for (let i = 0; i < 50; i++) {
