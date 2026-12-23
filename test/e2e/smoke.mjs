@@ -118,12 +118,14 @@ try {
   const blockedInTab = await worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ url: 'https://www.youtube.com/*' });
     // The browser records a match a moment after the request; wait for it rather than race it.
-    for (let i = 0; i < 50; i++) {
+    // Few tries: the browser allows 20 of these reads per 10 minutes.
+    for (let i = 0; i < 6; i++) {
       const matched = (await chrome.declarativeNetRequest.getMatchedRules({ tabId: tab.id })).rulesMatchedInfo.length;
       if (matched !== 0) return matched;
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 500));
     }
-    return 0;
+    const all = (await chrome.declarativeNetRequest.getMatchedRules({})).rulesMatchedInfo;
+    return `0 in tab ${tab.id}; all tabs: ${JSON.stringify(all.map((m) => [m.tabId, m.rule.rulesetId, m.rule.ruleId]))}`;
   });
   check('the ad request made by the page is blocked and counted', blockedInTab === 1, `counted ${blockedInTab}`);
   const other = await context.newPage();
