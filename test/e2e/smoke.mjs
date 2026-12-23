@@ -131,6 +131,13 @@ try {
   }));
   check('generic ads are hidden on any site, content stays', !otherShown.ad && !otherShown.ins && otherShown.text);
   check('hiding adds nothing to the page itself', otherShown.styles === 0);
+  await other.evaluate(() => { document.getElementById('text').insertAdjacentHTML('afterend', '<div id="late">late</div>'); });
+  await other.waitForTimeout(400);
+  await other.evaluate(() => { document.getElementById('late').className = 'ad-banner-slot'; });
+  const lateHidden = await other
+    .waitForFunction(() => getComputedStyle(document.getElementById('late')).display === 'none', null, { timeout: 5000 })
+    .then(() => true, () => false);
+  check('a class set after loading is hidden too', lateHidden);
   await other.close();
   const own = pageErrors.filter((e) => e.includes(extensionId));
   check('no errors thrown from the extension', own.length === 0, own.join(' | '));

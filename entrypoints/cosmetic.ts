@@ -86,9 +86,11 @@ export default defineUnlistedScript(() => {
   new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) if (node instanceof Element) queue.push(node);
+      // A class or id set after the element was added (ads often arrive this way).
+      if (record.type === 'attributes' && record.target instanceof Element) note(record.target);
     }
-    if (queue.length !== 0) schedule();
-  }).observe(document, { childList: true, subtree: true });
+    if (queue.length !== 0 || pendingKeys.length !== 0) schedule();
+  }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
 
   if (document.documentElement) queue.push(document.documentElement);
   void flush();

@@ -1,23 +1,23 @@
 {
-  "rules": 8379,
-  "blockRules": 5871,
+  "rules": 17740,
+  "blockRules": 14374,
   "dropped": {
-    "error": 2714,
-    "action": 385,
-    "regex": 261,
+    "error": 2746,
+    "action": 389,
+    "regex": 270,
     "condition": 275,
     "blocksPages": 66
   },
-  "sha256": "7d45d75f0231403b5085abf803cad4d6a3c5dd0c03b13a24dd16c627d8a32218",
+  "sha256": "e6731c15bb01d2fe65b50f13ad698b20d8d6331218cc66dbc059952c07f03332",
   "cosmetic": {
-    "generic": 13357,
+    "generic": 13359,
     "high": 490,
     "specificHosts": 10488,
     "exceptHosts": 943,
     "skipped": {
-      "procedural": 1091,
+      "procedural": 1094,
       "unsafe": 0
     },
-    "sha256": "c3fae1e48d64eb00da2146f1353a5eabc2cb9e59c5f47037ada8a1395e38f686"
+    "sha256": "0f31b8a9d1828b61267713b08a8be078e0933737a637667dc25a2ba7552fe964"
   }
 }
