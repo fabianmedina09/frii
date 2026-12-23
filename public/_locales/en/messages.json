@@ -9,7 +9,7 @@
     "message": "Filters from $1"
   },
   "report": {
-    "message": "Report a problem"
+    "message": "Report"
   },
   "stateActive": {
     "message": "On for $1"
@@ -46,5 +46,8 @@
   },
   "listAnnoyances": {
     "message": "Other annoyances"
+  },
+  "donate": {
+    "message": "Support"
   }
 }

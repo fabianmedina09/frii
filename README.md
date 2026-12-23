@@ -23,6 +23,10 @@ Frii no inventa filtros. Empaqueta las listas y los scripts que mantiene la comu
 
 Navegadores previstos: Chrome, Firefox y Edge (Manifest V3).
 
+## Apoyar
+
+Frii no tiene plan pago ni anuncios, y no vende datos. Se sostiene con donaciones: [github.com/sponsors/fabianmedina09](https://github.com/sponsors/fabianmedina09).
+
 ## Desarrollo
 
 Requiere Node 24 y pnpm.

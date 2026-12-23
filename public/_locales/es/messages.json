@@ -9,7 +9,7 @@
     "message": "Filtros del $1"
   },
   "report": {
-    "message": "Reportar un fallo"
+    "message": "Reportar"
   },
   "stateActive": {
     "message": "Activo en $1"
@@ -46,5 +46,8 @@
   },
   "listAnnoyances": {
     "message": "Otras molestias"
+  },
+  "donate": {
+    "message": "Apoyar"
   }
 }

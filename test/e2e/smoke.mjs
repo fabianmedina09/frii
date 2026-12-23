@@ -117,7 +117,15 @@ try {
   check('the hidden card is counted once', counted === 1, `counted ${counted}`);
   const blockedInTab = await worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ url: 'https://www.youtube.com/*' });
-    return (await chrome.declarativeNetRequest.getMatchedRules({ tabId: tab.id })).rulesMatchedInfo.length;
+    // The browser records a match a moment after the request; wait for it rather than race it.
+    // Few tries: the browser allows 20 of these reads per 10 minutes.
+    for (let i = 0; i < 6; i++) {
+      const matched = (await chrome.declarativeNetRequest.getMatchedRules({ tabId: tab.id })).rulesMatchedInfo.length;
+      if (matched !== 0) return matched;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    const all = (await chrome.declarativeNetRequest.getMatchedRules({})).rulesMatchedInfo;
+    return `0 in tab ${tab.id}; all tabs: ${JSON.stringify(all.map((m) => [m.tabId, m.rule.rulesetId, m.rule.ruleId]))}`;
   });
   check('the ad request made by the page is blocked and counted', blockedInTab === 1, `counted ${blockedInTab}`);
   const other = await context.newPage();
@@ -181,6 +189,7 @@ try {
 
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  check('the popup links to the donations page', (await popup.locator('#donate').getAttribute('href')) === 'https://github.com/sponsors/fabianmedina09' && (await popup.locator('#donate').textContent()) !== '');
   await popup.locator('#enabled').uncheck();
   await worker.evaluate(async () => {
     for (let i = 0; i < 50; i++) {

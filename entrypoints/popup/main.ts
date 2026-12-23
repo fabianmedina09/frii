@@ -86,6 +86,7 @@ try {
   // The date is informative only.
 }
 
+$('donate').textContent = t('donate');
 const report = $<HTMLAnchorElement>('report');
 report.textContent = t('report');
 const body = `Frii ${version}\nFilters: ${filtersDate}\nBrowser: \nSite: \n\nWhat happened:\n`;
