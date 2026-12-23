@@ -51,6 +51,7 @@
             <label class="rate"><input id="rate" type="number" min="0.1" max="16" step="0.1" inputmode="decimal" /><span aria-hidden="true">×</span></label>
             <button id="faster" class="key" type="button"><kbd>D</kbd><span aria-hidden="true">+</span></button>
           </div>
+          <button id="enable-keys" class="link-button" type="button" hidden></button>
         </div>
       </section>
       <section class="card tool" data-section="tech">
@@ -61,7 +62,10 @@
         </div>
         <div id="tech-body" class="tool-body">
           <div id="tech-list" class="tech-list"></div>
-          <button id="detect" class="detect" type="button"></button>
+          <div class="tech-actions">
+            <button id="tech-more" class="link-button" type="button" hidden></button>
+            <button id="detect" class="detect" type="button"></button>
+          </div>
         </div>
       </section>
     </div>

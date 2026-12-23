@@ -4,7 +4,7 @@ import { countUp, explain, footer, languageControl, reportUrl, segmented } from 
 import { OPTIONAL_LISTS } from '../../lib/lists';
 import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../../lib/settings';
 import { isPaused, siteOf } from '../../lib/sites';
-import { PERIODS, getCount, getPeriod, getTabBlocked, getTabCount, resetCounts, setPeriod, type Period } from '../../lib/stats';
+import { PERIODS, getCount, getPeriod, getTabCount, refreshBlocked, resetCounts, setPeriod, type Period } from '../../lib/stats';
 
 const { lang, t } = await loadTranslator();
 document.documentElement.lang = lang;
@@ -19,6 +19,8 @@ checkbox.setAttribute('aria-label', t('toggleLabel'));
 const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
 const host = siteOf(tab?.url ?? '');
 let period: Period = await getPeriod();
+// One read of what the browser blocked, when the popup opens: it also brings the totals up to now.
+const blockedInTab = tab?.id !== undefined && host !== '' ? await refreshBlocked(tab.id) : 0;
 
 async function render(): Promise<void> {
   const enabled = await isEnabled();
@@ -36,10 +38,11 @@ async function render(): Promise<void> {
           : t('stateActive', host);
   const siteToggle = $<HTMLButtonElement>('site-toggle');
   siteToggle.hidden = state !== 'active' && state !== 'site-paused';
-  siteToggle.textContent = t(sitePaused ? 'resumeSite' : 'pauseSite');
+  siteToggle.title = t(sitePaused ? 'resumeSite' : 'pauseSite');
+  siteToggle.setAttribute('aria-label', siteToggle.title);
   siteToggle.dataset.paused = String(sitePaused);
   if (state === 'active' && tab?.id !== undefined) {
-    countUp($('count'), (await getTabCount(tab.id)) + (await getTabBlocked(tab.id)), (n) => format.format(n));
+    countUp($('count'), (await getTabCount(tab.id)) + blockedInTab, (n) => format.format(n));
     $('count-label').textContent = t('hiddenInTab');
   }
   const lists = await getLists();

@@ -3,7 +3,7 @@ import { HOST_PATTERNS } from '../lib/hosts';
 import { cosmeticFiles, rulesetPlan } from '../lib/lists';
 import { ENABLED_KEY, LISTS_KEY, PAUSED_SITES_KEY, getLists, getPausedSites, isEnabled } from '../lib/settings';
 import { excludePatterns, isPaused, pauseRules } from '../lib/sites';
-import { isHiddenMessage, record, sampleBlocked, tabKey, type HiddenMessage } from '../lib/stats';
+import { blockedKey, isHiddenMessage, record, sampleBlocked, tabKey, type HiddenMessage } from '../lib/stats';
 
 const SCRIPT_IDS = ['frii-page', 'frii-cosmetic', 'frii-counter'];
 const WEB_PAGES = ['http://*/*', 'https://*/*'];
@@ -124,5 +124,5 @@ export default defineBackground(() => {
   browser.tabs.onUpdated.addListener((_tabId, change) => {
     if (change.status === 'complete') queue = queue.then(sampleBlocked).catch(() => {});
   });
-  browser.tabs.onRemoved.addListener((tabId) => void browser.storage.session.remove(tabKey(tabId)));
+  browser.tabs.onRemoved.addListener((tabId) => void browser.storage.session.remove([tabKey(tabId), blockedKey(tabId)]));
 });

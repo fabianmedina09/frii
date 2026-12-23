@@ -20,14 +20,16 @@
       <div class="field"><span id="reset-label"></span><button id="reset" class="text-button" type="button"></button></div>
     </section>
     <section class="card stats rise">
-      <div class="stats-head"><span id="total-label"></span><span id="period"></span></div>
+      <span id="total-label"></span>
       <strong id="total"></strong>
+      <span id="period"></span>
     </section>
     <main id="hero" class="rise">
-      <p class="site"><span class="dot" aria-hidden="true"></span><span id="site"></span></p>
-      <p id="count" class="count"></p>
-      <p id="count-label" class="count-label"></p>
-      <button id="site-toggle" class="site-toggle" type="button" hidden></button>
+      <div class="hero-row">
+        <p class="site"><span class="dot" aria-hidden="true"></span><span id="site"></span></p>
+        <button id="site-toggle" class="site-toggle" type="button" hidden></button>
+      </div>
+      <p class="hero-count"><span id="count" class="count"></span> <span id="count-label" class="count-label"></span></p>
       <p id="reload-hint" class="hint" hidden></p>
     </main>
     <section class="card extras rise">

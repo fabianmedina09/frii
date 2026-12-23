@@ -63,7 +63,7 @@ export function explain(element: HTMLElement, text: string): void {
 export interface FooterText {
   /** "Frii 0.0.1". */
   about: string;
-  /** Anything else worth a line of its own, such as the date of the filters. */
+  /** Shown beside the links, such as the date of the filters. */
   note?: string;
   donate: string;
   report: string;
@@ -100,15 +100,15 @@ export function footer(text: FooterText, year = new Date().getFullYear()): HTMLE
   const links = document.createElement('span');
   links.className = 'links';
   links.append(link('donate', text.donate, DONATE_URL), link('report', text.report, text.reportUrl));
+  const note = document.createElement('span');
+  note.textContent = text.note ?? '';
+  const top = line(note, links);
+  top.className = 'foot-top';
   const about = document.createElement('span');
   about.id = 'about';
   about.textContent = text.about;
-  const top = line(about, links);
-  top.className = 'foot-top';
-  const legal = line(`© ${year} Fabián Medina · `, link('license', text.license, `${SOURCE_URL}/blob/main/LICENSE`));
+  const legal = line(`© ${year} Floki · `, about, ' · ', link('license', text.license, `${SOURCE_URL}/blob/main/LICENSE`));
   legal.className = 'foot-legal';
-  el.append(top);
-  if (text.note) el.append(line(text.note));
-  el.append(legal);
+  el.append(top, legal);
   return el;
 }

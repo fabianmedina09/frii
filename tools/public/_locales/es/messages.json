@@ -61,5 +61,11 @@
   },
   "detectAgain": {
     "message": "Volver a revisar"
+  },
+  "showAll": {
+    "message": "Mostrar las $1"
+  },
+  "enableKeys": {
+    "message": "Usar las teclas S y D en todas las páginas"
   }
 }

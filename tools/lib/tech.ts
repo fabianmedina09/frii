@@ -242,3 +242,19 @@ export function byCategory(found: Found[]): [string, Found[]][] {
   }
   return [...groups].sort(([a], [b]) => a.localeCompare(b));
 }
+
+/** How many technologies the popup lists before "show all". */
+export const FIRST_SHOWN = 8;
+
+/** One flat list, in category order, each technology once. */
+export function flat(groups: [string, Found[]][]): Found[] {
+  const seen = new Set<string>();
+  return groups.flatMap(([, items]) => items).filter((item) => !seen.has(item.name) && seen.add(item.name) !== undefined);
+}
+
+/** A steady colour for a technology's initial, from its name. */
+export function tileHue(name: string): number {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 360;
+  return hash;
+}

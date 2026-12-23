@@ -5,7 +5,7 @@ import { formats, inkFor } from '../../lib/color';
 import { SECTIONS, moveBefore, toggled, type Layout, type Section } from '../../lib/layout';
 import { forgetColor, getColors, getLayout, getTools, rememberColor, setLayout, setTool } from '../../lib/settings';
 import { applyRate, clampRate, nextRate, readRate } from '../../lib/speed';
-import { byCategory, collectGlobals, collectPage, detect, domQueries, jsChains, type Db } from '../../lib/tech';
+import { FIRST_SHOWN, byCategory, collectGlobals, collectPage, detect, domQueries, flat, jsChains, tileHue, type Db } from '../../lib/tech';
 import { PAGE_ORIGINS } from '../../lib/tools';
 
 const { lang, t } = await loadTranslator();
@@ -205,25 +205,41 @@ function showRate(rate: number | null): void {
 }
 async function setRate(rate: number): Promise<void> {
   if (rate === 0) return showRate(await inTab(readRate, []));
+// The keys and the badge over the video work in this tab from now on: opening the popup is
+// enough for that. Everywhere else they need the access asked for below.
+if (tabId !== undefined) {
+  void browser.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['/speed.js'] }).catch(() => {});
+}
   showRate(await inTab(applyRate, [rate]));
 }
 showRate(await inTab(readRate, []));
+// The keys and the badge over the video work in this tab from now on: opening the popup is
+// enough for that. Everywhere else they need the access asked for below.
+if (tabId !== undefined) {
+  void browser.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['/speed.js'] }).catch(() => {});
+}
 $('slower').addEventListener('click', () => void setRate(nextRate(clampRate(rateInput.value) || 1, -1)));
 $('faster').addEventListener('click', () => void setRate(nextRate(clampRate(rateInput.value) || 1, 1)));
 rateInput.addEventListener('change', () => void setRate(clampRate(rateInput.value)));
 
 const keysSwitch = $<HTMLInputElement>('tool-speed');
-keysSwitch.checked = (await browser.permissions.contains({ origins: PAGE_ORIGINS })) && (await getTools()).includes('speed');
-keysSwitch.addEventListener('change', async () => {
+const enableKeys = $<HTMLButtonElement>('enable-keys');
+enableKeys.textContent = t('enableKeys');
+async function showKeys(): Promise<void> {
+  keysSwitch.checked = (await browser.permissions.contains({ origins: PAGE_ORIGINS })) && (await getTools()).includes('speed');
+  enableKeys.hidden = keysSwitch.checked;
+}
+async function setKeys(on: boolean): Promise<void> {
   // Asked here, on the click, and only for the keys, which must work in every page.
-  if (keysSwitch.checked && !(await browser.permissions.request({ origins: PAGE_ORIGINS }))) {
-    keysSwitch.checked = false;
-    return;
-  }
-  await setTool('speed', keysSwitch.checked);
+  if (on && !(await browser.permissions.request({ origins: PAGE_ORIGINS }))) return showKeys();
+  await setTool('speed', on);
+  await showKeys();
   $('hint').textContent = t('reloadHint');
-  $('hint').hidden = false;
-});
+  $('hint').hidden = on;
+}
+await showKeys();
+keysSwitch.addEventListener('change', () => void setKeys(keysSwitch.checked));
+enableKeys.addEventListener('click', () => void setKeys(true));
 
 // ── Technologies ────────────────────────────────────────────────────────────
 // The page is read only when the button is pressed, and the matching happens here.
@@ -231,35 +247,48 @@ const detectButton = $<HTMLButtonElement>('detect');
 detectButton.textContent = t('detectTech');
 detectButton.disabled = tabId === undefined;
 
+let showAll = false;
 function showTech(groups: ReturnType<typeof byCategory>): void {
-  const nodes: HTMLElement[] = [];
-  for (const [category, items] of groups) {
-    const title = document.createElement('h2');
-    title.textContent = category;
-    const list = document.createElement('ul');
-    for (const item of items) {
-      const row = document.createElement('li');
-      const name = document.createElement(item.website === '' ? 'span' : 'a');
-      name.textContent = item.name;
-      if (name instanceof HTMLAnchorElement) {
-        name.href = item.website;
-        name.target = '_blank';
-        name.rel = 'noreferrer';
-      }
+  const found = flat(groups);
+  const nodes: HTMLElement[] = (showAll ? found : found.slice(0, FIRST_SHOWN)).map((item) => {
+    const chip = document.createElement(item.website === '' ? 'span' : 'a');
+    chip.className = 'chip-tech';
+    chip.title = item.categories.join(', ');
+    if (chip instanceof HTMLAnchorElement) {
+      chip.href = item.website;
+      chip.target = '_blank';
+      chip.rel = 'noreferrer';
+    }
+    const tile = document.createElement('span');
+    tile.className = 'tile';
+    tile.textContent = [...item.name][0]?.toUpperCase() ?? '';
+    tile.style.background = `hsl(${tileHue(item.name)} 55% 42%)`;
+    tile.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = item.name;
+    chip.append(tile, name);
+    if (item.version !== '') {
       const version = document.createElement('span');
       version.className = 'version';
       version.textContent = item.version;
-      row.append(name, version);
-      list.append(row);
+      chip.append(version);
     }
-    nodes.push(title, list);
-  }
-  if (nodes.length === 0) {
+    return chip;
+  });
+  if (found.length === 0) {
     const none = document.createElement('p');
     none.textContent = t('noTech');
     nodes.push(none);
   }
   $('tech-list').replaceChildren(...nodes);
+  const more = $<HTMLButtonElement>('tech-more');
+  more.hidden = showAll || found.length <= FIRST_SHOWN;
+  more.textContent = t('showAll', String(found.length));
+  more.onclick = () => {
+    showAll = true;
+    showTech(groups);
+  };
 }
 
 let detected = false;

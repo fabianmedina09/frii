@@ -8,6 +8,13 @@ async function sync(): Promise<void> {
   const hasAccess = await browser.permissions.contains({ origins: PAGE_ORIGINS });
   const scripts = scriptsFor(await getTools(), hasAccess);
   if (scripts.length !== 0) await browser.scripting.registerContentScripts(scripts);
+  // Pages already open get the tool at once, without a reload.
+  for (const script of scripts) {
+    for (const tab of await browser.tabs.query({ url: PAGE_ORIGINS })) {
+      if (tab.id === undefined) continue;
+      void browser.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: script.js as Parameters<typeof browser.scripting.executeScript>[0]['files'] & string[] }).catch(() => {});
+    }
+  }
 }
 
 // Changes are applied one after another, never interleaved.
