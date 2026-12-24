@@ -2,8 +2,8 @@ import { browser } from 'wxt/browser';
 import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
 import {
-  BROWSER_NEWTAB, MAX_LINKS, PARTS, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, addLink, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl,
-  greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, skyFor, weatherKeyFor, weatherText,
+  BROWSER_NEWTAB, ICONS_KEY, MAX_ICON_BYTES, MAX_LINKS, PARTS, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, addLink, cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl,
+  greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText,
   type Background, type Config, type Link, type Unit,
 } from '../../lib/newtab';
 import { getConfig, getLinks, getNewTab, setConfig, setLinks } from '../../lib/settings';
@@ -96,6 +96,37 @@ async function start(): Promise<void> {
     });
   const iconUrl = (pageUrl: string): string => browser.runtime.getURL(siteIconPath(pageUrl, 64) as Parameters<typeof browser.runtime.getURL>[0]);
   const unknown = load(iconUrl(UNKNOWN_SITE)).then((img) => (img === null ? null : pixels(img)));
+  let icons = cleanIcons((await browser.storage.local.get(ICONS_KEY))[ICONS_KEY], links);
+  async function fromSite(site: string): Promise<string> {
+    try {
+      // A site cannot keep the page waiting or hand it more than a logo: the answer has a time
+      // limit, and the reading stops as soon as it is larger than a logo may be.
+      const response = await fetch(siteIconUrl(site), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+      if (!response.ok || !type.startsWith('image/') || Number(response.headers.get('content-length') ?? 0) > MAX_ICON_BYTES || response.body === null) return '';
+      const reader = response.body.getReader();
+      const chunks: Uint8Array<ArrayBuffer>[] = [];
+      let total = 0;
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        total += part.value.byteLength;
+        if (total > MAX_ICON_BYTES) {
+          await reader.cancel();
+          return '';
+        }
+        chunks.push(new Uint8Array(part.value));
+      }
+      if (total === 0) return '';
+      const blob = new Blob(chunks, { type });
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return '';
+    }
+  }
   async function siteLogo(into: HTMLElement, pageUrl: string): Promise<void> {
     const standIn = await unknown;
     if (standIn === null) return;
@@ -108,6 +139,21 @@ async function start(): Promise<void> {
       into.replaceChildren(img);
       return;
     }
+    // The browser has none: the site itself is asked once, and what it answers is kept.
+    const site = siteOf(pageUrl);
+    if (site === '') return;
+    let kept = icons[site];
+    if (kept === undefined) {
+      kept = await fromSite(site);
+      icons = cleanIcons({ ...icons, [site]: kept }, links);
+      await browser.storage.local.set({ [ICONS_KEY]: icons });
+    }
+    const img = kept === '' ? null : await load(kept);
+    if (img === null) return;
+    img.alt = '';
+    into.dataset.site = '';
+    into.style.background = '';
+    into.replaceChildren(img);
   }
 
   function tile(text: string): HTMLElement {
