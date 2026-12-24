@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Chrome only for now: Firefox does not let an extension hand a new tab back to the browser. -->
+    <meta name="manifest.exclude" content="['firefox']" />
+    <title>Frii Tools</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-ready="false">
+    <main>
+      <p id="greeting" class="greeting"></p>
+      <time id="clock" class="clock"></time>
+      <p id="date" class="date"></p>
+      <form id="search" class="search" role="search">
+        <input id="query" type="search" autocomplete="off" />
+      </form>
+      <div id="links" class="links"></div>
+      <form id="link-form" class="link-form card" hidden>
+        <label><span id="link-name-label"></span><input id="link-name" type="text" maxlength="40" /></label>
+        <label><span id="link-url-label"></span><input id="link-url" type="text" inputmode="url" required /></label>
+        <p id="link-error" class="error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button id="link-cancel" class="text-button" type="button"></button>
+          <button id="link-save" class="primary" type="submit"></button>
+        </div>
+      </form>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -11,7 +11,8 @@ const local = vi.hoisted(() => {
 vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
-import { getColors, getTools, rememberColor, setTool } from '../tools/lib/settings';
+import { MAX_LINKS, addLink, cleanLinks, clockText, dateText, greetingKey, linkFrom, removeLink } from '../tools/lib/newtab';
+import { getColors, getLinks, getNewTab, getTools, rememberColor, setLinks, setNewTab, setTool } from '../tools/lib/settings';
 import { changeFor, directionFor, inView, isTyping, label, mainVideo, nextRate } from '../tools/lib/speed';
 import { cleanTools, scriptsFor } from '../tools/lib/tools';
 
@@ -130,5 +131,41 @@ describe('colour', () => {
     expect(await getColors()).toEqual([]);
     await rememberColor('#3FE3B4');
     expect(await rememberColor('#000')).toEqual(['#000000', '#3fe3b4']);
+  });
+});
+
+describe('new tab page', () => {
+  it('greets by the hour', () => {
+    expect([4, 5, 11, 12, 18, 19, 23].map(greetingKey)).toEqual(['greetEvening', 'greetMorning', 'greetMorning', 'greetAfternoon', 'greetAfternoon', 'greetEvening', 'greetEvening']);
+  });
+  it('writes the time and the date in the chosen language', () => {
+    const date = new Date(2026, 11, 24, 9, 5);
+    expect(clockText(date, 'es')).toBe('9:05');
+    expect(dateText(date, 'es')).toBe('jueves, 24 de diciembre');
+    expect(dateText(date, 'en')).toBe('Thursday, December 24');
+  });
+  it('makes a shortcut from what was typed, and refuses what is not a web page', () => {
+    expect(linkFrom(' Docs ', 'example.org/docs')).toEqual({ name: 'Docs', url: 'https://example.org/docs' });
+    expect(linkFrom('', 'http://www.example.org')).toEqual({ name: 'example.org', url: 'http://www.example.org/' });
+    for (const bad of ['', '   ', 'not an address', 'javascript:alert(1)', 'chrome://settings', 'file:///etc/hosts', 'localhost']) expect(linkFrom('x', bad)).toBeNull();
+    expect(linkFrom('n'.repeat(60), 'a.co')?.name).toHaveLength(40);
+  });
+  it('keeps only well-formed shortcuts, up to the limit', () => {
+    expect(cleanLinks('x')).toEqual([]);
+    expect(cleanLinks([{ name: 'A', url: 'https://a.co/' }, { name: 'B', url: 'javascript:1' }, null, { name: 1, url: 'https://b.co' }])).toEqual([{ name: 'A', url: 'https://a.co/' }]);
+    const many = Array.from({ length: MAX_LINKS + 3 }, (_, i) => ({ name: `n${i}`, url: `https://s${i}.example.org/` }));
+    expect(cleanLinks(many)).toHaveLength(MAX_LINKS);
+    const two = addLink([{ name: 'A', url: 'https://a.co/' }], { name: 'B', url: 'https://b.co/' });
+    expect(two.map((l) => l.name)).toEqual(['A', 'B']);
+    expect(removeLink(two, 0)).toEqual([{ name: 'B', url: 'https://b.co/' }]);
+  });
+  it('is off until chosen, and remembers the shortcuts', async () => {
+    expect(await getNewTab()).toBe(false);
+    await setNewTab(true);
+    expect(await getNewTab()).toBe(true);
+    await setNewTab(false);
+    expect(await getLinks()).toEqual([]);
+    expect(await setLinks([{ name: 'A', url: 'https://a.co/' }, { name: 'B', url: 'ftp://b.co' }])).toEqual([{ name: 'A', url: 'https://a.co/' }]);
+    expect(await getLinks()).toEqual([{ name: 'A', url: 'https://a.co/' }]);
   });
 });

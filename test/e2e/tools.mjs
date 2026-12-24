@@ -31,7 +31,7 @@ try {
     permissions: chrome.runtime.getManifest().permissions,
   }));
   check('a fresh install has the speed keys ready in every page', start.scripts === 1 && start.access, JSON.stringify(start));
-  check('it asks for no more than storage, scripting and the tab in use', JSON.stringify(start.permissions) === '["storage","scripting","activeTab"]');
+  check('it asks for no more than storage, scripting, the tab in use and the browser search', JSON.stringify(start.permissions) === '["storage","scripting","activeTab","search"]');
 
   await context.route('https://example.org/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>v</title><video id="small" style="width:0;height:0"></video><video id="v" style="display:block;width:640px;height:360px"></video><input id="q"><p id="p">text</p>' }),
@@ -118,6 +118,35 @@ try {
   const stored = await worker.evaluate(async () => (await chrome.storage.local.get('layout')).layout);
   check('dragging a tool up changes the order, and all of it is remembered', JSON.stringify(stored) === '{"collapsed":["tech"],"hidden":["speed"],"order":["tech","color","speed"]}', JSON.stringify(stored));
   check('the foot shows the version, support and report', /^Frii Tools \d/.test((await popup.locator('#about').textContent()) ?? '') && (await popup.locator('#donate').getAttribute('href')) === 'https://github.com/sponsors/fabianmedina09' && ((await popup.locator('#report').getAttribute('href')) ?? '').includes('/issues/new'));
+
+  // The new tab page is off until chosen: a new tab lands on the browser's own page.
+  const fresh = await context.newPage();
+  await fresh.goto('chrome://newtab/').catch(() => {});
+  await fresh.waitForURL('chrome://new-tab-page/', { timeout: 5000 }).catch(() => {});
+  check('with the new tab page off, a new tab is the browser\'s own', fresh.url() === 'chrome://new-tab-page/', fresh.url());
+  await popup.locator('label:has(#tool-newtab)').click();
+  await popup.waitForFunction(() => document.getElementById('tool-newtab').checked);
+  const own = await context.newPage();
+  await own.goto('chrome://newtab/').catch(() => {});
+  await own.locator('body[data-ready="true"]').waitFor({ timeout: 5000 }).catch(() => {});
+  check('switched on in the settings, it shows the clock with the search box in focus', /\d:\d\d/.test((await own.locator('#clock').textContent()) ?? '') && (await own.evaluate(() => document.activeElement?.id)) === 'query', own.url());
+  await own.locator('#add-link').click();
+  await own.locator('#link-url').fill('not an address');
+  await own.locator('#link-save').click();
+  const refused = await own.locator('#link-error').isVisible();
+  await own.locator('#link-name').fill('Example');
+  await own.locator('#link-url').fill('example.org/docs');
+  await own.locator('#link-save').click();
+  await own.locator('.link a').waitFor({ timeout: 3000 }).catch(() => {});
+  const saved = await worker.evaluate(async () => (await chrome.storage.local.get('links')).links);
+  check('a shortcut is saved from a typed address, and a wrong one is refused', refused && JSON.stringify(saved) === '[{"name":"Example","url":"https://example.org/docs"}]' && (await own.locator('.link a').getAttribute('href')) === 'https://example.org/docs', JSON.stringify(saved));
+  await own.locator('.link').hover();
+  await own.locator('.link .remove').click();
+  await own.locator('.link').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  check('and it can be removed', JSON.stringify(await worker.evaluate(async () => (await chrome.storage.local.get('links')).links)) === '[]');
+  await fresh.close();
+  await own.close();
+
   await popup.locator('[data-lang="es"]').click();
   await popup.waitForFunction(() => document.getElementById('tech-title')?.textContent === 'Tecnologías', null, { timeout: 3000 }).catch(() => {});
   check('the language switch turns the popup to Spanish', (await popup.locator('#tech-title').textContent()) === 'Tecnologías');

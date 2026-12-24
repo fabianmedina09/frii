@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Herramientas pequeñas para quien construye la web. Libres, sin anuncios y sin datos."
+    "message": "Color, velocidad de video, tecnologías de una página y nueva pestaña opcional. Libres, sin anuncios y sin datos."
   },
   "toolSpeedKeys": {
     "message": "Teclas S y D en las páginas"
@@ -67,5 +67,47 @@
   },
   "enableKeys": {
     "message": "Usar las teclas S y D en todas las páginas"
+  },
+  "newTabTitle": {
+    "message": "Nueva pestaña"
+  },
+  "newTabSwitch": {
+    "message": "Usar la página de Frii Tools"
+  },
+  "tipNewTab": {
+    "message": "Al abrir una pestaña vacía verás un reloj, un buscador y tus accesos. Apagada, se abre la de tu navegador."
+  },
+  "greetMorning": {
+    "message": "Buenos días"
+  },
+  "greetAfternoon": {
+    "message": "Buenas tardes"
+  },
+  "greetEvening": {
+    "message": "Buenas noches"
+  },
+  "searchPlaceholder": {
+    "message": "Buscar en la web"
+  },
+  "addLink": {
+    "message": "Agregar"
+  },
+  "linkName": {
+    "message": "Nombre"
+  },
+  "linkUrl": {
+    "message": "Dirección"
+  },
+  "save": {
+    "message": "Guardar"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  },
+  "removeLink": {
+    "message": "Quitar $1"
+  },
+  "linkInvalid": {
+    "message": "Escribe una dirección web, como ejemplo.com"
   }
 }

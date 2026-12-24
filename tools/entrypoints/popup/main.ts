@@ -1,9 +1,9 @@
 import { browser } from 'wxt/browser';
 import { loadTranslator, setLang } from '../../../common/i18n';
-import { footer, languageControl, reportUrl } from '../../../common/ui';
+import { explain, footer, languageControl, reportUrl } from '../../../common/ui';
 import { formats, inkFor } from '../../lib/color';
 import { SECTIONS, moveBefore, toggled, type Layout, type Section } from '../../lib/layout';
-import { forgetColor, getColors, getLayout, getTools, rememberColor, setLayout, setTool } from '../../lib/settings';
+import { forgetColor, getColors, getLayout, getNewTab, getTools, rememberColor, setLayout, setNewTab, setTool } from '../../lib/settings';
 import { applyRate, clampRate, nextRate, readRate } from '../../lib/speed';
 import { FIRST_SHOWN, byCategory, cleanLogos, collectGlobals, collectPage, detect, domQueries, flat, jsChains, logoPath, tileHue, type Db, type Logos } from '../../lib/tech';
 import { PAGE_ORIGINS } from '../../lib/tools';
@@ -244,6 +244,16 @@ async function setKeys(on: boolean): Promise<void> {
 await showKeys();
 keysSwitch.addEventListener('change', () => void setKeys(keysSwitch.checked));
 enableKeys.addEventListener('click', () => void setKeys(true));
+
+// ── New tab page ────────────────────────────────────────────────────────────
+// Off until chosen. Where the browser has no such page to replace, the switch is not shown.
+const newTabSwitch = $<HTMLInputElement>('tool-newtab');
+$('newtab-settings').hidden = browser.runtime.getManifest().chrome_url_overrides?.newtab === undefined;
+$('newtab-title').textContent = t('newTabTitle');
+$('tool-newtab-label').textContent = t('newTabSwitch');
+explain($('tool-newtab-label'), t('tipNewTab'));
+newTabSwitch.checked = await getNewTab();
+newTabSwitch.addEventListener('change', () => void setNewTab(newTabSwitch.checked));
 
 // ── Technologies ────────────────────────────────────────────────────────────
 // The page is read only when the button is pressed, and the matching happens here.
