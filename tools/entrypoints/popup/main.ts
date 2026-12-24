@@ -5,7 +5,7 @@ import { formats, inkFor } from '../../lib/color';
 import { SECTIONS, moveBefore, toggled, type Layout, type Section } from '../../lib/layout';
 import { forgetColor, getColors, getLayout, getTools, rememberColor, setLayout, setTool } from '../../lib/settings';
 import { applyRate, clampRate, nextRate, readRate } from '../../lib/speed';
-import { FIRST_SHOWN, byCategory, collectGlobals, collectPage, detect, domQueries, flat, jsChains, tileHue, type Db } from '../../lib/tech';
+import { FIRST_SHOWN, byCategory, cleanLogos, collectGlobals, collectPage, detect, domQueries, flat, jsChains, logoPath, tileHue, type Db, type Logos } from '../../lib/tech';
 import { PAGE_ORIGINS } from '../../lib/tools';
 
 const { lang, t } = await loadTranslator();
@@ -252,6 +252,8 @@ detectButton.textContent = t('detectTech');
 detectButton.disabled = tabId === undefined;
 
 let showAll = false;
+// The most common technologies have their logo in the package; the rest show their initial.
+let logos: Logos = {};
 function showTech(groups: ReturnType<typeof byCategory>): void {
   const found = flat(groups);
   const nodes: HTMLElement[] = (showAll ? found : found.slice(0, FIRST_SHOWN)).map((item) => {
@@ -265,9 +267,21 @@ function showTech(groups: ReturnType<typeof byCategory>): void {
     }
     const tile = document.createElement('span');
     tile.className = 'tile';
-    tile.textContent = [...item.name][0]?.toUpperCase() ?? '';
-    tile.style.background = `hsl(${tileHue(item.name)} 55% 42%)`;
     tile.setAttribute('aria-hidden', 'true');
+    const initial = (): void => {
+      tile.textContent = [...item.name][0]?.toUpperCase() ?? '';
+      tile.style.background = `hsl(${tileHue(item.name)} 55% 42%)`;
+    };
+    const logo = logoPath(logos, item.name);
+    if (logo === '') initial();
+    else {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = browser.runtime.getURL(logo as Parameters<typeof browser.runtime.getURL>[0]);
+      img.addEventListener('error', () => { img.remove(); initial(); });
+      tile.dataset.logo = '';
+      tile.append(img);
+    }
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = item.name;
@@ -302,6 +316,7 @@ async function runDetect(): Promise<void> {
   detectButton.disabled = true;
   try {
     const db = (await (await fetch(browser.runtime.getURL('/generated/technologies.json'))).json()) as Db;
+    logos = await fetch(browser.runtime.getURL('/generated/logos.json' as Parameters<typeof browser.runtime.getURL>[0])).then((r) => r.json()).then(cleanLogos, () => ({}));
     const [page] = await browser.scripting.executeScript({ target: { tabId }, func: collectPage, args: [domQueries(db)] });
     const [globals] = await browser.scripting.executeScript({
       target: { tabId },

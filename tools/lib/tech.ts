@@ -252,6 +252,24 @@ export function flat(groups: [string, Found[]][]): Found[] {
   return groups.flatMap(([, items]) => items).filter((item) => !seen.has(item.name) && seen.add(item.name) !== undefined);
 }
 
+/** Which technologies have a logo in the package, and its file name. */
+export type Logos = Record<string, string>;
+
+/** Keeps only plain file names from the logo list. Stored data is not trusted blindly. */
+export function cleanLogos(value: unknown): Logos {
+  const out: Logos = {};
+  if (typeof value !== 'object' || value === null) return out;
+  for (const [name, file] of Object.entries(value)) {
+    if (typeof file === 'string' && /^[a-z0-9-]+\.(svg|png)$/.test(file)) out[name] = file;
+  }
+  return out;
+}
+
+/** The path of a technology's logo inside the package, or '' when it has none. */
+export function logoPath(logos: Logos, name: string): string {
+  return Object.hasOwn(logos, name) ? `/generated/logos/${logos[name]}` : '';
+}
+
 /** A steady colour for a technology's initial, from its name. */
 export function tileHue(name: string): number {
   let hash = 0;

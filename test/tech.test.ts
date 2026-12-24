@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { MAX_LOGO_BYTES, logoFile, logoProblem } from '../scripts/lib/logos.mjs';
 import { slimTechnologies } from '../scripts/lib/slim-technologies.mjs';
-import { byCategory, collectGlobals, collectPage, detect, domQueries, jsChains, parsePattern, versionFrom, type Db, type Signals, FIRST_SHOWN, flat, tileHue } from '../tools/lib/tech';
+import { byCategory, collectGlobals, collectPage, detect, domQueries, jsChains, parsePattern, versionFrom, type Db, type Signals, FIRST_SHOWN, cleanLogos, flat, logoPath, tileHue } from '../tools/lib/tech';
 
 const slim = slimTechnologies as unknown as (t: object, c: object) => Db;
 
@@ -147,5 +148,29 @@ describe('the compact list', () => {
     expect(tileHue('React')).not.toBe(tileHue('Vue.js'));
     expect(tileHue('Next.js')).toBeGreaterThanOrEqual(0);
     expect(tileHue('Next.js')).toBeLessThan(360);
+  });
+});
+
+describe('logos', () => {
+  it('names the files plainly and refuses what is not a small, inert image', () => {
+    expect(logoFile('Google Analytics.svg')).toBe('google-analytics.svg');
+    expect(logoFile('shadcn-ui.SVG')).toBe('shadcn-ui.svg');
+    const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+    expect(logoProblem('React.svg', bytes('<svg><path d="M0 0"/></svg>'))).toBe('');
+    expect(logoProblem('Koa.png', new Uint8Array(900))).toBe('');
+    expect(logoProblem('a.svg', bytes('<svg><script>1</script></svg>'))).not.toBe('');
+    expect(logoProblem('a.svg', bytes('<svg onload="x()"></svg>'))).not.toBe('');
+    expect(logoProblem('a.svg', new Uint8Array(MAX_LOGO_BYTES + 1))).not.toBe('');
+    expect(logoProblem('a.svg', new Uint8Array(0))).not.toBe('');
+    expect(logoProblem('a.gif', new Uint8Array(10))).not.toBe('');
+  });
+  it('finds the logo of a technology, and nothing for the rest', () => {
+    const logos = cleanLogos({ React: 'react.svg', Bad: '../x.svg', Worse: 5, constructor: 'c.png' });
+    expect(logos).toEqual({ React: 'react.svg', constructor: 'c.png' });
+    expect(logoPath(logos, 'React')).toBe('/generated/logos/react.svg');
+    expect(logoPath(logos, 'Vue.js')).toBe('');
+    expect(logoPath({}, 'toString')).toBe('');
+    expect(cleanLogos(null)).toEqual({});
+    expect(cleanLogos('x')).toEqual({});
   });
 });

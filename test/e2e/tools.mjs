@@ -84,6 +84,12 @@ try {
     return { count: Object.keys(db.technologies).length, react: 'React' in db.technologies, button: document.getElementById('detect').textContent !== '' };
   });
   check('the technology fingerprints ship with the extension', tech.count > 5000 && tech.react && tech.button, `count ${tech.count}`);
+  const logos = await popup.evaluate(async () => {
+    const map = await (await fetch('/generated/logos.json')).json();
+    const react = await fetch(`/generated/logos/${map.React}`);
+    return { count: Object.keys(map).length, react: react.ok && (await react.text()).includes('<svg') };
+  });
+  check('the logos of the common technologies ship with the extension', logos.count >= 150 && logos.react, JSON.stringify(logos));
   await popup.locator('.chip').hover();
   await popup.locator('.remove').click();
   await popup.locator('.chip').waitFor({ state: 'detached' });
