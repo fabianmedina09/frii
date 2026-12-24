@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { HISTORY_KEY, addToHistory, cleanHistory, removeFromHistory } from './color';
 import { LAYOUT_KEY, cleanLayout, type Layout } from './layout';
+import { LINKS_KEY, NEWTAB_KEY, cleanLinks, type Link } from './newtab';
 import { TOOLS, TOOLS_KEY, cleanTools, type Tool } from './tools';
 
 export async function getTools(): Promise<Tool[]> {
@@ -36,4 +37,23 @@ export async function getLayout(): Promise<Layout> {
 
 export async function setLayout(layout: Layout): Promise<void> {
   await browser.storage.local.set({ [LAYOUT_KEY]: cleanLayout(layout) });
+}
+
+/** Whether new tabs open the page of Frii Tools; off until the person switches it on. */
+export async function getNewTab(): Promise<boolean> {
+  return (await browser.storage.local.get(NEWTAB_KEY))[NEWTAB_KEY] === true;
+}
+
+export async function setNewTab(on: boolean): Promise<void> {
+  await browser.storage.local.set({ [NEWTAB_KEY]: on });
+}
+
+export async function getLinks(): Promise<Link[]> {
+  return cleanLinks((await browser.storage.local.get(LINKS_KEY))[LINKS_KEY]);
+}
+
+export async function setLinks(links: Link[]): Promise<Link[]> {
+  const next = cleanLinks(links);
+  await browser.storage.local.set({ [LINKS_KEY]: next });
+  return next;
 }

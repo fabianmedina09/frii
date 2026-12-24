@@ -9,7 +9,8 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'es',
     // activeTab: reading the current tab for the technology list, on a click in the popup only.
-    permissions: ['storage', 'scripting', 'activeTab'],
+    // search: the new tab page hands its search box to the browser's own search engine.
+    permissions: ['storage', 'scripting', 'activeTab', ...(browser === 'firefox' ? [] : ['search'])],
     // Asked at install: the speed keys and the speed shown over a video work in every page.
     host_permissions: ['http://*/*', 'https://*/*'],
     ...(browser === 'firefox'

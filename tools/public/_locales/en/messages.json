@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Small tools for people who build the web. Free, no ads, no data."
+    "message": "Colour picker, video speed, a page's technologies and an optional new tab page. Free, no ads, no data."
   },
   "toolSpeedKeys": {
     "message": "S and D keys in pages"
@@ -67,5 +67,47 @@
   },
   "enableKeys": {
     "message": "Use the S and D keys in every page"
+  },
+  "newTabTitle": {
+    "message": "New tab"
+  },
+  "newTabSwitch": {
+    "message": "Use the Frii Tools page"
+  },
+  "tipNewTab": {
+    "message": "An empty tab will show a clock, a search box and your shortcuts. When off, your browser's own page opens."
+  },
+  "greetMorning": {
+    "message": "Good morning"
+  },
+  "greetAfternoon": {
+    "message": "Good afternoon"
+  },
+  "greetEvening": {
+    "message": "Good evening"
+  },
+  "searchPlaceholder": {
+    "message": "Search the web"
+  },
+  "addLink": {
+    "message": "Add"
+  },
+  "linkName": {
+    "message": "Name"
+  },
+  "linkUrl": {
+    "message": "Address"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "removeLink": {
+    "message": "Remove $1"
+  },
+  "linkInvalid": {
+    "message": "Type a web address, like example.com"
   }
 }
