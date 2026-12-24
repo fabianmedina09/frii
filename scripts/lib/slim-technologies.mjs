@@ -1,6 +1,6 @@
 // Reduces the technology fingerprints to what Frii Tools reads in a page: addresses of
-// scripts, meta tags, elements, global names, cookie names and the page address.
-// Left out: response headers, DNS, requests and raw HTML, which Frii Tools never looks at.
+// scripts, meta tags, elements, global names, cookie names, the page address and the headers
+// the site answers with. Left out: DNS, requests and raw HTML, which Frii Tools never looks at.
 
 const list = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string');
 const table = (v) =>
@@ -46,6 +46,7 @@ export function slimTechnologies(technologies, categories) {
       m: table(t.meta),
       k: Object.keys(table(t.cookies)).length !== 0 ? Object.keys(t.cookies) : [],
       d: dom(t.dom),
+      h: table(t.headers),
     };
     let usable = false;
     for (const [key, value] of Object.entries(signals)) {

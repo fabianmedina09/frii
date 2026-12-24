@@ -3,7 +3,7 @@
     "message": "Colour picker, video speed, a page's technologies and an optional new tab page. Free, no ads, no data."
   },
   "toolSpeedKeys": {
-    "message": "S and D keys in pages"
+    "message": "Keyboard shortcuts in pages"
   },
   "reloadHint": {
     "message": "Reload the page to apply the change."
@@ -42,10 +42,10 @@
     "message": "Technologies"
   },
   "slower": {
-    "message": "Slower (S)"
+    "message": "Slower ($1)"
   },
   "faster": {
-    "message": "Faster (D)"
+    "message": "Faster ($1)"
   },
   "removeColor": {
     "message": "Remove"
@@ -66,16 +66,16 @@
     "message": "Show all $1"
   },
   "enableKeys": {
-    "message": "Use the S and D keys in every page"
+    "message": "Turn on the keyboard shortcuts in every page"
   },
   "newTabTitle": {
-    "message": "New tab"
+    "message": "New tab customization"
   },
   "newTabSwitch": {
-    "message": "Use the Frii Tools page"
+    "message": "Replace Chrome's start page"
   },
   "tipNewTab": {
-    "message": "An empty tab will show a clock, a search box and your shortcuts. When off, your browser's own page opens."
+    "message": "Every new tab will open the Frii Tools page, with a clock, a search box and your shortcuts, instead of the Google page Chrome ships. When off, Chrome opens its own."
   },
   "greetMorning": {
     "message": "Good morning"
@@ -109,5 +109,14 @@
   },
   "linkInvalid": {
     "message": "Type a web address, like example.com"
+  },
+  "tipSpeedKeys": {
+    "message": "Change the speed of any video with two keys ($1), without opening this window. The speed shows over the video."
+  },
+  "keySlower": {
+    "message": "Key to slow down"
+  },
+  "keyFaster": {
+    "message": "Key to speed up"
   }
 }

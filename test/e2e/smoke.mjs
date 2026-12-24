@@ -148,7 +148,18 @@ try {
   check('a class set after loading is hidden too', lateHidden);
   const cookieRequest = { url: 'https://consent.cookiebot.com/uc.js', type: 'script', initiator: 'https://example.com' };
   const noticeShown = () => other.evaluate(() => getComputedStyle(document.getElementById('CNIL-cookie')).display !== 'none');
-  check('cookie notices are left alone until asked', (await noticeShown()) && (await outcome(cookieRequest)) === 0);
+  const fromStart = await worker.evaluate(() => chrome.declarativeNetRequest.getEnabledRulesets());
+  check('cookie notices and annoyances are handled from the start', fromStart.includes('cookies') && fromStart.includes('annoyances') && !(await noticeShown()) && (await outcome(cookieRequest)) > 0, JSON.stringify(fromStart));
+  await worker.evaluate(() => chrome.storage.local.set({ lists: [] }));
+  await worker.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      if (!(await chrome.declarativeNetRequest.getEnabledRulesets()).includes('cookies')) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('the cookie list was never switched off');
+  });
+  await other.reload({ waitUntil: 'load' });
+  check('switched off, cookie notices are left alone', (await noticeShown()) && (await outcome(cookieRequest)) === 0);
   await worker.evaluate(() => chrome.storage.local.set({ lists: ['cookies'] }));
   await worker.evaluate(async () => {
     for (let i = 0; i < 50; i++) {

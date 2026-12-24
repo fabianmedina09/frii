@@ -5,10 +5,30 @@ export const STEP = 0.1;
 export const MIN_RATE = 0.1;
 export const MAX_RATE = 16; // browsers refuse to play faster
 
+export interface SpeedKeys {
+  slower: string;
+  faster: string;
+}
+export const KEYS_KEY = 'speedKeys';
+export const DEFAULT_KEYS: SpeedKeys = { slower: 's', faster: 'd' };
+
+/** The key a press stands for when it can be a shortcut: one visible character, in lower case; '' otherwise. */
+export function keyFrom(key: string): string {
+  return [...key].length === 1 && key.trim() !== '' ? key.toLowerCase() : '';
+}
+
+/** The chosen keys, or the usual ones when what is stored is not two different keys. */
+export function cleanKeys(value: unknown): SpeedKeys {
+  const raw = value as { slower?: unknown; faster?: unknown } | null;
+  const slower = typeof raw?.slower === 'string' ? keyFrom(raw.slower) : '';
+  const faster = typeof raw?.faster === 'string' ? keyFrom(raw.faster) : '';
+  return slower === '' || faster === '' || slower === faster ? { ...DEFAULT_KEYS } : { slower, faster };
+}
+
 /** -1 for the key that slows down, 1 for the one that speeds up, 0 for any other. */
-export function directionFor(key: string): -1 | 0 | 1 {
+export function directionFor(key: string, keys: SpeedKeys = DEFAULT_KEYS): -1 | 0 | 1 {
   const k = key.toLowerCase();
-  return k === 's' ? -1 : k === 'd' ? 1 : 0;
+  return k === keys.slower ? -1 : k === keys.faster ? 1 : 0;
 }
 
 /** The next speed one step away, kept inside what browsers accept and free of rounding noise. */
@@ -39,9 +59,9 @@ export function isTyping(target: TargetLike | null): boolean {
 }
 
 /** The change a key press asks for, or 0 when it is not for the speed control. */
-export function changeFor(event: KeyLike, target: TargetLike | null): -1 | 0 | 1 {
+export function changeFor(event: KeyLike, target: TargetLike | null, keys: SpeedKeys = DEFAULT_KEYS): -1 | 0 | 1 {
   if (event.ctrlKey || event.metaKey || event.altKey || isTyping(target)) return 0;
-  return directionFor(event.key);
+  return directionFor(event.key, keys);
 }
 
 export interface BoxLike {

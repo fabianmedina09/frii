@@ -3,9 +3,9 @@ import { loadTranslator, setLang } from '../../../common/i18n';
 import { explain, footer, languageControl, reportUrl } from '../../../common/ui';
 import { formats, inkFor } from '../../lib/color';
 import { SECTIONS, moveBefore, toggled, type Layout, type Section } from '../../lib/layout';
-import { forgetColor, getColors, getLayout, getNewTab, getTools, rememberColor, setLayout, setNewTab, setTool } from '../../lib/settings';
-import { applyRate, clampRate, nextRate, readRate } from '../../lib/speed';
-import { FIRST_SHOWN, byCategory, cleanLogos, collectGlobals, collectPage, detect, domQueries, flat, jsChains, logoPath, tileHue, type Db, type Logos } from '../../lib/tech';
+import { forgetColor, getColors, getLayout, getNewTab, getSpeedKeys, getTools, rememberColor, setLayout, setNewTab, setSpeedKeys, setTool } from '../../lib/settings';
+import { applyRate, clampRate, keyFrom, nextRate, readRate } from '../../lib/speed';
+import { FIRST_SHOWN, byCategory, cleanLogos, collectGlobals, collectHeaders, collectPage, detect, domQueries, flat, jsChains, logoPath, tileHue, type Db, type Logos } from '../../lib/tech';
 import { PAGE_ORIGINS } from '../../lib/tools';
 
 const { lang, t } = await loadTranslator();
@@ -23,6 +23,8 @@ settingsToggle.title = t('settings');
 settingsToggle.addEventListener('click', () => {
   const open = $('settings').hidden;
   $('settings').hidden = !open;
+  // The settings take the whole window while they are open.
+  $('sections').hidden = open;
   settingsToggle.setAttribute('aria-expanded', String(open));
 });
 $('language-label').textContent = t('language');
@@ -177,12 +179,9 @@ if (EyeDropper === undefined) {
 // ── Video speed ─────────────────────────────────────────────────────────────
 const rateInput = $<HTMLInputElement>('rate');
 const speedButtons = [$<HTMLButtonElement>('slower'), $<HTMLButtonElement>('faster')];
-$('slower').title = t('slower');
-$('slower').setAttribute('aria-label', t('slower'));
-$('faster').title = t('faster');
-$('faster').setAttribute('aria-label', t('faster'));
 rateInput.setAttribute('aria-label', t('sectionSpeed'));
 $('tool-speed-label').textContent = t('toolSpeedKeys');
+explain($('tool-speed-label'), '');
 $('speed-settings-title').textContent = t('sectionSpeed');
 
 /** Runs a function in every frame of the tab and gives the first answer that is a number. */
@@ -205,11 +204,6 @@ function showRate(rate: number | null): void {
 }
 async function setRate(rate: number): Promise<void> {
   if (rate === 0) return showRate(await inTab(readRate, []));
-// The keys and the badge over the video work in this tab from now on: opening the popup is
-// enough for that. Everywhere else they need the access asked for below.
-if (tabId !== undefined) {
-  void browser.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['/speed.js'] }).catch(() => {});
-}
   showRate(await inTab(applyRate, [rate]));
 }
 showRate(await inTab(readRate, []));
@@ -242,6 +236,34 @@ async function setKeys(on: boolean): Promise<void> {
   $('hint').hidden = on;
 }
 await showKeys();
+
+// The two keys can be any other pair: click a box and press the key wanted.
+let speedKeys = await getSpeedKeys();
+const keyInputs = { slower: $<HTMLInputElement>('key-slower'), faster: $<HTMLInputElement>('key-faster') };
+$('key-slower-label').textContent = t('keySlower');
+$('key-faster-label').textContent = t('keyFaster');
+function showSpeedKeys(): void {
+  for (const which of ['slower', 'faster'] as const) {
+    const shown = speedKeys[which].toUpperCase();
+    keyInputs[which].value = shown;
+    $(`kbd-${which}`).textContent = shown;
+    $(which).title = t(which, shown);
+    $(which).setAttribute('aria-label', t(which, shown));
+  }
+  $('tool-speed-label').dataset.tip = t('tipSpeedKeys', `${speedKeys.slower.toUpperCase()} / ${speedKeys.faster.toUpperCase()}`);
+}
+for (const which of ['slower', 'faster'] as const) {
+  keyInputs[which].addEventListener('keydown', async (event) => {
+    if (event.key === 'Tab' || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    const key = keyFrom(event.key);
+    // One visible key, and not the one the other direction already has.
+    if (key === '' || key === speedKeys[which === 'slower' ? 'faster' : 'slower']) return;
+    speedKeys = await setSpeedKeys({ ...speedKeys, [which]: key });
+    showSpeedKeys();
+  });
+}
+showSpeedKeys();
 keysSwitch.addEventListener('change', () => void setKeys(keysSwitch.checked));
 enableKeys.addEventListener('click', () => void setKeys(true));
 
@@ -335,7 +357,9 @@ async function runDetect(): Promise<void> {
       args: [jsChains(db)],
     });
     if (page?.result === undefined) throw new Error('unreadable');
-    showTech(byCategory(detect(db, { ...page.result, js: globals?.result ?? {} })));
+    // What serves the page (server, network in front of it) shows only in the site's answer.
+    const [headers] = await browser.scripting.executeScript({ target: { tabId }, func: collectHeaders }).catch(() => []);
+    showTech(byCategory(detect(db, { ...page.result, js: globals?.result ?? {}, headers: headers?.result ?? {} })));
   } catch {
     const failed = document.createElement('p');
     failed.textContent = t('techFailed');

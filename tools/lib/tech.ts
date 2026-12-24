@@ -17,6 +17,7 @@ export interface Tech {
   m?: Record<string, string[]>;
   k?: string[];
   d?: Record<string, DomCheck>;
+  h?: Record<string, string[]>;
 }
 export interface Db {
   technologies: Record<string, Tech>;
@@ -35,6 +36,8 @@ export interface PageSignals {
 }
 export interface Signals extends PageSignals {
   js: Record<string, string>;
+  /** Header name in lower case -> value. Absent when the site could not be asked. */
+  headers?: Record<string, string>;
 }
 export interface Found {
   name: string;
@@ -123,6 +126,25 @@ export function collectGlobals(chains: string[]): Record<string, string> {
   return out;
 }
 
+/**
+ * Runs inside the page. Asks the site of the page for its own address once more and reads the
+ * headers of the answer, which say what serves the page (the server, the network in front of
+ * it). The request goes to that site only. Self-contained.
+ */
+export async function collectHeaders(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  try {
+    const response = await fetch(location.href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' });
+    let count = 0;
+    response.headers.forEach((value, name) => {
+      if (count++ < 100) out[name.toLowerCase().slice(0, 100)] = value.slice(0, 500);
+    });
+  } catch {
+    // offline, or a site that refuses the question: the rest of the reading still counts
+  }
+  return out;
+}
+
 interface Pattern {
   regex: RegExp;
   version: string;
@@ -183,6 +205,10 @@ function check(tech: Tech, signals: Signals): { hit: boolean; version: string } 
   }
   for (const [chain, patterns] of Object.entries(tech.j ?? {})) {
     const value = signals.js[chain];
+    if (value !== undefined) results.push(test(patterns, [value]));
+  }
+  for (const [name, patterns] of Object.entries(tech.h ?? {})) {
+    const value = signals.headers?.[name.toLowerCase()];
     if (value !== undefined) results.push(test(patterns, [value]));
   }
   for (const [selector, wanted] of Object.entries(tech.d ?? {})) {

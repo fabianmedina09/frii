@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MAX_LOGO_BYTES, logoFile, logoProblem } from '../scripts/lib/logos.mjs';
 import { slimTechnologies } from '../scripts/lib/slim-technologies.mjs';
-import { byCategory, collectGlobals, collectPage, detect, domQueries, jsChains, parsePattern, versionFrom, type Db, type Signals, FIRST_SHOWN, cleanLogos, flat, logoPath, tileHue } from '../tools/lib/tech';
+import { byCategory, collectGlobals, collectHeaders, collectPage, detect, domQueries, jsChains, parsePattern, versionFrom, type Db, type Signals, FIRST_SHOWN, cleanLogos, flat, logoPath, tileHue } from '../tools/lib/tech';
 
 const slim = slimTechnologies as unknown as (t: object, c: object) => Db;
 
@@ -42,11 +42,15 @@ describe('slimTechnologies', () => {
       s: ['react[.-]([\\d.]+)\\.js\\;version:\\1'],
       j: { 'React.version': ['^([\\d.]+)$\\;version:\\1'], ReactOnRails: [''] },
       d: { '#react-root': { exists: true } },
+      h: { 'x-react': [''] },
     });
-    expect(db.technologies.Nginx).toBeUndefined();
+    expect(db.technologies.Nginx).toEqual({ c: [22], w: 'https://nginx.org', h: { server: ['nginx'] } });
+    expect(db.technologies.React).not.toHaveProperty('description');
   });
   it('keeps a technology without signals only when another implies it', () => {
-    expect(db.technologies.PHP).toEqual({ c: [27], w: 'https://php.net' });
+    const lone = slim({ A: { cats: [1], implies: 'B', url: 'a' }, B: { cats: [1], website: 'https://b.example' }, C: { cats: [1] } }, categories);
+    expect(lone.technologies.B).toEqual({ c: [1], w: 'https://b.example' });
+    expect(lone.technologies.C).toBeUndefined();
     expect(db.technologies.WordPress?.i).toEqual(['PHP']);
   });
   it('accepts selectors as a list or as a table, and only web addresses', () => {
@@ -74,6 +78,24 @@ describe('patterns', () => {
 describe('detect', () => {
   it('finds nothing in an empty page', () => {
     expect(detect(db, none)).toEqual([]);
+  });
+  it('reads what serves the page from the headers of its answer', async () => {
+    expect(detect(db, { ...none, headers: { server: 'nginx/1.27.0', 'x-powered-by': 'PHP/8.3' } }).map((f) => f.name)).toEqual(['Nginx', 'PHP']);
+    expect(detect(db, { ...none, headers: { server: 'cloudflare' } })).toEqual([]);
+    // A header that only has to be there counts with any value; names are compared in lower case.
+    expect(detect(db, { ...none, headers: { 'x-react': '' } }).map((f) => f.name)).toEqual(['React']);
+    const asked: unknown[] = [];
+    vi.stubGlobal('fetch', (url: string, init: unknown) => {
+      asked.push(url, init);
+      return Promise.resolve({ headers: new Headers({ Server: 'nginx', 'X-Long': 'v'.repeat(900) }) });
+    });
+    const headers = await collectHeaders();
+    expect(headers.server).toBe('nginx');
+    expect(headers['x-long']).toHaveLength(500);
+    expect(asked).toEqual([location.href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' }]);
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    expect(await collectHeaders()).toEqual({});
+    vi.unstubAllGlobals();
   });
   it('reads versions from scripts and from globals', () => {
     expect(detect(db, { ...none, scripts: ['/static/react-18.2.0.js'] })).toEqual([

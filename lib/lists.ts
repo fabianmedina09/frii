@@ -1,5 +1,5 @@
-// Lists the person can switch on, beyond ads and trackers. Each is a ruleset of its own
-// and a table of hiding rules, both off until chosen.
+// Lists beyond ads and trackers. Each is a ruleset of its own and a table of hiding rules;
+// all are on until the person switches one off.
 export const OPTIONAL_LISTS = ['cookies', 'annoyances'] as const;
 export type OptionalList = (typeof OPTIONAL_LISTS)[number];
 
