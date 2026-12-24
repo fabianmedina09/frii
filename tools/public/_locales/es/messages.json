@@ -75,7 +75,7 @@
     "message": "Reemplazar la página de inicio de Chrome"
   },
   "tipNewTab": {
-    "message": "Cada pestaña nueva abrirá la página de Frii Tools, con reloj, buscador y tus accesos rápidos, en lugar de la página de Google que trae Chrome. Apagado, Chrome abre la suya."
+    "message": "Cada pestaña nueva abrirá la página de Frii Tools, con reloj, clima y tus accesos rápidos, en lugar de la página de Google que trae Chrome. Se personaliza desde la misma página. Apagado, Chrome abre la suya."
   },
   "greetMorning": {
     "message": "Buenos días"
@@ -85,9 +85,6 @@
   },
   "greetEvening": {
     "message": "Buenas noches"
-  },
-  "searchPlaceholder": {
-    "message": "Buscar en la web"
   },
   "addLink": {
     "message": "Agregar"
@@ -118,5 +115,77 @@
   },
   "keyFaster": {
     "message": "Tecla para ir más rápido"
+  },
+  "newTabPage": {
+    "message": "Nueva pestaña"
+  },
+  "customize": {
+    "message": "Personalizar"
+  },
+  "showTitle": {
+    "message": "Mostrar"
+  },
+  "partGreeting": {
+    "message": "Saludo"
+  },
+  "partClock": {
+    "message": "Reloj"
+  },
+  "partDate": {
+    "message": "Fecha"
+  },
+  "partWeather": {
+    "message": "Clima"
+  },
+  "partLinks": {
+    "message": "Accesos rápidos"
+  },
+  "nameLabel": {
+    "message": "Tu nombre, para el saludo"
+  },
+  "unitLabel": {
+    "message": "Unidad"
+  },
+  "cityPlaceholder": {
+    "message": "Ciudad"
+  },
+  "citySearching": {
+    "message": "Buscando…"
+  },
+  "cityNotFound": {
+    "message": "No encontré esa ciudad"
+  },
+  "weatherNote": {
+    "message": "El clima viene de Open-Meteo. Solo se consulta si escribes una ciudad."
+  },
+  "backgroundTitle": {
+    "message": "Fondo"
+  },
+  "backgroundLabel": {
+    "message": "Imagen"
+  },
+  "backgroundNone": {
+    "message": "Ninguna"
+  },
+  "backgroundDaily": {
+    "message": "Foto del día"
+  },
+  "backgroundNote": {
+    "message": "La foto viene de Picsum. Solo se pide si eliges la foto del día."
+  },
+  "fileTitle": {
+    "message": "Guardar o traer la configuración"
+  },
+  "exportFile": {
+    "message": "Exportar"
+  },
+  "importFile": {
+    "message": "Importar"
+  },
+  "importFailed": {
+    "message": "Ese archivo no sirve. Usa uno exportado aquí o desde Bonjourr."
+  },
+  "importDone": {
+    "message": "Listo: $1 accesos"
   }
 }

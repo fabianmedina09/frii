@@ -75,7 +75,7 @@
     "message": "Replace Chrome's start page"
   },
   "tipNewTab": {
-    "message": "Every new tab will open the Frii Tools page, with a clock, a search box and your shortcuts, instead of the Google page Chrome ships. When off, Chrome opens its own."
+    "message": "Every new tab will open the Frii Tools page, with a clock, the weather and your shortcuts, instead of the Google page Chrome ships. You customize it on the page itself. When off, Chrome opens its own."
   },
   "greetMorning": {
     "message": "Good morning"
@@ -85,9 +85,6 @@
   },
   "greetEvening": {
     "message": "Good evening"
-  },
-  "searchPlaceholder": {
-    "message": "Search the web"
   },
   "addLink": {
     "message": "Add"
@@ -118,5 +115,77 @@
   },
   "keyFaster": {
     "message": "Key to speed up"
+  },
+  "newTabPage": {
+    "message": "New tab"
+  },
+  "customize": {
+    "message": "Customize"
+  },
+  "showTitle": {
+    "message": "Show"
+  },
+  "partGreeting": {
+    "message": "Greeting"
+  },
+  "partClock": {
+    "message": "Clock"
+  },
+  "partDate": {
+    "message": "Date"
+  },
+  "partWeather": {
+    "message": "Weather"
+  },
+  "partLinks": {
+    "message": "Shortcuts"
+  },
+  "nameLabel": {
+    "message": "Your name, for the greeting"
+  },
+  "unitLabel": {
+    "message": "Unit"
+  },
+  "cityPlaceholder": {
+    "message": "City"
+  },
+  "citySearching": {
+    "message": "Searching…"
+  },
+  "cityNotFound": {
+    "message": "That city was not found"
+  },
+  "weatherNote": {
+    "message": "Weather comes from Open-Meteo. It is asked only if you type a city."
+  },
+  "backgroundTitle": {
+    "message": "Background"
+  },
+  "backgroundLabel": {
+    "message": "Image"
+  },
+  "backgroundNone": {
+    "message": "None"
+  },
+  "backgroundDaily": {
+    "message": "Photo of the day"
+  },
+  "backgroundNote": {
+    "message": "The photo comes from Picsum. It is requested only if you choose the photo of the day."
+  },
+  "fileTitle": {
+    "message": "Save or bring your setup"
+  },
+  "exportFile": {
+    "message": "Export"
+  },
+  "importFile": {
+    "message": "Import"
+  },
+  "importFailed": {
+    "message": "That file does not work. Use one exported here or from Bonjourr."
+  },
+  "importDone": {
+    "message": "Done: $1 shortcuts"
   }
 }

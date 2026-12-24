@@ -9,13 +9,12 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body data-ready="false">
+    <button id="customize" class="icon-button customize" type="button" aria-expanded="false" aria-controls="panel">⚙</button>
     <main>
       <p id="greeting" class="greeting"></p>
       <time id="clock" class="clock"></time>
       <p id="date" class="date"></p>
-      <form id="search" class="search" role="search">
-        <input id="query" type="search" autocomplete="off" />
-      </form>
+      <p id="weather" class="weather" hidden></p>
       <div id="links" class="links"></div>
       <form id="link-form" class="link-form card" hidden>
         <label><span id="link-name-label"></span><input id="link-name" type="text" maxlength="40" /></label>
@@ -27,6 +26,44 @@
         </div>
       </form>
     </main>
+    <aside id="panel" class="panel" hidden>
+      <h2 id="panel-title"></h2>
+      <section>
+        <h3 id="show-title"></h3>
+        <label class="row"><span id="show-greeting-label"></span><span class="switch"><input type="checkbox" id="show-greeting" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <label class="row"><span id="show-clock-label"></span><span class="switch"><input type="checkbox" id="show-clock" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <label class="row"><span id="show-date-label"></span><span class="switch"><input type="checkbox" id="show-date" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <label class="row"><span id="show-weather-label"></span><span class="switch"><input type="checkbox" id="show-weather" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <label class="row"><span id="show-links-label"></span><span class="switch"><input type="checkbox" id="show-links" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+      </section>
+      <section>
+        <label class="stack"><span id="name-label"></span><input id="name" type="text" maxlength="30" /></label>
+      </section>
+      <section>
+        <h3 id="weather-title"></h3>
+        <form id="city-form" class="inline">
+          <input id="city" type="text" maxlength="60" />
+          <button id="city-save" class="primary" type="submit"></button>
+        </form>
+        <p id="city-status" class="hint" role="status"></p>
+        <div class="field"><span id="unit-label"></span><span id="unit"></span></div>
+        <p id="weather-note" class="hint"></p>
+      </section>
+      <section>
+        <h3 id="background-title"></h3>
+        <div class="field"><span id="background-label"></span><span id="background"></span></div>
+        <p id="background-note" class="hint"></p>
+      </section>
+      <section>
+        <h3 id="file-title"></h3>
+        <div class="inline">
+          <button id="export" class="text-button" type="button"></button>
+          <button id="import" class="text-button" type="button"></button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden />
+        </div>
+        <p id="file-status" class="hint" role="status"></p>
+      </section>
+    </aside>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

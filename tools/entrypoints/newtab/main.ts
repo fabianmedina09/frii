@@ -1,11 +1,16 @@
 import { browser } from 'wxt/browser';
 import { loadTranslator } from '../../../common/i18n';
-import { BROWSER_NEWTAB, MAX_LINKS, addLink, clockText, dateText, greetingKey, linkFrom, removeLink, type Link } from '../../lib/newtab';
-import { getLinks, getNewTab, setLinks } from '../../lib/settings';
+import { segmented } from '../../../common/ui';
+import {
+  BROWSER_NEWTAB, MAX_LINKS, PARTS, WEATHER_KEY, addLink, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl,
+  greetingKey, greetingText, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, weatherKeyFor, weatherText,
+  type Background, type Config, type Link, type Unit,
+} from '../../lib/newtab';
+import { getConfig, getLinks, getNewTab, setConfig, setLinks } from '../../lib/settings';
 import { tileHue } from '../../lib/tech';
 
-// The new tab page: a clock, a search box and the person's own shortcuts. It reads and sends
-// nothing; the search goes through the browser's own search engine.
+// The new tab page: a greeting, a clock, the weather and the person's own shortcuts, each one
+// optional. It connects to nothing until a city for the weather or the daily photo is chosen.
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 async function start(): Promise<void> {
@@ -16,27 +21,51 @@ async function start(): Promise<void> {
   }
   const { lang, t } = await loadTranslator();
   document.documentElement.lang = lang;
-  document.title = t('newTabTitle');
+  document.title = t('newTabPage');
+  let config = await getConfig();
+  let links = await getLinks();
 
+  // ── What shows ────────────────────────────────────────────────────────────
   const tick = (): void => {
     const now = new Date();
-    $('greeting').textContent = t(greetingKey(now.getHours()));
+    $('greeting').textContent = greetingText(t(greetingKey(now.getHours())), config.name);
     $('clock').textContent = clockText(now, lang);
     $('date').textContent = dateText(now, lang);
   };
-  tick();
-  setInterval(tick, 1000);
 
-  const query = $<HTMLInputElement>('query');
-  query.placeholder = t('searchPlaceholder');
-  query.setAttribute('aria-label', t('searchPlaceholder'));
-  $('search').addEventListener('submit', (event) => {
-    event.preventDefault();
-    const text = query.value.trim();
-    if (text !== '') void browser.search.query({ text, disposition: 'CURRENT_TAB' });
-  });
+  async function showWeather(): Promise<void> {
+    const place = config.place;
+    $('weather').hidden = !config.show.weather || place === null;
+    if (!config.show.weather || place === null) return;
+    const kept = (await browser.storage.local.get(WEATHER_KEY))[WEATHER_KEY];
+    let weather = freshWeather(kept, place, config.unit, Date.now());
+    if (weather === null) {
+      try {
+        weather = parseWeather(await (await fetch(forecastUrl(place, config.unit))).json());
+      } catch {
+        weather = null; // offline: the line stays out rather than show an old reading as new
+      }
+      if (weather !== null) await browser.storage.local.set({ [WEATHER_KEY]: { ...weather, at: Date.now(), key: weatherKeyFor(place, config.unit) } });
+    }
+    $('weather').hidden = weather === null;
+    if (weather !== null) $('weather').textContent = weatherText(weather, place);
+  }
 
-  let links = await getLinks();
+  function apply(): void {
+    for (const part of PARTS) if (part !== 'weather') $(part).hidden = !config.show[part];
+    if (!config.show.links) $('link-form').hidden = true;
+    const photo = config.background === 'daily';
+    document.body.dataset.photo = String(photo);
+    document.body.style.backgroundImage = photo ? `url("${photoUrl(new Date())}")` : '';
+    tick();
+    void showWeather();
+  }
+  async function change(next: Config): Promise<void> {
+    config = await setConfig(next);
+    apply();
+  }
+
+  // ── Shortcuts ─────────────────────────────────────────────────────────────
   const form = $<HTMLFormElement>('link-form');
   const nameInput = $<HTMLInputElement>('link-name');
   const urlInput = $<HTMLInputElement>('link-url');
@@ -112,10 +141,98 @@ async function start(): Promise<void> {
     closeForm();
     draw();
   });
-  draw();
 
+  // ── Customising ───────────────────────────────────────────────────────────
+  const customize = $<HTMLButtonElement>('customize');
+  customize.title = t('customize');
+  customize.setAttribute('aria-label', t('customize'));
+  customize.addEventListener('click', () => {
+    const open = $('panel').hidden;
+    $('panel').hidden = !open;
+    customize.setAttribute('aria-expanded', String(open));
+  });
+  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['file-title', 'fileTitle'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote']] as const) {
+    $(id).textContent = t(key);
+  }
+  const PART_LABEL: Record<(typeof PARTS)[number], string> = { greeting: 'partGreeting', clock: 'partClock', date: 'partDate', weather: 'partWeather', links: 'partLinks' };
+  for (const part of PARTS) {
+    $(`show-${part}-label`).textContent = t(PART_LABEL[part]);
+    const input = $<HTMLInputElement>(`show-${part}`);
+    input.addEventListener('change', () => void change({ ...config, show: { ...config.show, [part]: input.checked } }));
+  }
+  const nameField = $<HTMLInputElement>('name');
+  nameField.addEventListener('change', () => void change({ ...config, name: nameField.value }));
+
+  const city = $<HTMLInputElement>('city');
+  city.placeholder = t('cityPlaceholder');
+  city.setAttribute('aria-label', t('cityPlaceholder'));
+  $('city-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (city.value.trim() === '') {
+      $('city-status').textContent = '';
+      return change({ ...config, place: null });
+    }
+    $('city-status').textContent = t('citySearching');
+    let place = null;
+    try {
+      // The city typed goes to Open-Meteo, which answers with its coordinates.
+      place = parsePlace(await (await fetch(geocodeUrl(city.value, lang))).json());
+    } catch {
+      place = null;
+    }
+    $('city-status').textContent = place === null ? t('cityNotFound') : '';
+    if (place !== null) await change({ ...config, place });
+    fill();
+  });
+
+  function fill(): void {
+    for (const part of PARTS) $<HTMLInputElement>(`show-${part}`).checked = config.show[part];
+    nameField.value = config.name;
+    city.value = config.place?.name ?? '';
+    $('unit').replaceChildren(
+      segmented<Unit>([{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }], config.unit, (unit) => {
+        void change({ ...config, unit }).then(fill);
+      }),
+    );
+    $('background').replaceChildren(
+      segmented<Background>([{ value: 'none', label: t('backgroundNone') }, { value: 'daily', label: t('backgroundDaily') }], config.background, (background) => {
+        void change({ ...config, background }).then(fill);
+      }),
+    );
+  }
+
+  // A file with everything, to keep or to move; a file from Bonjourr brings its shortcuts.
+  $('export').addEventListener('click', () => {
+    const file = new Blob([JSON.stringify(exportData(config, links), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = 'frii-tools-new-tab.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  const fileInput = $<HTMLInputElement>('import-file');
+  $('import').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (file === undefined) return;
+    const brought = file.size > 1_000_000 ? null : importData(await file.text());
+    if (brought === null) {
+      $('file-status').textContent = t('importFailed');
+      return;
+    }
+    links = await setLinks(brought.links);
+    if (brought.config !== null) await change(brought.config);
+    draw();
+    fill();
+    $('file-status').textContent = t('importDone', String(links.length));
+  });
+
+  fill();
+  draw();
+  apply();
+  setInterval(tick, 1000);
   document.body.dataset.ready = 'true';
-  query.focus();
 }
 
 void start();
