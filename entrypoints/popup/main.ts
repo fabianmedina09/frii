@@ -4,12 +4,12 @@ import { countUp, explain, footer, languageControl, reportUrl, segmented } from 
 import { OPTIONAL_LISTS } from '../../lib/lists';
 import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../../lib/settings';
 import { isPaused, siteOf } from '../../lib/sites';
-import { PERIODS, getCount, getPeriod, getTabCount, refreshBlocked, resetCounts, setPeriod, type Period } from '../../lib/stats';
+import { PERIODS, countSize, countText, getCount, getPeriod, getTabCount, refreshBlocked, resetCounts, setPeriod, type Period } from '../../lib/stats';
 
 const { lang, t } = await loadTranslator();
 document.documentElement.lang = lang;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const format = new Intl.NumberFormat(lang);
+const format = { format: (n: number): string => countText(n, lang) };
 
 const checkbox = $<HTMLInputElement>('enabled');
 checkbox.setAttribute('aria-label', t('toggleLabel'));
@@ -48,7 +48,9 @@ async function render(): Promise<void> {
   const lists = await getLists();
   for (const name of OPTIONAL_LISTS) $<HTMLInputElement>(`list-${name}`).checked = lists.includes(name);
   $('total-label').textContent = t('totalLabel');
-  countUp($('total'), await getCount(period), (n) => format.format(n));
+  const total = await getCount(period);
+  $('total').dataset.size = countSize(format.format(total));
+  countUp($('total'), total, (n) => format.format(n));
 }
 
 const showReloadHint = (): void => {

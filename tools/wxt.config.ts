@@ -3,6 +3,8 @@ import { defineConfig } from 'wxt';
 // Frii Tools: small tools for people who build for the web. Access to pages is asked at
 // install, for the speed keys; they can be switched off in the settings.
 export default defineConfig({
+  // tools/ has no package.json of its own: the zip takes its name here and its version from the manifest.
+  zip: { artifactTemplate: 'frii-tools-{{version}}-{{browser}}.zip' },
   manifest: ({ browser }) => ({
     name: 'Frii Tools',
     version: '0.0.1',

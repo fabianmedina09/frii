@@ -18,6 +18,8 @@
     "build:tools": "wxt build tools",
     "build:tools:firefox": "wxt build tools -b firefox --mv3",
     "dev:tools": "wxt tools",
+    "store:assets": "node scripts/store-assets.mjs",
+    "zip:tools": "wxt zip tools",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox --mv3",
     "typecheck": "wxt prepare && tsc --noEmit && wxt prepare tools && tsc --noEmit -p tools",

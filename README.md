@@ -27,7 +27,7 @@ Navegadores previstos: Chrome, Firefox y Edge (Manifest V3).
 
 Segunda extensión de este repositorio, en `tools/`: herramientas pequeñas para quien construye la web. Va aparte de Frii porque las tiendas piden un solo propósito por extensión.
 
-- Cada herramienta viene apagada y se activa desde la ventana.
+- Las herramientas vienen a la vista; cada una se oculta en Ajustes.
 - La extensión pide acceso a las páginas al instalarse, para que las teclas de velocidad funcionen en cualquier video sin más pasos. Solo escucha las teclas `S` y `D` y muestra la velocidad; no lee ni envía nada de la página. Las teclas se apagan en Ajustes.
 - **Selector de color:** eliges un color de cualquier parte de la pantalla con el cuentagotas del propio navegador y queda copiado en hexadecimal; también se muestra en RGB y HSL. Guarda hasta 16 colores, que puedes volver a copiar o quitar uno por uno. No necesita acceso a las páginas. Solo en navegadores con cuentagotas propio (Chrome y derivados).
 - **Nueva pestaña (solo en Chrome, apagada hasta que la enciendas en Ajustes):** al abrir una pestaña vacía muestra un saludo, el reloj, la fecha, el clima y tus accesos rápidos, cada uno con el logo de su sitio, que sale de lo que el navegador ya tiene guardado de los sitios que has visitado; si no lo tiene, se le pide una sola vez al propio sitio y se guarda. Con el botón ⚙ de la misma página eliges qué se ve, tu nombre para el saludo, la ciudad del clima y el fondo, y exportas o importas todo en un archivo JSON (también acepta el archivo exportado de Bonjourr, del que trae los accesos). No se conecta a nada hasta que escribes una ciudad (el clima viene de [Open-Meteo](https://open-meteo.com), que recibe la ciudad y luego sus coordenadas) o eliges la foto del día (viene de [Picsum](https://picsum.photos)). Apagada, la pestaña vuelve a la página propia del navegador.
@@ -48,7 +48,7 @@ Las ideas para más adelante están en [BACKLOG.md](BACKLOG.md).
 
 ## Apoyar
 
-Frii no tiene plan pago ni anuncios, y no vende datos. Se sostiene con donaciones: [github.com/sponsors/fabianmedina09](https://github.com/sponsors/fabianmedina09).
+Frii no tiene plan pago ni anuncios, y no vende datos ([política de privacidad](PRIVACY.md)). Se sostiene con donaciones: [github.com/sponsors/fabianmedina09](https://github.com/sponsors/fabianmedina09).
 
 ## Desarrollo
 

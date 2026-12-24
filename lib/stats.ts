@@ -51,6 +51,15 @@ export function sumLast(daily: Record<string, number>, today: Date, days: number
 
 export const cleanPeriod = (value: unknown): Period => (PERIODS.includes(value as Period) ? (value as Period) : 'week');
 
+/** How a count is written in the popup: whole up to 999,999, shortened from a million on so it fits its row. */
+export function countText(count: number, lang: string): string {
+  return count >= 1_000_000
+    ? new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(count)
+    : new Intl.NumberFormat(lang).format(count);
+}
+/** The longer the text of a count, the smaller it is drawn: '' up to 5 characters, then 'long', then 'longer'. */
+export const countSize = (text: string): '' | 'long' | 'longer' => (text.length <= 5 ? '' : text.length === 6 ? 'long' : 'longer');
+
 export const tabKey = (tabId: number): string => `hidden:${tabId}`;
 export const HIDDEN_MESSAGE = 'frii:hidden';
 

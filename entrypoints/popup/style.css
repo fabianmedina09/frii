@@ -42,9 +42,12 @@ body[data-state='paused'] .logo { filter: grayscale(1) opacity(0.6); }
 body:not([data-state='active']) .hero-count { display: none; }
 body:not([data-state='active']) .hint { border-top-color: var(--line); }
 
-.stats { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px 8px 16px; }
+.stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; padding: 8px 8px 8px 12px; }
 .stats #total-label { color: var(--muted); }
 .stats strong { flex: 1; font-size: 20px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.stats strong[data-size='long'] { font-size: 17px; }
+.stats strong[data-size='longer'] { font-size: 15px; }
+.stats .seg button { padding: 4px 6px; }
 .seg button { font-size: 12px; }
 
 .extras { margin-top: 12px; margin-bottom: 0; padding-bottom: 4px; }
