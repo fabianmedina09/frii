@@ -1,9 +1,9 @@
-// The tools of Frii Tools and what each needs. All are off until the person chooses them.
+// The tools of Frii Tools that run inside pages. All are on until the person switches them off.
 export const TOOLS = ['speed'] as const;
 export type Tool = (typeof TOOLS)[number];
 
 export const TOOLS_KEY = 'tools';
-/** Access a page tool needs; asked for when the first one is switched on. */
+/** Access a page tool needs; given at install, and the person can take it back in the browser. */
 export const PAGE_ORIGINS = ['http://*/*', 'https://*/*'];
 
 /** Keeps only known tool names, once each. Stored data is not trusted blindly. */

@@ -21,30 +21,39 @@ const context = await chromium.launchPersistentContext(profile, {
 });
 try {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  // The background registers the page script right after the install.
+  for (let i = 0; i < 50 && (await worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length)) === 0; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
   const start = await worker.evaluate(async () => ({
     scripts: (await chrome.scripting.getRegisteredContentScripts()).length,
     access: await chrome.permissions.contains({ origins: ['http://*/*', 'https://*/*'] }),
     permissions: chrome.runtime.getManifest().permissions,
   }));
-  check('a fresh install runs nothing in pages and has no access to them', start.scripts === 0 && !start.access);
+  check('a fresh install has the speed keys ready in every page', start.scripts === 1 && start.access, JSON.stringify(start));
   check('it asks for no more than storage, scripting and the tab in use', JSON.stringify(start.permissions) === '["storage","scripting","activeTab"]');
 
   await context.route('https://example.org/**', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>v</title><video id="v"></video><input id="q"><p id="p">text</p>' }),
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>v</title><video id="small" style="width:0;height:0"></video><video id="v" style="display:block;width:640px;height:360px"></video><input id="q"><p id="p">text</p>' }),
   );
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('https://example.org/');
   const rate = () => page.evaluate(() => document.getElementById('v').playbackRate);
-  await page.keyboard.press('d');
-  check('without the tool, the keys do nothing', (await rate()) === 1);
-
-  // The page script as built, run the way the extension would once the tool is on.
-  await page.addScriptTag({ path: join(extension, 'speed.js') });
+  // The badge sits in the page as the last child of the root, over the video being watched.
+  const badge = () =>
+    page.evaluate(() => {
+      const host = document.documentElement.lastElementChild;
+      const video = document.getElementById('v').getBoundingClientRect();
+      return host instanceof HTMLDivElement && host.style.display === 'block' && Number.parseFloat(host.style.left) === Math.max(8, video.left + 8);
+    });
+  await page.waitForFunction(() => document.documentElement.lastElementChild instanceof HTMLDivElement, null, { timeout: 3000 }).catch(() => {});
+  check('the speed shows over the video as the page loads', await badge());
   await page.keyboard.press('d');
   await page.keyboard.press('d');
   check('D speeds the video up', (await rate()) === 1.2, `rate ${await rate()}`);
+  check('and the speed stays over the main video, not on a hidden one', await badge());
   await page.keyboard.press('s');
   await page.keyboard.press('s');
   await page.keyboard.press('s');
@@ -70,7 +79,6 @@ try {
   check('a picked colour is shown as hex, rgb and hsl', JSON.stringify(shown) === '["#3fe3b4","rgb(63, 227, 180)","hsl(163, 75%, 57%)"]', JSON.stringify(shown));
   const kept = await worker.evaluate(async () => (await chrome.storage.local.get('colors')).colors);
   check('and kept among the recent ones', JSON.stringify(kept) === '["#3fe3b4"]' && (await popup.locator('.swatch').count()) === 1);
-  check('picking a colour needs no access to pages', !(await worker.evaluate(() => chrome.permissions.contains({ origins: ['http://*/*', 'https://*/*'] }))));
   const tech = await popup.evaluate(async () => {
     const db = await (await fetch('/generated/technologies.json')).json();
     return { count: Object.keys(db.technologies).length, react: 'React' in db.technologies, button: document.getElementById('detect').textContent !== '' };
@@ -82,7 +90,10 @@ try {
   const left = await worker.evaluate(async () => (await chrome.storage.local.get('colors')).colors);
   check('a saved colour can be removed', JSON.stringify(left) === '[]' && (await popup.locator('#picked').isHidden()), `${JSON.stringify(left)} hidden=${await popup.locator('#picked').isHidden()}`);
 
-  // The browser's question can close the popup before it is answered: it never answers here.
+  // With the keys switched off the link brings them back. The browser's question can close
+  // the popup before it is answered: it never answers here.
+  await worker.evaluate(() => chrome.storage.local.set({ tools: [] }));
+  await popup.reload();
   await popup.evaluate(() => {
     chrome.permissions.request = () => new Promise(() => {});
   });

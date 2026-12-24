@@ -44,6 +44,37 @@ export function changeFor(event: KeyLike, target: TargetLike | null): -1 | 0 | 1
   return directionFor(event.key);
 }
 
+export interface BoxLike {
+  width: number;
+  height: number;
+  top: number;
+  bottom: number;
+}
+
+/** True for a video big enough to be the one being watched and at least partly in view. */
+export function inView(box: BoxLike, viewHeight: number): boolean {
+  return box.width >= 160 && box.height >= 90 && box.bottom > 0 && box.top < viewHeight;
+}
+
+export interface Candidate extends BoxLike {
+  paused: boolean;
+}
+
+/** Which of a page's videos is the one in use: in view, playing before paused, the largest first; -1 for none. */
+export function mainVideo(videos: Candidate[], viewHeight: number): number {
+  let best = -1;
+  let bestScore = 0;
+  videos.forEach((v, i) => {
+    if (!inView(v, viewHeight)) return;
+    const score = v.width * v.height * (v.paused ? 1 : 4);
+    if (score > bestScore) {
+      best = i;
+      bestScore = score;
+    }
+  });
+  return best;
+}
+
 /** How a speed is shown: "1.5×". */
 export const label = (rate: number): string => `${Number(rate.toFixed(2))}×`;
 

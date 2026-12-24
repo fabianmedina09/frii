@@ -1,10 +1,12 @@
 import { browser } from 'wxt/browser';
 import { HISTORY_KEY, addToHistory, cleanHistory, removeFromHistory } from './color';
 import { LAYOUT_KEY, cleanLayout, type Layout } from './layout';
-import { TOOLS_KEY, cleanTools, type Tool } from './tools';
+import { TOOLS, TOOLS_KEY, cleanTools, type Tool } from './tools';
 
 export async function getTools(): Promise<Tool[]> {
-  return cleanTools((await browser.storage.local.get(TOOLS_KEY))[TOOLS_KEY]);
+  const stored = (await browser.storage.local.get(TOOLS_KEY))[TOOLS_KEY];
+  // Until the person chooses, every tool is on.
+  return stored === undefined ? [...TOOLS] : cleanTools(stored);
 }
 
 export async function setTool(name: Tool, on: boolean): Promise<void> {
