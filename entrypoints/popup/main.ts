@@ -62,6 +62,8 @@ settingsToggle.title = t('settings');
 settingsToggle.addEventListener('click', () => {
   const open = $('settings').hidden;
   $('settings').hidden = !open;
+  // The settings take the whole window while they are open.
+  for (const part of document.querySelectorAll<HTMLElement>('.stats, #hero, .extras')) part.hidden = open;
   settingsToggle.setAttribute('aria-expanded', String(open));
 });
 $('language-label').textContent = t('language');

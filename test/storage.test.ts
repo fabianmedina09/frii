@@ -47,7 +47,11 @@ describe('settings', () => {
     await setSitePaused('ok.org', false);
     expect(await getPausedSites()).toEqual(['example.com']);
   });
-  it('has no optional list on until one is chosen', async () => {
+  it('has every optional list on until one is switched off', async () => {
+    expect(await getLists()).toEqual(['cookies', 'annoyances']);
+    await setList('cookies', false);
+    expect(await getLists()).toEqual(['annoyances']);
+    await setList('annoyances', false);
     expect(await getLists()).toEqual([]);
     await setList('annoyances', true);
     await setList('cookies', true);

@@ -3,7 +3,7 @@
     "message": "Color, velocidad de video, tecnologías de una página y nueva pestaña opcional. Libres, sin anuncios y sin datos."
   },
   "toolSpeedKeys": {
-    "message": "Teclas S y D en las páginas"
+    "message": "Atajos de teclado en las páginas"
   },
   "reloadHint": {
     "message": "Recarga la página para aplicar el cambio."
@@ -42,10 +42,10 @@
     "message": "Tecnologías"
   },
   "slower": {
-    "message": "Más lento (S)"
+    "message": "Más lento ($1)"
   },
   "faster": {
-    "message": "Más rápido (D)"
+    "message": "Más rápido ($1)"
   },
   "removeColor": {
     "message": "Quitar"
@@ -66,16 +66,16 @@
     "message": "Mostrar las $1"
   },
   "enableKeys": {
-    "message": "Usar las teclas S y D en todas las páginas"
+    "message": "Activar los atajos de teclado en todas las páginas"
   },
   "newTabTitle": {
-    "message": "Nueva pestaña"
+    "message": "Personalizar la nueva pestaña"
   },
   "newTabSwitch": {
-    "message": "Usar la página de Frii Tools"
+    "message": "Reemplazar la página de inicio de Chrome"
   },
   "tipNewTab": {
-    "message": "Al abrir una pestaña vacía verás un reloj, un buscador y tus accesos. Apagada, se abre la de tu navegador."
+    "message": "Cada pestaña nueva abrirá la página de Frii Tools, con reloj, buscador y tus accesos rápidos, en lugar de la página de Google que trae Chrome. Apagado, Chrome abre la suya."
   },
   "greetMorning": {
     "message": "Buenos días"
@@ -109,5 +109,14 @@
   },
   "linkInvalid": {
     "message": "Escribe una dirección web, como ejemplo.com"
+  },
+  "tipSpeedKeys": {
+    "message": "Cambia la velocidad de cualquier video con dos teclas ($1), sin abrir esta ventana. La velocidad se ve sobre el video."
+  },
+  "keySlower": {
+    "message": "Tecla para ir más lento"
+  },
+  "keyFaster": {
+    "message": "Tecla para ir más rápido"
   }
 }

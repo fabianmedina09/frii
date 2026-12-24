@@ -10,9 +10,9 @@ export default defineConfig({
     declarative_net_request: {
       rule_resources: [
         { id: 'network', enabled: true, path: 'generated/network.json' },
-        // Off until the person switches them on in the popup.
-        { id: 'cookies', enabled: false, path: 'generated/network-cookies.json' },
-        { id: 'annoyances', enabled: false, path: 'generated/network-annoyances.json' },
+        // On from the start; the person can switch them off in the popup.
+        { id: 'cookies', enabled: true, path: 'generated/network-cookies.json' },
+        { id: 'annoyances', enabled: true, path: 'generated/network-annoyances.json' },
       ],
     },
     // Hiding ads inside pages needs access to the pages; nothing is read from them but ids and classes.

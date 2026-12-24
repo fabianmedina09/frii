@@ -1,7 +1,8 @@
-import { changeFor, inView, label, mainVideo, nextRate } from '../lib/speed';
+import { browser } from 'wxt/browser';
+import { DEFAULT_KEYS, KEYS_KEY, changeFor, cleanKeys, inView, label, mainVideo, nextRate } from '../lib/speed';
 
 // Runs in pages while the speed tool is on, or in a tab where the popup was opened. It listens
-// for S and D and shows the speed over the video in use; it reads nothing else from the page
+// for the two speed keys (S and D unless the person chose others) and shows the speed over the video in use; it reads nothing else from the page
 // and sends nothing anywhere.
 export default defineUnlistedScript(() => {
   const FLAG = '__friiToolsSpeed';
@@ -13,6 +14,17 @@ export default defineUnlistedScript(() => {
   let badge: HTMLElement | undefined;
   let current: HTMLVideoElement | undefined;
   let dim: ReturnType<typeof setTimeout> | undefined;
+
+  // The keys the person chose; the usual ones until the choice is read.
+  let keys = DEFAULT_KEYS;
+  try {
+    void browser.storage.local.get(KEYS_KEY).then((stored) => (keys = cleanKeys(stored[KEYS_KEY])));
+    browser.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && KEYS_KEY in changes) keys = cleanKeys(changes[KEYS_KEY]?.newValue);
+    });
+  } catch {
+    // no access to the settings from here: the usual keys stay
+  }
 
   /** The badge lives in a closed shadow tree of its own, so the page's styles do not reach it. */
   function ensure(): HTMLElement {
@@ -79,7 +91,7 @@ export default defineUnlistedScript(() => {
   window.addEventListener(
     'keydown',
     (event) => {
-      const direction = changeFor(event, event.target as HTMLElement | null);
+      const direction = changeFor(event, event.target as HTMLElement | null, keys);
       if (direction === 0) return;
       const media = [...document.querySelectorAll<HTMLMediaElement>('video, audio')];
       // The step starts from the video in use, not from a hidden player with another speed.

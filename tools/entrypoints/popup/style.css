@@ -42,6 +42,9 @@
 .rate:focus-within { border-color: var(--teal); }
 .rate input { width: 64px; border: 0; outline: 0; background: transparent; color: inherit; font-weight: inherit; text-align: right; appearance: textfield; -moz-appearance: textfield; }
 .rate input::-webkit-inner-spin-button, .rate input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.key-input { width: 40px; height: 30px; padding: 0; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 7px; background: var(--bg); color: var(--text); font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; cursor: pointer; caret-color: transparent; }
+.key-input:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.settings .field label { cursor: pointer; }
 .hint { color: var(--muted); font-size: 12px; }
 
 .link-button { padding: 4px 0; border: 0; background: transparent; color: var(--teal); font-size: 12px; font-weight: 600; cursor: pointer; }

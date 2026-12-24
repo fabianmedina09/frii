@@ -12,8 +12,8 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import { MAX_LINKS, addLink, cleanLinks, clockText, dateText, greetingKey, linkFrom, removeLink } from '../tools/lib/newtab';
-import { getColors, getLinks, getNewTab, getTools, rememberColor, setLinks, setNewTab, setTool } from '../tools/lib/settings';
-import { changeFor, directionFor, inView, isTyping, label, mainVideo, nextRate } from '../tools/lib/speed';
+import { getColors, getLinks, getNewTab, getSpeedKeys, getTools, rememberColor, setLinks, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
+import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
 import { cleanTools, scriptsFor } from '../tools/lib/tools';
 
 beforeEach(() => {
@@ -57,6 +57,20 @@ describe('speed keys', () => {
     expect(changeFor(key('s', { ctrlKey: true }), null)).toBe(0);
     expect(changeFor(key('d', { altKey: true }), null)).toBe(0);
     expect(changeFor(key('d'), { tagName: 'BODY' })).toBe(1);
+  });
+  it('lets the person choose two other keys', async () => {
+    expect(keyFrom('F')).toBe('f');
+    expect(['Enter', ' ', 'ArrowUp', '', 'ab'].map(keyFrom)).toEqual(['', '', '', '', '']);
+    expect(cleanKeys({ slower: 'A', faster: 'z' })).toEqual({ slower: 'a', faster: 'z' });
+    for (const bad of [null, 'sd', {}, { slower: 'a' }, { slower: 'a', faster: 'a' }, { slower: 'Enter', faster: 'd' }, { slower: 1, faster: 'd' }]) expect(cleanKeys(bad)).toEqual(DEFAULT_KEYS);
+    const keys = { slower: 'a', faster: 'z' };
+    expect([directionFor('a', keys), directionFor('Z', keys), directionFor('s', keys)]).toEqual([-1, 1, 0]);
+    expect(changeFor({ key: 'z', ctrlKey: false, metaKey: false, altKey: false }, null, keys)).toBe(1);
+    expect(changeFor({ key: 'd', ctrlKey: false, metaKey: false, altKey: false }, null, keys)).toBe(0);
+    expect(await getSpeedKeys()).toEqual(DEFAULT_KEYS);
+    expect(await setSpeedKeys({ slower: 'Q', faster: 'w' })).toEqual({ slower: 'q', faster: 'w' });
+    expect(await getSpeedKeys()).toEqual({ slower: 'q', faster: 'w' });
+    await setSpeedKeys(DEFAULT_KEYS);
   });
   it('takes the video being watched, not a small or hidden player', () => {
     const big = { width: 1280, height: 720, top: 80, bottom: 800, paused: false };
