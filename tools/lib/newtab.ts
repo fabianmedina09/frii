@@ -209,15 +209,47 @@ export const weatherText = (weather: Weather, place: Place): string => `${Math.r
 // ── The logo of a shortcut's site ───────────────────────────────────────────
 /** The address inside the extension that gives a site's logo from the browser's own store. Nothing is asked of the network. */
 export const siteIconPath = (pageUrl: string, size: number): string => `/_favicon/?pageUrl=${encodeURIComponent(pageUrl)}&size=${size}`;
-/** Where to look for a shortcut's logo: its own address, then the start of its site, which the browser knows more often. */
+/**
+ * Where to look for a shortcut's logo in the browser's store, which keeps it by exact address:
+ * the address itself, the same with or without its last slash, and the start of the site.
+ */
 export function iconPages(pageUrl: string): string[] {
-  let root = '';
+  let url: URL;
   try {
-    root = `${new URL(pageUrl).origin}/`;
+    url = new URL(pageUrl);
   } catch {
     return [];
   }
-  return root === pageUrl ? [pageUrl] : [pageUrl, root];
+  const bare = `${url.origin}${url.pathname}`;
+  const other = bare.endsWith('/') ? bare.slice(0, -1) : `${bare}/`;
+  return [...new Set([pageUrl, bare, other, `${url.origin}/`])].filter((page) => page !== url.origin);
+}
+
+// When the browser has no logo for a site, the site itself is asked for it once, and the
+// answer is kept so it is not asked again.
+export const ICONS_KEY = 'linkIcons';
+export const MAX_ICON_BYTES = 60_000;
+/** The start of a link's site, the key its kept logo goes under; '' for no site. */
+export function siteOf(pageUrl: string): string {
+  try {
+    return new URL(pageUrl).origin;
+  } catch {
+    return '';
+  }
+}
+export const siteIconUrl = (site: string): string => `${site}/favicon.ico`;
+/** site -> picture as a data address, or '' for a site that gave none. */
+export type Icons = Record<string, string>;
+/** Keeps only the pictures of sites that still have a shortcut, and only pictures. */
+export function cleanIcons(value: unknown, links: Link[]): Icons {
+  const out: Icons = {};
+  if (typeof value !== 'object' || value === null) return out;
+  const sites = new Set(links.map((link) => siteOf(link.url)));
+  for (const [site, icon] of Object.entries(value)) {
+    if (!sites.has(site) || typeof icon !== 'string' || icon.length > MAX_ICON_BYTES * 2) continue;
+    if (icon === '' || /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(icon)) out[site] = icon;
+  }
+  return out;
 }
 /** An address no one visits: its logo is the browser's stand-in for "unknown". */
 export const UNKNOWN_SITE = 'https://unknown.invalid/';
