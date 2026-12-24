@@ -27,7 +27,7 @@ vi.mock('wxt/browser', () => ({
 vi.stubGlobal('fetch', async () => ({ json: async () => ({ blockRules: 100 }) }));
 
 import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../lib/settings';
-import { addToDay, cleanDaily, cleanPeriod, dayKey, getCount, getPeriod, getTabCount, getTotal, isHiddenMessage, record, refreshBlocked, resetCounts, setPeriod, sumLast } from '../lib/stats';
+import { addToDay, cleanDaily, cleanPeriod, countSize, countText, dayKey, getCount, getPeriod, getTabCount, getTotal, isHiddenMessage, record, refreshBlocked, resetCounts, setPeriod, sumLast } from '../lib/stats';
 
 beforeEach(() => {
   for (const area of [areas.local, areas.session]) for (const k of Object.keys(area.data)) delete area.data[k];
@@ -106,6 +106,10 @@ describe('counts', () => {
     expect(cleanDaily([1])).toEqual({});
     expect(cleanPeriod('month')).toBe('month');
     expect(cleanPeriod('year')).toBe('week');
+    expect([countText(999, 'es'), countText(48213, 'en'), countText(999999, 'en')]).toEqual(['999', '48,213', '999,999']);
+    expect(countText(1234567, 'en')).toBe('1.2M');
+    expect(countText(1234567, 'es').length).toBeLessThanOrEqual(6);
+    expect([countSize('1,217'), countSize('48.213'), countSize('999.999')]).toEqual(['', 'long', 'longer']);
   });
   it('shows the chosen period and starts over on request', async () => {
     await record(1, { type: 'frii:hidden', delta: 4, fresh: true });
