@@ -231,8 +231,12 @@ async function showKeys(): Promise<void> {
 }
 async function setKeys(on: boolean): Promise<void> {
   // Asked here, on the click, and only for the keys, which must work in every page.
-  if (on && !(await browser.permissions.request({ origins: PAGE_ORIGINS }))) return showKeys();
+  const asked = on ? browser.permissions.request({ origins: PAGE_ORIGINS }) : undefined;
+  // The choice is saved before the answer: the browser's question can close this window, and
+  // the background switches the keys on by itself once access is given. Without access the
+  // saved choice does nothing.
   await setTool('speed', on);
+  if (asked !== undefined && !(await asked)) return showKeys();
   await showKeys();
   $('hint').textContent = t('reloadHint');
   $('hint').hidden = on;

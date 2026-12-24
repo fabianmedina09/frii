@@ -82,6 +82,15 @@ try {
   const left = await worker.evaluate(async () => (await chrome.storage.local.get('colors')).colors);
   check('a saved colour can be removed', JSON.stringify(left) === '[]' && (await popup.locator('#picked').isHidden()), `${JSON.stringify(left)} hidden=${await popup.locator('#picked').isHidden()}`);
 
+  // The browser's question can close the popup before it is answered: it never answers here.
+  await popup.evaluate(() => {
+    chrome.permissions.request = () => new Promise(() => {});
+  });
+  await popup.locator('#enable-keys').click();
+  await popup.waitForTimeout(300);
+  const chosen = await worker.evaluate(async () => (await chrome.storage.local.get('tools')).tools);
+  check('choosing the keys is saved even if the question closes the popup', JSON.stringify(chosen) === '["speed"]', JSON.stringify(chosen));
+
   await popup.locator('[data-collapse="tech"]').click();
   check('a tool folds away', await popup.locator('#tech-body').isHidden());
   await popup.locator('#settings-toggle').click();
