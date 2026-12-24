@@ -9,7 +9,8 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'es',
     // activeTab: reading the current tab for the technology list, on a click in the popup only.
-    permissions: ['storage', 'scripting', 'activeTab'],
+    // favicon: the new tab page shows each shortcut's logo from the browser's own store.
+    permissions: ['storage', 'scripting', 'activeTab', ...(browser === 'firefox' ? [] : ['favicon'])],
     // Asked at install: the speed keys and the speed shown over a video work in every page.
     host_permissions: ['http://*/*', 'https://*/*'],
     ...(browser === 'firefox'

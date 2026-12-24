@@ -31,7 +31,7 @@ try {
     permissions: chrome.runtime.getManifest().permissions,
   }));
   check('a fresh install has the speed keys ready in every page', start.scripts === 1 && start.access, JSON.stringify(start));
-  check('it asks for no more than storage, scripting and the tab in use', JSON.stringify(start.permissions) === '["storage","scripting","activeTab"]');
+  check('it asks for no more than storage, scripting, the tab in use and the browser\'s site icons', JSON.stringify(start.permissions) === '["storage","scripting","activeTab","favicon"]');
 
   await context.route('https://example.org/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>v</title><video id="small" style="width:0;height:0"></video><video id="v" style="display:block;width:640px;height:360px"></video><input id="q"><p id="p">text</p>' }),
@@ -161,7 +161,7 @@ try {
   await own.locator('#city').fill('lisboa');
   await own.locator('#city-save').click();
   await own.locator('#weather').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-  check('parts can be hidden, the greeting takes a name and the weather follows the city typed', (await own.locator('#date').isHidden()) && ((await own.locator('#greeting').textContent()) ?? '').endsWith(', Ana') && (await own.locator('#weather').textContent()) === '🌧️ 18° · Lisboa', `${await own.locator('#greeting').textContent()} | ${await own.locator('#weather').textContent()}`);
+  check('parts can be hidden, the greeting takes a name and the weather follows the city typed', (await own.locator('#date').isHidden()) && ((await own.locator('#greeting').textContent()) ?? '').endsWith(', Ana') && (await own.locator('#weather-text').textContent()) === '18° · Lisboa' && ((await own.locator('#sky-path').getAttribute('d')) ?? '').length > 20, `${await own.locator('#greeting').textContent()} | ${await own.locator('#weather').textContent()}`);
   await own.locator('#background button[data-value="daily"]').click();
   await own.waitForFunction(() => document.body.dataset.photo === 'true');
   check('the photo of the day is asked only once chosen', asked.includes('picsum.photos') || (await own.evaluate(() => document.body.style.backgroundImage.includes('picsum.photos/seed/frii-'))));

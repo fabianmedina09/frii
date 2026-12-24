@@ -192,10 +192,25 @@ export function skyFor(code: number): Sky {
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
   return 'rain';
 }
-export const SKY_ICON: Record<Sky, string> = { clear: '☀️', cloudy: '☁️', fog: '🌫️', rain: '🌧️', snow: '❄️', storm: '⛈️' };
+const CLOUD = 'M7 14a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 5.5a4.25 4.25 0 0 1-.5 8.5H7z';
+/** Each sky as a line drawing in a 24 by 24 box: emoji look different, or do not show, from one system to another. */
+export const SKY_PATH: Record<Sky, string> = {
+  clear: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+  cloudy: 'M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5H7z',
+  fog: `${CLOUD}M5 18h14M8 21.5h8`,
+  rain: `${CLOUD}M8 18l-1 3M12 18l-1 3M16 18l-1 3`,
+  snow: `${CLOUD}M8 18.5h.01M12 21h.01M16 18.5h.01`,
+  storm: `${CLOUD}M13 16l-3 4h4l-2 3`,
+};
 
-/** "☀️ 24° · Bogotá" */
-export const weatherText = (weather: Weather, place: Place): string => `${SKY_ICON[skyFor(weather.code)]} ${Math.round(weather.temp)}° · ${place.name}`;
+/** "24° · Bogotá" */
+export const weatherText = (weather: Weather, place: Place): string => `${Math.round(weather.temp)}° · ${place.name}`;
+
+// ── The logo of a shortcut's site ───────────────────────────────────────────
+/** The address inside the extension that gives a site's logo from the browser's own store. Nothing is asked of the network. */
+export const siteIconPath = (pageUrl: string, size: number): string => `/_favicon/?pageUrl=${encodeURIComponent(pageUrl)}&size=${size}`;
+/** An address no one visits: its logo is the browser's stand-in for "unknown". */
+export const UNKNOWN_SITE = 'https://unknown.invalid/';
 
 export interface WeatherCache extends Weather {
   at: number;
