@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { HISTORY_KEY, addToHistory, cleanHistory, removeFromHistory } from './color';
 import { LAYOUT_KEY, cleanLayout, type Layout } from './layout';
-import { LINKS_KEY, NEWTAB_KEY, cleanLinks, type Link } from './newtab';
+import { CONFIG_KEY, LINKS_KEY, NEWTAB_KEY, cleanConfig, cleanLinks, type Config, type Link } from './newtab';
 import { KEYS_KEY, cleanKeys, type SpeedKeys } from './speed';
 import { TOOLS, TOOLS_KEY, cleanTools, type Tool } from './tools';
 
@@ -66,5 +66,15 @@ export async function getSpeedKeys(): Promise<SpeedKeys> {
 export async function setSpeedKeys(keys: SpeedKeys): Promise<SpeedKeys> {
   const next = cleanKeys(keys);
   await browser.storage.local.set({ [KEYS_KEY]: next });
+  return next;
+}
+
+export async function getConfig(): Promise<Config> {
+  return cleanConfig((await browser.storage.local.get(CONFIG_KEY))[CONFIG_KEY]);
+}
+
+export async function setConfig(config: Config): Promise<Config> {
+  const next = cleanConfig(config);
+  await browser.storage.local.set({ [CONFIG_KEY]: next });
   return next;
 }

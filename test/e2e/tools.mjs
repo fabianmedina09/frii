@@ -31,7 +31,7 @@ try {
     permissions: chrome.runtime.getManifest().permissions,
   }));
   check('a fresh install has the speed keys ready in every page', start.scripts === 1 && start.access, JSON.stringify(start));
-  check('it asks for no more than storage, scripting, the tab in use and the browser search', JSON.stringify(start.permissions) === '["storage","scripting","activeTab","search"]');
+  check('it asks for no more than storage, scripting and the tab in use', JSON.stringify(start.permissions) === '["storage","scripting","activeTab"]');
 
   await context.route('https://example.org/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>v</title><video id="small" style="width:0;height:0"></video><video id="v" style="display:block;width:640px;height:360px"></video><input id="q"><p id="p">text</p>' }),
@@ -145,7 +145,33 @@ try {
   const own = await context.newPage();
   await own.goto('chrome://newtab/').catch(() => {});
   await own.locator('body[data-ready="true"]').waitFor({ timeout: 5000 }).catch(() => {});
-  check('switched on in the settings, it shows the clock with the search box in focus', /\d:\d\d/.test((await own.locator('#clock').textContent()) ?? '') && (await own.evaluate(() => document.activeElement?.id)) === 'query', own.url());
+  const asked = [];
+  await context.route(/open-meteo\.com|picsum\.photos/, (route) => {
+    const url = route.request().url();
+    asked.push(new URL(url).hostname);
+    if (url.includes('geocoding')) return route.fulfill({ json: { results: [{ name: 'Lisboa', latitude: 38.72, longitude: -9.13 }] } });
+    if (url.includes('forecast')) return route.fulfill({ json: { current: { temperature_2m: 17.6, weather_code: 61 } } });
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
+  });
+  check('switched on in the settings, it shows the clock and no search box, and asks nothing of the network', /\d:\d\d/.test((await own.locator('#clock').textContent()) ?? '') && (await own.locator('input[type="search"]').count()) === 0 && asked.length === 0, own.url());
+  await own.locator('#customize').click();
+  await own.locator('label:has(#show-date)').click();
+  await own.locator('#name').fill('Ana');
+  await own.locator('#name').blur();
+  await own.locator('#city').fill('lisboa');
+  await own.locator('#city-save').click();
+  await own.locator('#weather').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  check('parts can be hidden, the greeting takes a name and the weather follows the city typed', (await own.locator('#date').isHidden()) && ((await own.locator('#greeting').textContent()) ?? '').endsWith(', Ana') && (await own.locator('#weather').textContent()) === '🌧️ 18° · Lisboa', `${await own.locator('#greeting').textContent()} | ${await own.locator('#weather').textContent()}`);
+  await own.locator('#background button[data-value="daily"]').click();
+  await own.waitForFunction(() => document.body.dataset.photo === 'true');
+  check('the photo of the day is asked only once chosen', asked.includes('picsum.photos') || (await own.evaluate(() => document.body.style.backgroundImage.includes('picsum.photos/seed/frii-'))));
+  await own.locator('#import-file').setInputFiles({ name: 'bonjourr.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ about: { version: '22.3.0' }, linksb: { _id: 'linksb', order: 1, title: 'Second', url: 'https://b.example.org' }, linksa: { _id: 'linksa', order: 0, title: 'First', url: 'https://a.example.org' } })) });
+  await own.locator('.link a').first().waitFor({ timeout: 3000 }).catch(() => {});
+  const brought = await worker.evaluate(async () => (await chrome.storage.local.get('links')).links);
+  check('shortcuts exported from Bonjourr come in, in their order', JSON.stringify(brought.map((l) => l.name)) === '["First","Second"]', JSON.stringify(brought));
+  await worker.evaluate(() => chrome.storage.local.set({ links: [] }));
+  await own.reload();
+  await own.locator('body[data-ready="true"]').waitFor({ timeout: 5000 }).catch(() => {});
   await own.locator('#add-link').click();
   await own.locator('#link-url').fill('not an address');
   await own.locator('#link-save').click();

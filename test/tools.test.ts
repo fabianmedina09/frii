@@ -11,8 +11,11 @@ const local = vi.hoisted(() => {
 vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
-import { MAX_LINKS, addLink, cleanLinks, clockText, dateText, greetingKey, linkFrom, removeLink } from '../tools/lib/newtab';
-import { getColors, getLinks, getNewTab, getSpeedKeys, getTools, rememberColor, setLinks, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
+import {
+  DEFAULT_CONFIG, MAX_LINKS, WEATHER_MAX_AGE, addLink, bonjourrLinks, cleanConfig, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
+  freshWeather, geocodeUrl, greetingKey, greetingText, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, skyFor, weatherKeyFor, weatherText,
+} from '../tools/lib/newtab';
+import { getColors, getConfig, getLinks, getNewTab, getSpeedKeys, getTools, rememberColor, setConfig, setLinks, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
 import { cleanTools, scriptsFor } from '../tools/lib/tools';
 
@@ -181,5 +184,58 @@ describe('new tab page', () => {
     expect(await getLinks()).toEqual([]);
     expect(await setLinks([{ name: 'A', url: 'https://a.co/' }, { name: 'B', url: 'ftp://b.co' }])).toEqual([{ name: 'A', url: 'https://a.co/' }]);
     expect(await getLinks()).toEqual([{ name: 'A', url: 'https://a.co/' }]);
+  });
+  it('keeps the choices, with the usual value where one is missing or wrong', async () => {
+    expect(cleanConfig(null)).toEqual(DEFAULT_CONFIG);
+    const place = { name: 'Lisboa', lat: 38.72, lon: -9.13 };
+    expect(cleanConfig({ show: { clock: false, other: true, date: 'no' }, name: '  Ana  ', unit: 'f', place, background: 'daily' })).toEqual({
+      show: { ...DEFAULT_CONFIG.show, clock: false },
+      name: 'Ana',
+      unit: 'f',
+      place,
+      background: 'daily',
+    });
+    expect(cleanConfig({ unit: 'k', background: 'https://x', place: { name: 'X', lat: 200, lon: 0 }, name: 5 })).toEqual(DEFAULT_CONFIG);
+    expect([cleanPlace(null), cleanPlace({ name: ' ', lat: 1, lon: 1 }), cleanPlace({ name: 'X', lat: 1, lon: 'a' })]).toEqual([null, null, null]);
+    expect(greetingText('Buenos días', '')).toBe('Buenos días');
+    expect(greetingText('Buenos días', 'Ana')).toBe('Buenos días, Ana');
+    expect(await getConfig()).toEqual(DEFAULT_CONFIG);
+    expect((await setConfig({ ...DEFAULT_CONFIG, name: 'Ana', unit: 'f' })).name).toBe('Ana');
+    expect((await getConfig()).unit).toBe('f');
+    await setConfig(DEFAULT_CONFIG);
+  });
+  it('saves everything to a file and reads it back, and takes the shortcuts of a Bonjourr file', () => {
+    const links = [{ name: 'A', url: 'https://a.co/' }];
+    const config = { ...DEFAULT_CONFIG, name: 'Ana' };
+    const file = JSON.stringify(exportData(config, links));
+    expect(importData(file)).toEqual({ config, links });
+    const bonjourr = { about: { version: '22.3.0' }, linksb: { order: 1, title: 'B', url: 'https://b.co' }, linksa: { order: 0, title: '', url: 'a.co' }, linksf: { order: 2, folder: true, title: 'F', url: 'x' }, links9: { title: 'no address' }, other: { url: 'https://c.co', title: 'C' } };
+    expect(bonjourrLinks(bonjourr)).toEqual([{ name: 'a.co', url: 'https://a.co/' }, { name: 'B', url: 'https://b.co/' }]);
+    expect(importData(JSON.stringify(bonjourr))).toEqual({ config: null, links: [{ name: 'a.co', url: 'https://a.co/' }, { name: 'B', url: 'https://b.co/' }] });
+    for (const bad of ['', 'not json', '[]', '5', 'null', '{}', '{"about":{}}']) expect(importData(bad)).toBeNull();
+  });
+  it('asks the weather service for a city and reads its answer', () => {
+    const place = { name: 'Lisboa', lat: 38.72, lon: -9.13 };
+    expect(geocodeUrl(' São Paulo ', 'es')).toBe('https://geocoding-api.open-meteo.com/v1/search?name=S%C3%A3o%20Paulo&count=1&language=es&format=json');
+    expect(forecastUrl(place, 'c')).toBe('https://api.open-meteo.com/v1/forecast?latitude=38.72&longitude=-9.13&current=temperature_2m,weather_code&temperature_unit=celsius');
+    expect(forecastUrl(place, 'f')).toContain('temperature_unit=fahrenheit');
+    expect(parsePlace({ results: [{ name: 'Lisboa', latitude: 38.72, longitude: -9.13 }] })).toEqual(place);
+    expect([parsePlace({}), parsePlace(null), parsePlace({ results: [{ name: 'X' }] })]).toEqual([null, null, null]);
+    expect(parseWeather({ current: { temperature_2m: 17.6, weather_code: 61 } })).toEqual({ temp: 17.6, code: 61 });
+    expect([parseWeather(null), parseWeather({ current: { temperature_2m: 'hot', weather_code: 1 } }), parseWeather({ current: { temperature_2m: 20, weather_code: 400 } })]).toEqual([null, null, null]);
+    expect([0, 1, 2, 3, 45, 48, 51, 63, 71, 77, 80, 85, 95, 99].map(skyFor)).toEqual(['clear', 'clear', 'cloudy', 'cloudy', 'fog', 'fog', 'rain', 'rain', 'snow', 'snow', 'rain', 'snow', 'storm', 'storm']);
+    expect(weatherText({ temp: 17.6, code: 61 }, place)).toBe('🌧️ 18° · Lisboa');
+    const now = 1_000_000_000;
+    const kept = { temp: 20, code: 0, at: now - 60_000, key: weatherKeyFor(place, 'c') };
+    expect(freshWeather(kept, place, 'c', now)).toEqual({ temp: 20, code: 0 });
+    expect(freshWeather(kept, place, 'f', now)).toBeNull();
+    expect(freshWeather({ ...kept, at: now - WEATHER_MAX_AGE - 1 }, place, 'c', now)).toBeNull();
+    expect(freshWeather({ ...kept, at: now + 5 }, place, 'c', now)).toBeNull();
+    expect(freshWeather(undefined, place, 'c', now)).toBeNull();
+  });
+  it('shows the same photo all day', () => {
+    expect(photoUrl(new Date(2026, 11, 24, 9))).toBe('https://picsum.photos/seed/frii-2026-12-24/1920/1080');
+    expect(photoUrl(new Date(2026, 11, 24, 23))).toBe(photoUrl(new Date(2026, 11, 24, 1)));
+    expect(photoUrl(new Date(2027, 0, 5))).toContain('frii-2027-01-05');
   });
 });
