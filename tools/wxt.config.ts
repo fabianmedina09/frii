@@ -1,7 +1,7 @@
 import { defineConfig } from 'wxt';
 
-// Frii Tools: small tools for people who build for the web. Each tool is off until chosen,
-// and the extension asks for access to pages only when a tool that needs it is switched on.
+// Frii Tools: small tools for people who build for the web. Access to pages is asked at
+// install, for the speed keys; they can be switched off in the settings.
 export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'Frii Tools',
@@ -10,7 +10,8 @@ export default defineConfig({
     default_locale: 'es',
     // activeTab: reading the current tab for the technology list, on a click in the popup only.
     permissions: ['storage', 'scripting', 'activeTab'],
-    optional_host_permissions: ['http://*/*', 'https://*/*'],
+    // Asked at install: the speed keys and the speed shown over a video work in every page.
+    host_permissions: ['http://*/*', 'https://*/*'],
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {

@@ -12,7 +12,7 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import { getColors, getTools, rememberColor, setTool } from '../tools/lib/settings';
-import { changeFor, directionFor, isTyping, label, nextRate } from '../tools/lib/speed';
+import { changeFor, directionFor, inView, isTyping, label, mainVideo, nextRate } from '../tools/lib/speed';
 import { cleanTools, scriptsFor } from '../tools/lib/tools';
 
 beforeEach(() => {
@@ -57,6 +57,17 @@ describe('speed keys', () => {
     expect(changeFor(key('d', { altKey: true }), null)).toBe(0);
     expect(changeFor(key('d'), { tagName: 'BODY' })).toBe(1);
   });
+  it('takes the video being watched, not a small or hidden player', () => {
+    const big = { width: 1280, height: 720, top: 80, bottom: 800, paused: false };
+    const preview = { width: 0, height: 0, top: 0, bottom: 0, paused: true };
+    const thumb = { width: 120, height: 68, top: 100, bottom: 168, paused: false };
+    expect(mainVideo([preview, thumb, big], 900)).toBe(2);
+    expect(mainVideo([preview, thumb], 900)).toBe(-1);
+    expect(mainVideo([], 900)).toBe(-1);
+    // Out of view it does not count; of two in view, the one playing wins over a larger paused one.
+    expect(inView({ ...big, top: -900, bottom: -180 }, 900)).toBe(false);
+    expect(mainVideo([{ ...big, paused: true }, { width: 800, height: 450, top: 0, bottom: 450, paused: false }], 900)).toBe(1);
+  });
   it('shows the speed briefly', () => {
     expect(label(1)).toBe('1×');
     expect(label(1.5)).toBe('1.5×');
@@ -74,6 +85,8 @@ describe('tools', () => {
     expect(scriptsFor(['speed'], true)).toMatchObject([{ id: 'frii-tools-speed', js: ['speed.js'], allFrames: true }]);
   });
   it('remembers which tools are on', async () => {
+    expect(await getTools()).toEqual(['speed']);
+    await setTool('speed', false);
     expect(await getTools()).toEqual([]);
     await setTool('speed', true);
     expect(await getTools()).toEqual(['speed']);

@@ -1,4 +1,4 @@
-import { changeFor, label, nextRate } from '../lib/speed';
+import { changeFor, inView, label, mainVideo, nextRate } from '../lib/speed';
 
 // Runs in pages while the speed tool is on, or in a tab where the popup was opened. It listens
 // for S and D and shows the speed over the video in use; it reads nothing else from the page
@@ -30,47 +30,51 @@ export default defineUnlistedScript(() => {
     return host;
   }
 
-  /** Puts the badge on the corner of the video in use, or hides it when there is none in view. */
-  function place(): void {
-    if (host === undefined) return;
-    // Sites swap their player for another one; the badge follows to the video that is left.
-    if (current?.isConnected !== true) current = document.querySelector('video') ?? undefined;
-    const box = current?.getBoundingClientRect();
-    if (box === undefined || box.width < 160 || box.height < 90 || box.bottom < 0 || box.top > innerHeight) {
-      host.style.display = 'none';
-      return;
-    }
-    ensure();
-    host.style.left = `${Math.max(8, box.left + 8)}px`;
-    host.style.top = `${Math.max(8, box.top + 8)}px`;
-    host.style.display = 'block';
+  /** The video in use: sites keep small or hidden players around, which never take the badge. */
+  function pick(): HTMLVideoElement | undefined {
+    const videos = [...document.querySelectorAll('video')];
+    const boxes = videos.map((v) => {
+      const box = v.getBoundingClientRect();
+      return { width: box.width, height: box.height, top: box.top, bottom: box.bottom, paused: v.paused };
+    });
+    return videos[mainVideo(boxes, innerHeight)];
   }
 
-  /** Shows the speed of a video: bright for a moment after a change, faint afterwards. */
-  function show(video: HTMLVideoElement, changed: boolean): void {
-    current = video;
-    ensure();
-    if (badge === undefined) return;
-    badge.textContent = label(video.playbackRate);
+  /** Puts the badge on the corner of the video in use, or hides it when there is none in view. */
+  function place(): void {
+    current = pick() ?? (current?.isConnected === true ? current : undefined);
+    const box = current?.getBoundingClientRect();
+    if (current === undefined || box === undefined || !inView(box, innerHeight)) {
+      if (host !== undefined) host.style.display = 'none';
+      return;
+    }
+    const at = ensure();
+    if (badge !== undefined) badge.textContent = label(current.playbackRate);
+    at.style.left = `${Math.max(8, box.left + 8)}px`;
+    at.style.top = `${Math.max(8, box.top + 8)}px`;
+    at.style.display = 'block';
+  }
+
+  /** Shows the speed of the video in use: bright for a moment after a change, faint afterwards. */
+  function show(changed: boolean): void {
     place();
-    if (!changed) return;
+    if (!changed || badge === undefined) return;
     badge.style.opacity = '1';
     clearTimeout(dim);
     dim = setTimeout(() => badge !== undefined && (badge.style.opacity = '0.8'), 1200);
   }
 
-  const videoOf = (target: EventTarget | null): HTMLVideoElement | undefined => (target instanceof HTMLVideoElement ? target : undefined);
+  const isVideo = (target: EventTarget | null): boolean => target instanceof HTMLVideoElement;
   // These events do not bubble; listening while they travel down catches every video.
-  document.addEventListener('play', (event) => { const v = videoOf(event.target); if (v) show(v, false); }, true);
-  document.addEventListener('ratechange', (event) => { const v = videoOf(event.target); if (v) show(v, true); }, true);
-  for (const type of ['scroll', 'resize', 'fullscreenchange'] as const) {
-    addEventListener(type, () => { if (current !== undefined) { ensure(); place(); } }, { capture: true, passive: true });
+  for (const type of ['play', 'playing', 'loadeddata'] as const) {
+    document.addEventListener(type, (event) => { if (isVideo(event.target)) show(false); }, true);
   }
-  // A video already there shows its speed at once; one that arrives later, as soon as it has data.
-  const first = [...document.querySelectorAll('video')].find((v) => !v.paused) ?? document.querySelector('video');
-  if (first) show(first, false);
-  document.addEventListener('loadeddata', (event) => { const v = videoOf(event.target); if (v && current?.isConnected !== true) show(v, false); }, true);
-  document.addEventListener('playing', (event) => { const v = videoOf(event.target); if (v) show(v, false); }, true);
+  document.addEventListener('ratechange', (event) => { if (isVideo(event.target)) show(true); }, true);
+  for (const type of ['scroll', 'resize', 'fullscreenchange'] as const) {
+    addEventListener(type, () => place(), { capture: true, passive: true });
+  }
+  // A video already there shows its speed at once.
+  show(false);
 
   window.addEventListener(
     'keydown',
@@ -78,7 +82,8 @@ export default defineUnlistedScript(() => {
       const direction = changeFor(event, event.target as HTMLElement | null);
       if (direction === 0) return;
       const media = [...document.querySelectorAll<HTMLMediaElement>('video, audio')];
-      const first = media[0];
+      // The step starts from the video in use, not from a hidden player with another speed.
+      const first = pick() ?? media[0];
       if (first === undefined) return;
       const rate = nextRate(first.playbackRate, direction);
       // Setting the speed fires "ratechange", which is what updates the badge.

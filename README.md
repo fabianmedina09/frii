@@ -28,10 +28,10 @@ Navegadores previstos: Chrome, Firefox y Edge (Manifest V3).
 Segunda extensión de este repositorio, en `tools/`: herramientas pequeñas para quien construye la web. Va aparte de Frii porque las tiendas piden un solo propósito por extensión.
 
 - Cada herramienta viene apagada y se activa desde la ventana.
-- La extensión no tiene acceso a ninguna página al instalarse. Lo pide al activar la primera herramienta que trabaja dentro de las páginas.
+- La extensión pide acceso a las páginas al instalarse, para que las teclas de velocidad funcionen en cualquier video sin más pasos. Solo escucha las teclas `S` y `D` y muestra la velocidad; no lee ni envía nada de la página. Las teclas se apagan en Ajustes.
 - **Selector de color:** eliges un color de cualquier parte de la pantalla con el cuentagotas del propio navegador y queda copiado en hexadecimal; también se muestra en RGB y HSL. Guarda hasta 16 colores, que puedes volver a copiar o quitar uno por uno. No necesita acceso a las páginas. Solo en navegadores con cuentagotas propio (Chrome y derivados).
 - **Tecnologías de la página:** al abrir la ventana se lista con qué está hecha la página abierta (framework, gestor de contenido, analítica y demás), con su versión cuando se puede saber. Lee solo esa pestaña y solo cuando abres la ventana con la sección a la vista; todo se compara en tu equipo y nada se envía. No ve lo que solo aparece en las cabeceras del servidor.
-- **Velocidad de video:** la ventana muestra la velocidad del video de la pestaña y deja cambiarla con los botones o escribiendo un valor. Con el interruptor de teclas (en Ajustes), `S` baja y `D` sube la velocidad en cualquier página, de a 0,1; no actúa mientras escribes en un campo. La velocidad se ve sobre el video. En la pestaña donde abres la ventana las teclas funcionan sin pedir más permisos.
+- **Velocidad de video:** la ventana muestra la velocidad del video de la pestaña y deja cambiarla con los botones o escribiendo un valor. `S` baja y `D` sube la velocidad en cualquier página, de a 0,1; no actúa mientras escribes en un campo. La velocidad se ve siempre sobre el video que estás viendo. El interruptor de teclas está en Ajustes.
 - **Ventana a tu medida:** cada herramienta se pliega, se arrastra para cambiar el orden y se oculta desde Ajustes.
 
 Lo que comparten las dos extensiones (idioma, tipografía, estilos y piezas de interfaz) vive en `common/`.
@@ -107,6 +107,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.
 | :-- | :-- |
 | `pnpm typecheck` | Tipos. |
 | `pnpm test:coverage` | Pruebas de unidad con cobertura. El mínimo está en `vitest.config.ts` y solo sube. |
-| `pnpm build && pnpm build:tools && pnpm test:e2e` | Las dos extensiones cargadas en Chromium, contra páginas locales: bloqueo de red, ocultación, contador y pausas en Frii; arranque sin permisos y teclas de velocidad en Frii Tools. |
+| `pnpm build && pnpm build:tools && pnpm test:e2e` | Las dos extensiones cargadas en Chromium, contra páginas locales: bloqueo de red, ocultación, contador y pausas en Frii; teclas de velocidad e indicador sobre el video en Frii Tools. |
 
 Cada pull request corre todo esto en GitHub (`.github/workflows/ci.yml`), y además comprueba que los archivos generados coincidan con las fuentes fijadas en `sources.json`.
