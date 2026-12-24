@@ -166,3 +166,5 @@ public/generated/network-*.json
 public/generated/cosmetic.json
 public/generated/cosmetic-*.json
 tools/public/generated/technologies.json
+tools/public/generated/logos.json
+tools/public/generated/logos/

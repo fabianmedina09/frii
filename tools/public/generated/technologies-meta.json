@@ -5,5 +5,11 @@
   "source": 7748,
   "technologies": 6746,
   "bytes": 926687,
-  "sha256": "9ac97c2f4977a32dc427245ea29263754720d1c264288660fca7c6455457a586"
+  "sha256": "9ac97c2f4977a32dc427245ea29263754720d1c264288660fca7c6455457a586",
+  "logos": {
+    "technologies": 202,
+    "files": 193,
+    "bytes": 427228,
+    "sha256": "7691e4a0d237e87b0c33de95e5beee20b7904f94c6b07016485fc6c52ef88818"
+  }
 }
