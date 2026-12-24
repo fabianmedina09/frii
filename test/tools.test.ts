@@ -12,8 +12,8 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
-  DEFAULT_CONFIG, MAX_LINKS, WEATHER_MAX_AGE, addLink, bonjourrLinks, cleanConfig, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
-  freshWeather, geocodeUrl, greetingKey, greetingText, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, skyFor, weatherKeyFor, weatherText,
+  DEFAULT_CONFIG, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, addLink, bonjourrLinks, cleanConfig, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
+  freshWeather, geocodeUrl, greetingKey, greetingText, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, skyFor, weatherKeyFor, weatherText,
 } from '../tools/lib/newtab';
 import { getColors, getConfig, getLinks, getNewTab, getSpeedKeys, getTools, rememberColor, setConfig, setLinks, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
@@ -224,7 +224,9 @@ describe('new tab page', () => {
     expect(parseWeather({ current: { temperature_2m: 17.6, weather_code: 61 } })).toEqual({ temp: 17.6, code: 61 });
     expect([parseWeather(null), parseWeather({ current: { temperature_2m: 'hot', weather_code: 1 } }), parseWeather({ current: { temperature_2m: 20, weather_code: 400 } })]).toEqual([null, null, null]);
     expect([0, 1, 2, 3, 45, 48, 51, 63, 71, 77, 80, 85, 95, 99].map(skyFor)).toEqual(['clear', 'clear', 'cloudy', 'cloudy', 'fog', 'fog', 'rain', 'rain', 'snow', 'snow', 'rain', 'snow', 'storm', 'storm']);
-    expect(weatherText({ temp: 17.6, code: 61 }, place)).toBe('🌧️ 18° · Lisboa');
+    expect(weatherText({ temp: 17.6, code: 61 }, place)).toBe('18° · Lisboa');
+    for (const sky of ['clear', 'cloudy', 'fog', 'rain', 'snow', 'storm'] as const) expect(SKY_PATH[sky]).toMatch(/^M[\d\sa-zA-Z.,-]+$/);
+    expect(siteIconPath('https://a.co/x?y=1&z', 64)).toBe('/_favicon/?pageUrl=https%3A%2F%2Fa.co%2Fx%3Fy%3D1%26z&size=64');
     const now = 1_000_000_000;
     const kept = { temp: 20, code: 0, at: now - 60_000, key: weatherKeyFor(place, 'c') };
     expect(freshWeather(kept, place, 'c', now)).toEqual({ temp: 20, code: 0 });

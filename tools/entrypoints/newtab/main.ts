@@ -2,8 +2,8 @@ import { browser } from 'wxt/browser';
 import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
 import {
-  BROWSER_NEWTAB, MAX_LINKS, PARTS, WEATHER_KEY, addLink, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl,
-  greetingKey, greetingText, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, weatherKeyFor, weatherText,
+  BROWSER_NEWTAB, MAX_LINKS, PARTS, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, addLink, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl,
+  greetingKey, greetingText, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, skyFor, weatherKeyFor, weatherText,
   type Background, type Config, type Link, type Unit,
 } from '../../lib/newtab';
 import { getConfig, getLinks, getNewTab, setConfig, setLinks } from '../../lib/settings';
@@ -48,7 +48,9 @@ async function start(): Promise<void> {
       if (weather !== null) await browser.storage.local.set({ [WEATHER_KEY]: { ...weather, at: Date.now(), key: weatherKeyFor(place, config.unit) } });
     }
     $('weather').hidden = weather === null;
-    if (weather !== null) $('weather').textContent = weatherText(weather, place);
+    if (weather === null) return;
+    $('sky-path').setAttribute('d', SKY_PATH[skyFor(weather.code)]);
+    $('weather-text').textContent = weatherText(weather, place);
   }
 
   function apply(): void {
@@ -75,6 +77,34 @@ async function start(): Promise<void> {
   $('link-cancel').textContent = t('cancel');
   $('link-error').textContent = t('linkInvalid');
 
+  // The logo of each site comes from the browser's own store of the sites it has shown. For a
+  // site it does not know it hands out a stand-in, the same for all: then the initial stays.
+  const pixels = (img: HTMLImageElement): string => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    const context = canvas.getContext('2d');
+    if (context === null) return '';
+    context.drawImage(img, 0, 0, 32, 32);
+    return canvas.toDataURL();
+  };
+  const load = (src: string): Promise<HTMLImageElement | null> =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  const iconUrl = (pageUrl: string): string => browser.runtime.getURL(siteIconPath(pageUrl, 64) as Parameters<typeof browser.runtime.getURL>[0]);
+  const unknown = load(iconUrl(UNKNOWN_SITE)).then((img) => (img === null ? null : pixels(img)));
+  async function siteLogo(into: HTMLElement, pageUrl: string): Promise<void> {
+    const [img, standIn] = await Promise.all([load(iconUrl(pageUrl)), unknown]);
+    if (img === null || standIn === null || pixels(img) === standIn) return;
+    img.alt = '';
+    into.dataset.site = '';
+    into.style.background = '';
+    into.replaceChildren(img);
+  }
+
   function tile(text: string): HTMLElement {
     const el = document.createElement('span');
     el.className = 'tile';
@@ -96,6 +126,7 @@ async function start(): Promise<void> {
     a.title = link.url;
     const initial = tile([...link.name][0]?.toUpperCase() ?? '');
     initial.style.background = `hsl(${tileHue(link.name)} 55% 42%)`;
+    void siteLogo(initial, link.url);
     a.append(initial, label(link.name));
     const remove = document.createElement('button');
     remove.type = 'button';
