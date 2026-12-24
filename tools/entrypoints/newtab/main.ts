@@ -99,9 +99,24 @@ async function start(): Promise<void> {
   let icons = cleanIcons((await browser.storage.local.get(ICONS_KEY))[ICONS_KEY], links);
   async function fromSite(site: string): Promise<string> {
     try {
-      const response = await fetch(siteIconUrl(site), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
-      const blob = await response.blob();
-      if (!response.ok || !blob.type.startsWith('image/') || blob.size === 0 || blob.size > MAX_ICON_BYTES) return '';
+      // A site cannot keep the page waiting or hand it more than a logo: the answer has a time
+      // limit, and the reading stops as soon as it is larger than a logo may be.
+      const response = await fetch(siteIconUrl(site), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+      if (!response.ok || !type.startsWith('image/') || Number(response.headers.get('content-length') ?? 0) > MAX_ICON_BYTES || response.body === null) return '';
+      const reader = response.body.getReader();
+      const chunks: Uint8Array<ArrayBuffer>[] = [];
+      let total = 0;
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        total += part.value.byteLength;
+        if (total > MAX_ICON_BYTES) {
+          await reader.cancel();
+          return '';
+        }
+        chunks.push(new Uint8Array(part.value));
+      }
+      if (total === 0) return '';
+      const blob = new Blob(chunks, { type });
       return await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
