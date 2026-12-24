@@ -209,6 +209,16 @@ export const weatherText = (weather: Weather, place: Place): string => `${Math.r
 // ── The logo of a shortcut's site ───────────────────────────────────────────
 /** The address inside the extension that gives a site's logo from the browser's own store. Nothing is asked of the network. */
 export const siteIconPath = (pageUrl: string, size: number): string => `/_favicon/?pageUrl=${encodeURIComponent(pageUrl)}&size=${size}`;
+/** Where to look for a shortcut's logo: its own address, then the start of its site, which the browser knows more often. */
+export function iconPages(pageUrl: string): string[] {
+  let root = '';
+  try {
+    root = `${new URL(pageUrl).origin}/`;
+  } catch {
+    return [];
+  }
+  return root === pageUrl ? [pageUrl] : [pageUrl, root];
+}
 /** An address no one visits: its logo is the browser's stand-in for "unknown". */
 export const UNKNOWN_SITE = 'https://unknown.invalid/';
 

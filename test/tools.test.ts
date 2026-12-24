@@ -13,7 +13,7 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
   DEFAULT_CONFIG, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, addLink, bonjourrLinks, cleanConfig, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
-  freshWeather, geocodeUrl, greetingKey, greetingText, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, skyFor, weatherKeyFor, weatherText,
+  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, skyFor, weatherKeyFor, weatherText,
 } from '../tools/lib/newtab';
 import { getColors, getConfig, getLinks, getNewTab, getSpeedKeys, getTools, rememberColor, setConfig, setLinks, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
@@ -226,6 +226,9 @@ describe('new tab page', () => {
     expect([0, 1, 2, 3, 45, 48, 51, 63, 71, 77, 80, 85, 95, 99].map(skyFor)).toEqual(['clear', 'clear', 'cloudy', 'cloudy', 'fog', 'fog', 'rain', 'rain', 'snow', 'snow', 'rain', 'snow', 'storm', 'storm']);
     expect(weatherText({ temp: 17.6, code: 61 }, place)).toBe('18° · Lisboa');
     for (const sky of ['clear', 'cloudy', 'fog', 'rain', 'snow', 'storm'] as const) expect(SKY_PATH[sky]).toMatch(/^M[\d\sa-zA-Z.,-]+$/);
+    expect(iconPages('https://open.spotify.com/intl-es')).toEqual(['https://open.spotify.com/intl-es', 'https://open.spotify.com/']);
+    expect(iconPages('https://gmail.com/')).toEqual(['https://gmail.com/']);
+    expect(iconPages('not an address')).toEqual([]);
     expect(siteIconPath('https://a.co/x?y=1&z', 64)).toBe('/_favicon/?pageUrl=https%3A%2F%2Fa.co%2Fx%3Fy%3D1%26z&size=64');
     const now = 1_000_000_000;
     const kept = { temp: 20, code: 0, at: now - 60_000, key: weatherKeyFor(place, 'c') };
