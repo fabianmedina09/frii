@@ -3,7 +3,7 @@ import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
 import {
   BROWSER_NEWTAB, MAX_LINKS, PARTS, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, addLink, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl,
-  greetingKey, greetingText, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, skyFor, weatherKeyFor, weatherText,
+  greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, skyFor, weatherKeyFor, weatherText,
   type Background, type Config, type Link, type Unit,
 } from '../../lib/newtab';
 import { getConfig, getLinks, getNewTab, setConfig, setLinks } from '../../lib/settings';
@@ -97,12 +97,17 @@ async function start(): Promise<void> {
   const iconUrl = (pageUrl: string): string => browser.runtime.getURL(siteIconPath(pageUrl, 64) as Parameters<typeof browser.runtime.getURL>[0]);
   const unknown = load(iconUrl(UNKNOWN_SITE)).then((img) => (img === null ? null : pixels(img)));
   async function siteLogo(into: HTMLElement, pageUrl: string): Promise<void> {
-    const [img, standIn] = await Promise.all([load(iconUrl(pageUrl)), unknown]);
-    if (img === null || standIn === null || pixels(img) === standIn) return;
-    img.alt = '';
-    into.dataset.site = '';
-    into.style.background = '';
-    into.replaceChildren(img);
+    const standIn = await unknown;
+    if (standIn === null) return;
+    for (const page of iconPages(pageUrl)) {
+      const img = await load(iconUrl(page));
+      if (img === null || pixels(img) === standIn) continue;
+      img.alt = '';
+      into.dataset.site = '';
+      into.style.background = '';
+      into.replaceChildren(img);
+      return;
+    }
   }
 
   function tile(text: string): HTMLElement {
