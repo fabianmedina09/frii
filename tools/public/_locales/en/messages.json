@@ -173,9 +173,6 @@
   "backgroundNote": {
     "message": "The photo comes from Picsum. It is requested only while the photo of the day is chosen."
   },
-  "fileTitle": {
-    "message": "Save or bring your setup"
-  },
   "exportFile": {
     "message": "Export"
   },
@@ -187,5 +184,140 @@
   },
   "importDone": {
     "message": "Done: $1 shortcuts"
+  },
+  "editLink": {
+    "message": "Edit $1"
+  },
+  "linkIcon": {
+    "message": "Logo (optional)"
+  },
+  "linkIconPlaceholder": {
+    "message": "https://… or an emoji"
+  },
+  "chooseImage": {
+    "message": "Image"
+  },
+  "linkIconNote": {
+    "message": "Left empty, it uses the site's logo."
+  },
+  "iconInvalid": {
+    "message": "That logo does not work. Use an image, an https address or an emoji."
+  },
+  "groupsTitle": {
+    "message": "Shortcut groups"
+  },
+  "groupFirst": {
+    "message": "Main"
+  },
+  "groupName": {
+    "message": "Group name"
+  },
+  "groupNew": {
+    "message": "Group $1"
+  },
+  "groupAdd": {
+    "message": "Add group"
+  },
+  "groupRemove": {
+    "message": "Remove"
+  },
+  "groupRemoveSure": {
+    "message": "Remove with its shortcuts?"
+  },
+  "groupsNote": {
+    "message": "With two or more groups, a switcher shows above the shortcuts. Drag a shortcut to reorder it or take it to another group."
+  },
+  "iconsTitle": {
+    "message": "Icons"
+  },
+  "iconSizeLabel": {
+    "message": "Icon size"
+  },
+  "gapLabel": {
+    "message": "Spacing"
+  },
+  "textTitle": {
+    "message": "Text"
+  },
+  "textColorLabel": {
+    "message": "Text colour"
+  },
+  "automatic": {
+    "message": "Automatic"
+  },
+  "shadowLabel": {
+    "message": "Shadow"
+  },
+  "shadowNone": {
+    "message": "None"
+  },
+  "shadowSoft": {
+    "message": "Soft"
+  },
+  "shadowStrong": {
+    "message": "Strong"
+  },
+  "shadowColorLabel": {
+    "message": "Shadow colour"
+  },
+  "tabSettings": {
+    "message": "Settings"
+  },
+  "tabJson": {
+    "message": "JSON"
+  },
+  "jsonNote": {
+    "message": "The whole page as text. Changes apply as you type. Each shortcut takes an \"icon\": an https address, an emoji or a picture."
+  },
+  "jsonLabel": {
+    "message": "Settings as JSON"
+  },
+  "jsonSaved": {
+    "message": "Saved"
+  },
+  "jsonBroken": {
+    "message": "Check line $1: the text is not well written. Nothing changed."
+  },
+  "jsonNotFrii": {
+    "message": "\"frii\": \"newtab\" is missing. Nothing changed."
+  },
+  "jsonDropped": {
+    "message": "Saved. Shortcuts without a web address or over the limit: $1"
+  },
+  "copy": {
+    "message": "Copy"
+  },
+  "paste": {
+    "message": "Paste"
+  },
+  "pasteHere": {
+    "message": "Paste the text here with the keyboard."
+  },
+  "syncTitle": {
+    "message": "Sync"
+  },
+  "syncLabel": {
+    "message": "Between your computers"
+  },
+  "syncNote": {
+    "message": "Takes your settings, colours, shortcuts and this page to your other computers. It uses the account you signed in to the browser with, if its sync is on."
+  },
+  "syncPopup": {
+    "message": "Sync my computers"
+  },
+  "logoSizeLabel": {
+    "message": "Logo size"
+  },
+  "stylesNote": {
+    "message": "A style sets the colour, the shadow and its colour. You can edit them in the JSON tab, under \"styles\"."
+  },
+  "tabIconTitle": {
+    "message": "Tab icon"
+  },
+  "tabIconReset": {
+    "message": "Use the one of Frii Tools"
+  },
+  "tabIconNote": {
+    "message": "An https address, an emoji or a picture from your computer."
   }
 }

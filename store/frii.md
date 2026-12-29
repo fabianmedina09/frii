@@ -31,6 +31,7 @@ QUÉ HACE
 • Se pausa en un sitio con un clic.
 • Muestra cuánto bloqueó en la pestaña, en la semana, en el mes y en total.
 • Muestra la fecha de los filtros.
+• Lleva tus ajustes a tus otros equipos con la sincronización de tu navegador.
 
 QUÉ NO PROMETE
 Bloquear el 100 % de los anuncios siempre. Las plataformas de video cambian a diario y a veces el bloqueo se rompe por unos días.
@@ -56,6 +57,7 @@ WHAT IT DOES
 • Pauses on a site with one click.
 • Shows how much it blocked in the tab, this week, this month and in total.
 • Shows the date of the filters.
+• Takes your settings to your other computers with your browser's own sync.
 
 WHAT IT DOES NOT PROMISE
 Blocking 100% of ads at all times. Video platforms change daily and blocking sometimes breaks for a few days.
@@ -78,7 +80,7 @@ Frii is an ad blocker: it blocks ads and trackers on the pages the user visits, 
 | `declarativeNetRequest` | `Blocks requests to ad and tracker servers with static rule sets that ship inside the package.` |
 | `declarativeNetRequestFeedback` | `Reads how many requests were blocked in the current tab to show that count in the popup. No request details are stored or sent.` |
 | `scripting` | `Registers the content scripts that stop ad code on the sites the filter lists cover and hide ad elements.` |
-| `storage` | `Keeps the user's settings (on/off, paused sites, chosen lists, language) and the blocked counts on the device.` |
+| `storage` | `Keeps the user's settings (on/off, paused sites, chosen lists, language) and the blocked counts. Paused sites, lists and language are also kept in the browser's own sync storage, so the user's other computers share them; this can be switched off.` |
 | `activeTab` | `Reads the address of the current tab when the popup opens, to show whether Frii is active on that site and to pause it there.` |
 | Acceso a sitios (`http://*/*`, `https://*/*`) | `An ad blocker has to act on every site the user visits: it hides ad elements in pages and stops ad scripts. It reads only element ids and class names, and sends nothing.` |
 

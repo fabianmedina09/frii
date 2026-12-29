@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { loadTranslator, setLang } from '../../common/i18n';
+import { getSync, setSync } from '../../common/sync';
 import { countUp, explain, footer, languageControl, reportUrl, segmented } from '../../common/ui';
 import { OPTIONAL_LISTS } from '../../lib/lists';
 import { getLists, getPausedSites, isEnabled, setEnabled, setList, setSitePaused } from '../../lib/settings';
@@ -75,6 +76,11 @@ $('language').append(
     location.reload();
   }),
 );
+$('sync-label').textContent = t('syncLabel');
+explain($('sync-label'), t('syncNote'));
+const syncSwitch = $<HTMLInputElement>('sync');
+syncSwitch.checked = await getSync();
+syncSwitch.addEventListener('change', () => void setSync(syncSwitch.checked));
 const PERIOD_LABELS: Record<Period, string> = { week: t('periodWeek'), month: t('periodMonth'), all: t('periodAll') };
 $('period').append(
   segmented(PERIODS.map((value) => ({ value, label: PERIOD_LABELS[value] })), period, async (next) => {

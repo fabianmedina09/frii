@@ -173,9 +173,6 @@
   "backgroundNote": {
     "message": "La foto viene de Picsum. Solo se pide mientras esté elegida la foto del día."
   },
-  "fileTitle": {
-    "message": "Guardar o traer la configuración"
-  },
   "exportFile": {
     "message": "Exportar"
   },
@@ -187,5 +184,140 @@
   },
   "importDone": {
     "message": "Listo: $1 accesos"
+  },
+  "editLink": {
+    "message": "Editar $1"
+  },
+  "linkIcon": {
+    "message": "Logo (opcional)"
+  },
+  "linkIconPlaceholder": {
+    "message": "https://… o un emoji"
+  },
+  "chooseImage": {
+    "message": "Imagen"
+  },
+  "linkIconNote": {
+    "message": "Vacío, usa el logo del sitio."
+  },
+  "iconInvalid": {
+    "message": "Ese logo no sirve. Usa una imagen, una dirección https o un emoji."
+  },
+  "groupsTitle": {
+    "message": "Grupos de accesos"
+  },
+  "groupFirst": {
+    "message": "Principal"
+  },
+  "groupName": {
+    "message": "Nombre del grupo"
+  },
+  "groupNew": {
+    "message": "Grupo $1"
+  },
+  "groupAdd": {
+    "message": "Agregar grupo"
+  },
+  "groupRemove": {
+    "message": "Quitar"
+  },
+  "groupRemoveSure": {
+    "message": "¿Quitar con sus accesos?"
+  },
+  "groupsNote": {
+    "message": "Con dos o más grupos aparece un selector sobre los accesos. Arrastra un acceso para ordenarlo o llevarlo a otro grupo."
+  },
+  "iconsTitle": {
+    "message": "Iconos"
+  },
+  "iconSizeLabel": {
+    "message": "Tamaño del icono"
+  },
+  "gapLabel": {
+    "message": "Separación"
+  },
+  "textTitle": {
+    "message": "Texto"
+  },
+  "textColorLabel": {
+    "message": "Color del texto"
+  },
+  "automatic": {
+    "message": "Automático"
+  },
+  "shadowLabel": {
+    "message": "Sombra"
+  },
+  "shadowNone": {
+    "message": "Sin"
+  },
+  "shadowSoft": {
+    "message": "Suave"
+  },
+  "shadowStrong": {
+    "message": "Fuerte"
+  },
+  "shadowColorLabel": {
+    "message": "Color de la sombra"
+  },
+  "tabSettings": {
+    "message": "Ajustes"
+  },
+  "tabJson": {
+    "message": "JSON"
+  },
+  "jsonNote": {
+    "message": "Toda la página en un texto. Los cambios se aplican mientras escribes. Cada acceso acepta \"icon\": una dirección https, un emoji o una imagen."
+  },
+  "jsonLabel": {
+    "message": "Configuración en JSON"
+  },
+  "jsonSaved": {
+    "message": "Guardado"
+  },
+  "jsonBroken": {
+    "message": "Revisa la línea $1: el texto no está bien escrito. Nada cambió."
+  },
+  "jsonNotFrii": {
+    "message": "Falta \"frii\": \"newtab\". Nada cambió."
+  },
+  "jsonDropped": {
+    "message": "Guardado. Accesos sin dirección web o sobre el límite: $1"
+  },
+  "copy": {
+    "message": "Copiar"
+  },
+  "paste": {
+    "message": "Pegar"
+  },
+  "pasteHere": {
+    "message": "Pega el texto aquí con el teclado."
+  },
+  "syncTitle": {
+    "message": "Sincronizar"
+  },
+  "syncLabel": {
+    "message": "Entre tus computadores"
+  },
+  "syncNote": {
+    "message": "Lleva tus ajustes, colores, accesos y esta página a tus otros equipos. Usa la cuenta con la que entraste al navegador, si tienes activa su sincronización."
+  },
+  "syncPopup": {
+    "message": "Sincronizar mis equipos"
+  },
+  "logoSizeLabel": {
+    "message": "Tamaño del logo"
+  },
+  "stylesNote": {
+    "message": "Un estilo cambia el color, la sombra y su color. Los puedes editar en la pestaña JSON, en \"styles\"."
+  },
+  "tabIconTitle": {
+    "message": "Icono de la pestaña"
+  },
+  "tabIconReset": {
+    "message": "Usar el de Frii Tools"
+  },
+  "tabIconNote": {
+    "message": "Una dirección https, un emoji o una imagen de tu equipo."
   }
 }

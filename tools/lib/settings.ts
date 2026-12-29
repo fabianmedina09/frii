@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { HISTORY_KEY, addToHistory, cleanHistory, removeFromHistory } from './color';
 import { LAYOUT_KEY, cleanLayout, type Layout } from './layout';
-import { CONFIG_KEY, LINKS_KEY, NEWTAB_KEY, cleanConfig, cleanLinks, type Config, type Link } from './newtab';
+import { ACTIVE_KEY, CONFIG_KEY, GROUPS_KEY, LINKS_KEY, NEWTAB_KEY, OLD_ICONS_KEY, cleanConfig, cleanGroups, cleanLinks, type Config, type Group } from './newtab';
 import { KEYS_KEY, cleanKeys, type SpeedKeys } from './speed';
 import { TOOLS, TOOLS_KEY, cleanTools, type Tool } from './tools';
 
@@ -49,14 +49,35 @@ export async function setNewTab(on: boolean): Promise<void> {
   await browser.storage.local.set({ [NEWTAB_KEY]: on });
 }
 
-export async function getLinks(): Promise<Link[]> {
-  return cleanLinks((await browser.storage.local.get(LINKS_KEY))[LINKS_KEY]);
+/** The groups of shortcuts; the single list of earlier versions counts as the first group. */
+export async function getGroups(): Promise<Group[]> {
+  const stored = await browser.storage.local.get([GROUPS_KEY, LINKS_KEY]);
+  return cleanGroups(stored[GROUPS_KEY] ?? [{ name: '', links: cleanLinks(stored[LINKS_KEY]) }]);
 }
 
-export async function setLinks(links: Link[]): Promise<Link[]> {
-  const next = cleanLinks(links);
-  await browser.storage.local.set({ [LINKS_KEY]: next });
+export async function setGroups(groups: Group[]): Promise<Group[]> {
+  const next = cleanGroups(groups);
+  await browser.storage.local.set({ [GROUPS_KEY]: next });
   return next;
+}
+
+/** Rewrites the list of an earlier version as a group, once. */
+export async function moveOldLinks(): Promise<void> {
+  await browser.storage.local.remove(OLD_ICONS_KEY);
+  const stored = await browser.storage.local.get([GROUPS_KEY, LINKS_KEY]);
+  if (stored[LINKS_KEY] === undefined) return;
+  if (stored[GROUPS_KEY] === undefined) await setGroups(await getGroups());
+  await browser.storage.local.remove(LINKS_KEY);
+}
+
+/** The group open the last time, on this computer. */
+export async function getActive(): Promise<number> {
+  const stored = (await browser.storage.local.get(ACTIVE_KEY))[ACTIVE_KEY];
+  return typeof stored === 'number' && Number.isInteger(stored) && stored >= 0 ? stored : 0;
+}
+
+export async function setActive(index: number): Promise<void> {
+  await browser.storage.local.set({ [ACTIVE_KEY]: index });
 }
 
 export async function getSpeedKeys(): Promise<SpeedKeys> {

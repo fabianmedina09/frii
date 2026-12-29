@@ -1,16 +1,27 @@
 # Política de privacidad · Privacy policy
 
-Vale para las dos extensiones de este repositorio: **Frii** y **Frii Tools**. Última actualización: 2026-12-28.
+Vale para las dos extensiones de este repositorio: **Frii** y **Frii Tools**. Última actualización: 2026-12-29.
 
-*It covers both extensions in this repository: **Frii** and **Frii Tools**. Last updated: 2026-12-28. English follows the Spanish text.*
+*It covers both extensions in this repository: **Frii** and **Frii Tools**. Last updated: 2026-12-29. English follows the Spanish text.*
 
 ## En corto
 
-Ninguna de las dos recoge, envía ni vende datos tuyos. No hay cuentas, analítica, telemetría ni servidores propios. Todo lo que guardan queda en tu navegador y se borra al desinstalar la extensión.
+Ninguna de las dos recoge ni vende datos tuyos, y nada llega a quien hace estas extensiones. No hay cuentas, analítica, telemetría ni servidores propios. Lo que guardan queda en tu navegador y, si tienes activa la sincronización del navegador, también en tu propia cuenta, para que tus otros equipos tengan los mismos ajustes.
+
+## Sincronización entre tus equipos
+
+Usa la sincronización que ya trae el navegador (en Chrome, la de tu cuenta de Google). Viene encendida y solo funciona si entraste al navegador con tu cuenta y tienes activa su sincronización.
+
+- **Frii comparte:** los sitios en pausa, las listas opcionales y el idioma.
+- **Frii Tools comparte:** las herramientas que ves y su orden, las teclas, el idioma, los colores guardados y la nueva pestaña (tu nombre, la ciudad, los accesos rápidos con sus grupos y el estilo).
+- **No se comparten:** los conteos de bloqueados, si Frii está encendida, los logos que se piden a los sitios ni el clima.
+- Además se guarda una marca al azar por equipo, para saber cuál hizo el último cambio. No te identifica.
+
+Se apaga en Ajustes de cada extensión. Desde ahí ese equipo deja de enviar y recibir cambios; lo que ya estaba en tu cuenta sigue allí y se borra desde la [página de sincronización de Google](https://chrome.google.com/sync).
 
 ## Frii
 
-**Qué guarda, solo en tu navegador:** si está encendida, los sitios donde la pausaste, qué listas opcionales elegiste, el idioma y cuántos elementos bloqueó (un total y un número por día de los últimos 35 días). El número no dice en qué sitios ocurrió.
+**Qué guarda:** si está encendida, los sitios donde la pausaste, qué listas opcionales elegiste, el idioma y cuántos elementos bloqueó (un total y un número por día de los últimos 35 días). El número no dice en qué sitios ocurrió.
 
 **Qué lee de las páginas:** los nombres de las clases y los identificadores de sus elementos, para saber cuáles ocultar. No lee textos, formularios ni contraseñas, y nada de eso sale de tu equipo.
 
@@ -18,7 +29,7 @@ Ninguna de las dos recoge, envía ni vende datos tuyos. No hay cuentas, analíti
 
 ## Frii Tools
 
-**Qué guarda, solo en tu navegador:** qué herramientas ves y en qué orden, las teclas de velocidad, el idioma, los colores que guardaste y, si usas la nueva pestaña, tu nombre para el saludo, la ciudad del clima, tus accesos rápidos y sus logos.
+**Qué guarda:** qué herramientas ves y en qué orden, las teclas de velocidad, el idioma, los colores que guardaste y, si usas la nueva pestaña, tu nombre para el saludo, la ciudad del clima, tus accesos rápidos y sus logos.
 
 **Qué lee de las páginas:** al abrir la ventana con la sección de tecnologías a la vista, lee de la pestaña abierta las señales que dicen con qué está hecha (etiquetas, scripts y cabeceras) y las compara en tu equipo. Las teclas de velocidad solo escuchan las dos teclas elegidas. Nada de esto se envía.
 
@@ -28,7 +39,8 @@ Ninguna de las dos recoge, envía ni vende datos tuyos. No hay cuentas, analíti
 | :-- | :-- | :-- |
 | Clima de la nueva pestaña | [Open-Meteo](https://open-meteo.com) | La ciudad de la zona horaria de tu equipo, o la que escribas, y luego sus coordenadas |
 | Foto del día de la nueva pestaña | [Picsum](https://picsum.photos) | La fecha del día |
-| Logo de un acceso rápido que el navegador no tiene | El sitio de ese acceso | Una consulta a su `favicon.ico`, una vez, sin cookies |
+| Logo de un acceso rápido | El sitio de ese acceso, o donde publica su logo (Google y Crunchyroll lo tienen en otra dirección) | Una consulta a su página de inicio y a su logo, sin cookies. Se guarda; si no hubo uno bueno, se intenta de nuevo más adelante |
+| Logo propio puesto con una dirección | El sitio de esa imagen | Una consulta a la imagen, una vez, sin cookies |
 | Tecnologías de la página | El sitio que estás viendo | Una consulta más a la misma dirección, para leer sus cabeceras |
 
 Esos servicios ven tu dirección IP, como cualquier sitio que visitas. La nueva pestaña viene apagada; al encenderla, el clima y la foto del día empiezan activos y se quitan desde la misma página. No se pide la ubicación del equipo.
@@ -49,11 +61,22 @@ Dudas o reportes: [abre un issue](https://github.com/fabianmedina09/frii/issues)
 
 ## In short
 
-Neither extension collects, sends or sells your data. There are no accounts, analytics, telemetry or servers of our own. Everything they keep stays in your browser and is removed when you uninstall the extension.
+Neither extension collects or sells your data, and nothing reaches the people who make them. There are no accounts, analytics, telemetry or servers of our own. What they keep stays in your browser and, if your browser's sync is on, also in your own account, so your other computers have the same settings.
+
+## Sync between your computers
+
+It uses the sync the browser already has (in Chrome, the one of your Google account). It comes switched on, and only works if you signed in to the browser and its sync is on.
+
+- **Frii shares:** paused sites, optional lists and language.
+- **Frii Tools shares:** the tools you see and their order, the keys, the language, saved colours and the new tab page (your name, the city, the shortcuts with their groups, and the style).
+- **Not shared:** blocked counts, whether Frii is on, the logos asked of sites, and the weather.
+- A random mark per computer is kept too, to know which one made the last change. It does not identify you.
+
+It is switched off in the settings of each extension. From then on that computer stops sending and receiving changes; what was already in your account stays there and is deleted from [Google's sync page](https://chrome.google.com/sync).
 
 ## Frii
 
-**What it keeps, only in your browser:** whether it is on, the sites where you paused it, the optional lists you chose, the language, and how many items it blocked (a total and one number per day for the last 35 days). The number does not say on which sites.
+**What it keeps:** whether it is on, the sites where you paused it, the optional lists you chose, the language, and how many items it blocked (a total and one number per day for the last 35 days). The number does not say on which sites.
 
 **What it reads from pages:** the class names and ids of their elements, to know which to hide. It does not read text, forms or passwords, and none of it leaves your computer.
 
@@ -61,7 +84,7 @@ Neither extension collects, sends or sells your data. There are no accounts, ana
 
 ## Frii Tools
 
-**What it keeps, only in your browser:** which tools you see and their order, the speed keys, the language, the colours you saved and, if you use the new tab page, your name for the greeting, the weather city, your shortcuts and their logos.
+**What it keeps:** which tools you see and their order, the speed keys, the language, the colours you saved and, if you use the new tab page, your name for the greeting, the weather city, your shortcuts and their logos.
 
 **What it reads from pages:** when you open the window with the technologies section showing, it reads from the open tab the signals that tell what it is built with (tags, scripts and headers) and compares them on your computer. The speed keys only listen for the two chosen keys. None of this is sent.
 
@@ -71,7 +94,8 @@ Neither extension collects, sends or sells your data. There are no accounts, ana
 | :-- | :-- | :-- |
 | Weather on the new tab page | [Open-Meteo](https://open-meteo.com) | The city of your computer's time zone, or the one you type, and then its coordinates |
 | Photo of the day on the new tab page | [Picsum](https://picsum.photos) | The day's date |
-| Logo of a shortcut the browser does not have | That shortcut's site | One request for its `favicon.ico`, once, without cookies |
+| Logo of a shortcut | That shortcut's site, or where it publishes its logo (Google and Crunchyroll keep it at another address) | One request for its home page and its logo, without cookies. It is kept; if there was no good one, it is tried again later |
+| Your own logo set by address | The site of that picture | One request for the picture, once, without cookies |
 | Technologies of the page | The site you are viewing | One more request to the same address, to read its headers |
 
 Those services see your IP address, like any site you visit. The new tab page comes switched off; once you turn it on, the weather and the photo of the day start active and can be removed on the page itself. Your device's location is never requested.

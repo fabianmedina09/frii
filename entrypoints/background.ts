@@ -1,8 +1,10 @@
+import { LANG_KEY } from '../common/i18n';
+import { keepInSync } from '../common/sync';
 import { COSMETIC_MESSAGE, isCosmeticMessage, loadIndex, selectorsForAll, toCss } from '../lib/cosmetic';
 import { HOST_PATTERNS } from '../lib/hosts';
 import { cosmeticFiles, rulesetPlan } from '../lib/lists';
 import { ENABLED_KEY, LISTS_KEY, PAUSED_SITES_KEY, getLists, getPausedSites, isEnabled } from '../lib/settings';
-import { excludePatterns, isPaused, pauseRules } from '../lib/sites';
+import { cleanSites, excludePatterns, isPaused, pauseRules } from '../lib/sites';
 import { blockedKey, isHiddenMessage, record, sampleBlocked, tabKey, type HiddenMessage } from '../lib/stats';
 
 const SCRIPT_IDS = ['frii-page', 'frii-cosmetic', 'frii-counter'];
@@ -88,6 +90,12 @@ const syncSoon = (): void => {
 let queue: Promise<unknown> = Promise.resolve();
 
 export default defineBackground(() => {
+  // Shared between the person's computers. Whether Frii is on, and its counts, stay in each one.
+  keepInSync({
+    [LANG_KEY]: null,
+    [LISTS_KEY]: null,
+    [PAUSED_SITES_KEY]: (shared, local) => cleanSites([...cleanSites(shared), ...cleanSites(local)]),
+  });
   browser.runtime.onInstalled.addListener(syncSoon);
   browser.runtime.onStartup.addListener(syncSoon);
   browser.storage.onChanged.addListener((changes, area) => {

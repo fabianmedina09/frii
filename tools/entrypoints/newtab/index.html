@@ -6,6 +6,7 @@
     <!-- Chrome only for now: Firefox does not let an extension hand a new tab back to the browser. -->
     <meta name="manifest.exclude" content="['firefox']" />
     <title>Frii Tools</title>
+    <link id="tab-icon" rel="icon" href="/icon/32.png" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body data-ready="false">
@@ -15,10 +16,14 @@
       <time id="clock" class="clock"></time>
       <p id="date" class="date"></p>
       <p id="weather" class="weather" hidden><svg id="sky" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="sky-path" /></svg><span id="weather-text"></span></p>
+      <div id="groups" class="groups" hidden></div>
       <div id="links" class="links"></div>
       <form id="link-form" class="link-form card" hidden>
         <label><span id="link-name-label"></span><input id="link-name" type="text" maxlength="40" /></label>
         <label><span id="link-url-label"></span><input id="link-url" type="text" inputmode="url" required /></label>
+        <label><span id="link-icon-label"></span><span class="inline"><input id="link-icon" type="text" /><button id="link-icon-file" class="text-button" type="button"></button></span></label>
+        <input id="link-icon-input" type="file" accept="image/*" hidden />
+        <p id="link-icon-note" class="hint"></p>
         <p id="link-error" class="error" role="alert" hidden></p>
         <div class="form-actions">
           <button id="link-cancel" class="text-button" type="button"></button>
@@ -27,7 +32,11 @@
       </form>
     </main>
     <aside id="panel" class="panel" hidden>
-      <h2 id="panel-title"></h2>
+      <div class="panel-head">
+        <h2 id="panel-title"></h2>
+        <div id="panel-tabs" class="panel-tabs"></div>
+      </div>
+      <div id="tab-settings">
       <section>
         <h3 id="show-title"></h3>
         <label class="row"><span id="show-greeting-label"></span><span class="switch"><input type="checkbox" id="show-greeting" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
@@ -38,6 +47,26 @@
       </section>
       <section>
         <label class="stack"><span id="name-label"></span><input id="name" type="text" maxlength="30" /></label>
+      </section>
+      <section>
+        <h3 id="groups-title"></h3>
+        <div id="group-list" class="group-list"></div>
+        <button id="group-add" class="text-button" type="button"></button>
+        <p id="groups-note" class="hint"></p>
+      </section>
+      <section>
+        <h3 id="icons-title"></h3>
+        <label class="field"><span id="iconSize-label"></span><input id="iconSize" type="range" step="2" /></label>
+        <label class="field"><span id="logoSize-label"></span><input id="logoSize" type="range" step="2" /></label>
+        <label class="field"><span id="gap-label"></span><input id="gap" type="range" step="2" /></label>
+      </section>
+      <section>
+        <h3 id="text-title"></h3>
+        <div id="styles" class="styles"></div>
+        <p id="styles-note" class="hint"></p>
+        <div class="field"><label id="textColor-label" for="textColor"></label><span class="inline"><input id="textColor-code" class="code" type="text" maxlength="7" spellcheck="false" /><input id="textColor" type="color" /></span></div>
+        <div class="field"><span id="shadow-label"></span><span id="shadow"></span></div>
+        <div id="shadowColor-field" class="field"><label id="shadowColor-label" for="shadowColor"></label><span class="inline"><input id="shadowColor-code" class="code" type="text" maxlength="7" spellcheck="false" /><input id="shadowColor" type="color" /></span></div>
       </section>
       <section>
         <h3 id="weather-title"></h3>
@@ -55,13 +84,30 @@
         <p id="background-note" class="hint"></p>
       </section>
       <section>
-        <h3 id="file-title"></h3>
+        <h3 id="tabIcon-title"></h3>
+        <div class="inline"><input id="tabIcon" type="text" /><button id="tabIcon-file" class="text-button" type="button"></button></div>
+        <input id="tabIcon-input" type="file" accept="image/*" hidden />
+        <p id="tabIcon-error" class="error" role="status"></p>
+        <p id="tabIcon-note" class="hint"></p>
+        <button id="tabIcon-reset" class="text-button" type="button"></button>
+      </section>
+      <section>
+        <h3 id="sync-title"></h3>
+        <label class="row"><span id="sync-label"></span><span class="switch"><input type="checkbox" id="sync" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <p id="sync-note" class="hint"></p>
+      </section>
+      </div>
+      <section id="tab-json" class="tab-json" hidden>
+        <p id="json-note" class="hint"></p>
+        <textarea id="json" spellcheck="false" autocomplete="off" wrap="off"></textarea>
+        <p id="file-status" class="hint" role="status"></p>
         <div class="inline">
-          <button id="export" class="text-button" type="button"></button>
+          <button id="copy" class="text-button" type="button"></button>
+          <button id="paste" class="text-button" type="button"></button>
           <button id="import" class="text-button" type="button"></button>
+          <button id="export" class="text-button" type="button"></button>
           <input id="import-file" type="file" accept="application/json,.json" hidden />
         </div>
-        <p id="file-status" class="hint" role="status"></p>
       </section>
     </aside>
     <script type="module" src="./main.ts"></script>

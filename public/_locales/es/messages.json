@@ -82,5 +82,11 @@
   },
   "license": {
     "message": "Licencia GPL-3.0"
+  },
+  "syncLabel": {
+    "message": "Sincronizar mis equipos"
+  },
+  "syncNote": {
+    "message": "Comparte los sitios en pausa, las listas elegidas y el idioma con tus otros equipos. Usa la cuenta con la que entraste al navegador, si tienes activa su sincronización."
   }
 }
