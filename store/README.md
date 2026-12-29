@@ -35,7 +35,31 @@ La tienda pide que cada extensión tenga [un solo propósito](https://developer.
 ## Versiones siguientes
 
 1. Subir el número en `package.json` (Frii) y en `tools/wxt.config.ts` (Frii Tools).
-2. Armar el zip y subirlo en "Paquete" > "Subir paquete nuevo" del mismo elemento.
-3. "Enviar a revisión". Los textos solo se tocan si cambian.
+2. Mezclar a `main`: solo se envía lo que está ahí.
+3. Ver qué se enviaría y enviarlo. Sin `--apply` solo muestra; con `--apply` repite las comprobaciones del CI, empaqueta y envía a revisión.
+
+```bash
+pnpm release
+```
+
+```bash
+pnpm release --apply
+```
+
+Para una sola: `pnpm release frii --apply` o `pnpm release tools --apply`. Los textos de la ficha, las capturas y la pestaña de privacidad se cambian a mano en el panel.
 
 Toda versión pasa por [revisión](https://developer.chrome.com/docs/webstore/review-process): suele tardar unos días y puede llegar a semanas. Mientras tanto sigue publicada la anterior. Al aprobarse, Chrome la instala solo a quienes ya tienen la extensión.
+
+## Acceso para publicar (una vez por equipo)
+
+El envío usa una cuenta de servicio de Google y un permiso que dura una hora; no se guarda ninguna llave.
+
+1. Entrar con la cuenta dueña de las extensiones, en una configuración aparte de `gcloud`:
+
+```bash
+gcloud config configurations create frii --no-activate; CLOUDSDK_ACTIVE_CONFIG_NAME=frii gcloud auth login
+```
+
+2. En un proyecto de Google Cloud de esa cuenta: activar `chromewebstore.googleapis.com` e `iamcredentials.googleapis.com`, crear la cuenta de servicio y darle a la cuenta dueña el rol `roles/iam.serviceAccountTokenCreator` sobre ella.
+3. En el [panel](https://chrome.google.com/webstore/devconsole), sección "Account", agregar el correo de la cuenta de servicio ([guía](https://developer.chrome.com/docs/webstore/service-accounts)).
+4. Crear `local/store.json` (no se versiona) con `publisherId`, que está en esa misma sección, y `serviceAccount`, el correo del paso 2.
