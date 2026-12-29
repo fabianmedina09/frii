@@ -3,14 +3,15 @@ import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
 import {
   BROWSER_NEWTAB, ICONS_KEY, MAX_ICON_BYTES, MAX_LINKS, PARTS, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, addLink, cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl,
-  greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText,
+  greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, placeInZone, parseWeather, photoUrl, removeLink, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
   type Background, type Config, type Link, type Unit,
 } from '../../lib/newtab';
 import { getConfig, getLinks, getNewTab, setConfig, setLinks } from '../../lib/settings';
 import { tileHue } from '../../lib/tech';
 
 // The new tab page: a greeting, a clock, the weather and the person's own shortcuts, each one
-// optional. It connects to nothing until a city for the weather or the daily photo is chosen.
+// optional. Once the page is switched on, the weather starts with the city of the time zone and
+// the background with the photo of the day; both can be changed or removed.
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 async function start(): Promise<void> {
@@ -34,7 +35,7 @@ async function start(): Promise<void> {
   };
 
   async function showWeather(): Promise<void> {
-    const place = config.place;
+    const place = config.place ?? null;
     $('weather').hidden = !config.show.weather || place === null;
     if (!config.show.weather || place === null) return;
     const kept = (await browser.storage.local.get(WEATHER_KEY))[WEATHER_KEY];
@@ -65,6 +66,24 @@ async function start(): Promise<void> {
   async function change(next: Config): Promise<void> {
     config = await setConfig(next);
     apply();
+  }
+
+  /** The first city, from the computer's time zone; asked once, and never over a choice of the person. */
+  async function firstCity(): Promise<void> {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const named = zoneCity(zone);
+    if (config.place !== undefined || !config.show.weather || named === '') return;
+    let place;
+    try {
+      const response = await fetch(geocodeUrl(named, lang, 10));
+      if (!response.ok) return;
+      place = placeInZone(await response.json(), zone);
+    } catch {
+      return; // offline: the next new tab tries again
+    }
+    if (config.place !== undefined) return;
+    await change({ ...config, place });
+    if (city.value === '') city.value = place?.name ?? '';
   }
 
   // ── Shortcuts ─────────────────────────────────────────────────────────────
@@ -313,6 +332,7 @@ async function start(): Promise<void> {
   fill();
   draw();
   apply();
+  void firstCity();
   setInterval(tick, 1000);
   document.body.dataset.ready = 'true';
 }

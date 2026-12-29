@@ -72,10 +72,10 @@
     "message": "New tab customization"
   },
   "newTabSwitch": {
-    "message": "Replace Chrome's start page"
+    "message": "Replace start page"
   },
   "tipNewTab": {
-    "message": "Every new tab will open the Frii Tools page, with a clock, the weather and your shortcuts, instead of the Google page Chrome ships. You customize it on the page itself. When off, Chrome opens its own."
+    "message": "Every new tab will open the Frii Tools page, with a clock, the weather and your shortcuts, instead of the Google page Chrome ships. It starts with the photo of the day and the weather of your time zone's city, and you change both on the page itself. When off, Chrome opens its own."
   },
   "greetMorning": {
     "message": "Good morning"
@@ -156,7 +156,7 @@
     "message": "That city was not found"
   },
   "weatherNote": {
-    "message": "Weather comes from Open-Meteo. It is asked only if you type a city."
+    "message": "Weather comes from Open-Meteo. It starts with the city of your time zone; type another, or leave it empty for no weather."
   },
   "backgroundTitle": {
     "message": "Background"
@@ -171,7 +171,7 @@
     "message": "Photo of the day"
   },
   "backgroundNote": {
-    "message": "The photo comes from Picsum. It is requested only if you choose the photo of the day."
+    "message": "The photo comes from Picsum. It is requested only while the photo of the day is chosen."
   },
   "fileTitle": {
     "message": "Save or bring your setup"

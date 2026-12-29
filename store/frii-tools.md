@@ -21,7 +21,7 @@ Frii Tools reúne herramientas pequeñas para quien construye la web. Son libres
 • Selector de color: toma un color de cualquier parte de la pantalla y lo copia en hexadecimal, RGB o HSL. Guarda hasta 16.
 • Tecnologías de la página: muestra con qué está hecha la página abierta (framework, gestor de contenido, servidor, analítica), con su versión cuando se puede saber.
 • Velocidad de video: cambia la velocidad de cualquier video desde la ventana o con dos teclas que tú eliges.
-• Nueva pestaña opcional: saludo, reloj, clima y tus accesos rápidos. Viene apagada y se enciende en Ajustes.
+• Nueva pestaña opcional: saludo, reloj, clima, foto del día y tus accesos rápidos. Viene apagada y se enciende en Ajustes.
 
 Cada herramienta se pliega, se reordena y se oculta. En español y en inglés.
 
@@ -38,7 +38,7 @@ Frii Tools gathers small tools for people who build the web. They are free, open
 • Colour picker: pick a colour from anywhere on the screen and copy it as hex, RGB or HSL. Keeps up to 16.
 • Page technologies: shows what the open page is built with (framework, CMS, server, analytics), with the version when it can be known.
 • Video speed: change the speed of any video from the window or with two keys you choose.
-• Optional new tab page: greeting, clock, weather and your shortcuts. It comes switched off and is turned on in Settings.
+• Optional new tab page: greeting, clock, weather, photo of the day and your shortcuts. It comes switched off and is turned on in Settings.
 
 Each tool folds, reorders and hides. In Spanish and English.
 
@@ -67,7 +67,7 @@ Frii Tools is a toolbox for inspecting and working with the web page in front of
 
 **Código remoto:** No, no uso código remoto.
 
-**Uso de datos:** no marcar ninguna categoría. Marcar las tres certificaciones.
+**Uso de datos:** marcar solo "Ubicación" (la nueva pestaña envía al servicio del clima la ciudad de la zona horaria o la que se escriba). Marcar las tres certificaciones.
 
 ## Distribución
 

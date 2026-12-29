@@ -17,6 +17,7 @@ const profile = mkdtempSync(join(tmpdir(), 'frii-tools-'));
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,
+  timezoneId: 'America/Bogota',
   args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
 });
 try {
@@ -142,29 +143,37 @@ try {
   await popup.locator('#settings-toggle').click();
   await popup.locator('label:has(#tool-newtab)').click();
   await popup.waitForFunction(() => document.getElementById('tool-newtab').checked);
-  const own = await context.newPage();
-  await own.goto('chrome://newtab/').catch(() => {});
-  await own.locator('body[data-ready="true"]').waitFor({ timeout: 5000 }).catch(() => {});
   const asked = [];
   await context.route(/open-meteo\.com|picsum\.photos/, (route) => {
     const url = route.request().url();
     asked.push(new URL(url).hostname);
+    if (url.includes('name=Bogota&')) return route.fulfill({ json: { results: [{ name: 'Bogota', latitude: 40.88, longitude: -74.03, timezone: 'America/New_York' }, { name: 'Bogotá', latitude: 4.61, longitude: -74.08, timezone: 'America/Bogota' }] } });
     if (url.includes('geocoding')) return route.fulfill({ json: { results: [{ name: 'Lisboa', latitude: 38.72, longitude: -9.13 }] } });
     if (url.includes('forecast')) return route.fulfill({ json: { current: { temperature_2m: 17.6, weather_code: 61 } } });
     return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
   });
-  check('switched on in the settings, it shows the clock and no search box, and asks nothing of the network', /\d:\d\d/.test((await own.locator('#clock').textContent()) ?? '') && (await own.locator('input[type="search"]').count()) === 0 && asked.length === 0, own.url());
+  const own = await context.newPage();
+  await own.goto('chrome://newtab/').catch(() => {});
+  await own.locator('body[data-ready="true"]').waitFor({ timeout: 5000 }).catch(() => {});
+  await own.locator('#weather').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  check('switched on in the settings, it starts with the clock, the photo of the day and the weather of the time zone\'s city, and no search box', /\d:\d\d/.test((await own.locator('#clock').textContent()) ?? '') && (await own.locator('input[type="search"]').count()) === 0 && (await own.evaluate(() => document.body.style.backgroundImage.includes('picsum.photos/seed/frii-'))) && (await own.locator('#weather-text').textContent()) === '18° · Bogotá', `${await own.locator('#weather').textContent()} ${own.url()}`);
   await own.locator('#customize').click();
   await own.locator('label:has(#show-date)').click();
   await own.locator('#name').fill('Ana');
   await own.locator('#name').blur();
   await own.locator('#city').fill('lisboa');
   await own.locator('#city-save').click();
-  await own.locator('#weather').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  await own.waitForFunction(() => document.getElementById('weather-text').textContent.endsWith('Lisboa'), null, { timeout: 5000 }).catch(() => {});
   check('parts can be hidden, the greeting takes a name and the weather follows the city typed', (await own.locator('#date').isHidden()) && ((await own.locator('#greeting').textContent()) ?? '').endsWith(', Ana') && (await own.locator('#weather-text').textContent()) === '18° · Lisboa' && ((await own.locator('#sky-path').getAttribute('d')) ?? '').length > 20, `${await own.locator('#greeting').textContent()} | ${await own.locator('#weather').textContent()}`);
-  await own.locator('#background button[data-value="daily"]').click();
-  await own.waitForFunction(() => document.body.dataset.photo === 'true');
-  check('the photo of the day is asked only once chosen', asked.includes('picsum.photos') || (await own.evaluate(() => document.body.style.backgroundImage.includes('picsum.photos/seed/frii-'))));
+  await own.locator('#city').fill('');
+  await own.locator('#city-save').click();
+  await own.locator('#background button[data-value="none"]').click();
+  await own.waitForFunction(() => document.body.dataset.photo === 'false');
+  const quiet = asked.length;
+  await own.reload();
+  await own.locator('body[data-ready="true"]').waitFor({ timeout: 5000 }).catch(() => {});
+  await own.waitForTimeout(500);
+  check('without a city or a photo, it stays that way and asks nothing of the network', asked.length === quiet && (await own.locator('#weather').isHidden()) && (await own.evaluate(() => document.body.style.backgroundImage)) === '', asked.slice(quiet).join());
   await own.locator('#import-file').setInputFiles({ name: 'bonjourr.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ about: { version: '22.3.0' }, linksb: { _id: 'linksb', order: 1, title: 'Second', url: 'https://b.example.org' }, linksa: { _id: 'linksa', order: 0, title: 'First', url: 'https://a.example.org' } })) });
   await own.locator('.link a').first().waitFor({ timeout: 3000 }).catch(() => {});
   const brought = await worker.evaluate(async () => (await chrome.storage.local.get('links')).links);

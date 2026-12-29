@@ -13,7 +13,7 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
   DEFAULT_CONFIG, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, addLink, bonjourrLinks, cleanConfig, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
-  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, parseWeather, photoUrl, removeLink, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText,
+  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, placeInZone, parseWeather, photoUrl, removeLink, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
 } from '../tools/lib/newtab';
 import { getColors, getConfig, getLinks, getNewTab, getSpeedKeys, getTools, rememberColor, setConfig, setLinks, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
@@ -246,6 +246,20 @@ describe('new tab page', () => {
     expect(freshWeather({ ...kept, at: now - WEATHER_MAX_AGE - 1 }, place, 'c', now)).toBeNull();
     expect(freshWeather({ ...kept, at: now + 5 }, place, 'c', now)).toBeNull();
     expect(freshWeather(undefined, place, 'c', now)).toBeNull();
+  });
+  it('starts with the photo of the day and no city decided, and respects removing either', () => {
+    expect(cleanConfig(null).background).toBe('daily');
+    expect('place' in cleanConfig({ name: 'Ana' })).toBe(false);
+    expect(cleanConfig({ background: 'none', place: null })).toEqual({ ...DEFAULT_CONFIG, background: 'none', place: null });
+  });
+  it('finds a first city from the time zone, never a namesake elsewhere', () => {
+    expect(['America/Bogota', 'America/Argentina/Buenos_Aires', 'Asia/Calcutta', 'UTC', 'Etc/GMT+5'].map(zoneCity)).toEqual(['Bogota', 'Buenos Aires', 'Kolkata', '', '']);
+    const abroad = { name: 'Bogota', latitude: 40.88, longitude: -74.03, timezone: 'America/New_York' };
+    const home = { name: 'Bogotá', latitude: 4.61, longitude: -74.08, timezone: 'America/Bogota' };
+    expect(placeInZone({ results: [null, abroad, home] }, 'America/Bogota')).toEqual({ name: 'Bogotá', lat: 4.61, lon: -74.08 });
+    expect(placeInZone({ results: [{ ...home, timezone: 'Asia/Kolkata' }] }, 'Asia/Calcutta')).not.toBeNull();
+    expect([placeInZone({ results: [abroad, { ...home, timezone: 'nowhere' }] }, 'America/Bogota'), placeInZone({}, 'America/Bogota'), placeInZone(null, 'UTC')]).toEqual([null, null, null]);
+    expect(geocodeUrl('Bogota', 'es', 10)).toContain('count=10');
   });
   it('shows the same photo all day', () => {
     expect(photoUrl(new Date(2026, 11, 24, 9))).toBe('https://picsum.photos/seed/frii-2026-12-24/1920/1080');

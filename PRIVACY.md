@@ -1,8 +1,8 @@
 # Política de privacidad · Privacy policy
 
-Vale para las dos extensiones de este repositorio: **Frii** y **Frii Tools**. Última actualización: 2026-12-24.
+Vale para las dos extensiones de este repositorio: **Frii** y **Frii Tools**. Última actualización: 2026-12-28.
 
-*It covers both extensions in this repository: **Frii** and **Frii Tools**. Last updated: 2026-12-24. English follows the Spanish text.*
+*It covers both extensions in this repository: **Frii** and **Frii Tools**. Last updated: 2026-12-28. English follows the Spanish text.*
 
 ## En corto
 
@@ -26,12 +26,12 @@ Ninguna de las dos recoge, envía ni vende datos tuyos. No hay cuentas, analíti
 
 | Función | Servicio | Qué recibe |
 | :-- | :-- | :-- |
-| Clima de la nueva pestaña | [Open-Meteo](https://open-meteo.com) | La ciudad que escribes y luego sus coordenadas |
+| Clima de la nueva pestaña | [Open-Meteo](https://open-meteo.com) | La ciudad de la zona horaria de tu equipo, o la que escribas, y luego sus coordenadas |
 | Foto del día de la nueva pestaña | [Picsum](https://picsum.photos) | La fecha del día |
 | Logo de un acceso rápido que el navegador no tiene | El sitio de ese acceso | Una consulta a su `favicon.ico`, una vez, sin cookies |
 | Tecnologías de la página | El sitio que estás viendo | Una consulta más a la misma dirección, para leer sus cabeceras |
 
-Esos servicios ven tu dirección IP, como cualquier sitio que visitas. La nueva pestaña viene apagada.
+Esos servicios ven tu dirección IP, como cualquier sitio que visitas. La nueva pestaña viene apagada; al encenderla, el clima y la foto del día empiezan activos y se quitan desde la misma página. No se pide la ubicación del equipo.
 
 ## Lo que no hacemos
 
@@ -69,12 +69,12 @@ Neither extension collects, sends or sells your data. There are no accounts, ana
 
 | Feature | Service | What it receives |
 | :-- | :-- | :-- |
-| Weather on the new tab page | [Open-Meteo](https://open-meteo.com) | The city you type and then its coordinates |
+| Weather on the new tab page | [Open-Meteo](https://open-meteo.com) | The city of your computer's time zone, or the one you type, and then its coordinates |
 | Photo of the day on the new tab page | [Picsum](https://picsum.photos) | The day's date |
 | Logo of a shortcut the browser does not have | That shortcut's site | One request for its `favicon.ico`, once, without cookies |
 | Technologies of the page | The site you are viewing | One more request to the same address, to read its headers |
 
-Those services see your IP address, like any site you visit. The new tab page comes switched off.
+Those services see your IP address, like any site you visit. The new tab page comes switched off; once you turn it on, the weather and the photo of the day start active and can be removed on the page itself. Your device's location is never requested.
 
 ## What we do not do
 
