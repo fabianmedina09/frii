@@ -231,7 +231,7 @@
     "message": "Iconos"
   },
   "iconSizeLabel": {
-    "message": "Tamaño"
+    "message": "Tamaño del icono"
   },
   "gapLabel": {
     "message": "Separación"
@@ -240,7 +240,7 @@
     "message": "Texto"
   },
   "textColorLabel": {
-    "message": "Color"
+    "message": "Color del texto"
   },
   "automatic": {
     "message": "Automático"
@@ -304,5 +304,8 @@
   },
   "syncPopup": {
     "message": "Sincronizar mis equipos"
+  },
+  "logoSizeLabel": {
+    "message": "Tamaño del logo"
   }
 }

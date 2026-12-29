@@ -198,6 +198,15 @@ try {
   check('and it can be removed', JSON.stringify(await firstLinks()) === '[]');
 
   // Groups, looks, and the whole page as one JSON edited in place.
+  const drawing = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="100" height="100"><circle cx="5" cy="5" r="5" fill="teal"/></svg>';
+  let logoAsks = 0;
+  await context.route('https://logo.example.net/**', (route) => {
+    logoAsks += 1;
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<link rel="shortcut icon" href="/small.ico"><link rel="icon" type="image/svg+xml" href="/best.svg"><script>window.ran = true</script>' });
+    if (pathname === '/best.svg') return route.fulfill({ contentType: 'image/svg+xml', body: drawing });
+    return route.fulfill({ status: 404, body: '' });
+  });
   await own.locator('#customize').click();
   await own.locator('#panel-tabs [data-value="json"]').click();
   const write = async (change) => {
@@ -205,10 +214,10 @@ try {
     await own.locator('#json').fill(typeof change === 'string' ? change : JSON.stringify(change(JSON.parse(text)), null, 2));
   };
   const links = (names) => names.map((name) => ({ name, url: `https://${name}.example.org/` }));
-  await write((page) => ({ ...page, config: { ...page.config, textColor: '#ffcc00', iconSize: 64, gap: 30, shadow: 'strong' }, groups: [{ name: 'Home', links: links(['one', 'two', 'three']) }, { name: 'Work', links: [{ ...links(['mail'])[0], icon: '✉️' }] }] }));
+  await write((page) => ({ ...page, config: { ...page.config, textColor: '#ffcc00', iconSize: 64, gap: 30, shadow: 'strong' }, groups: [{ name: 'Home', links: links(['one', 'two', 'three']) }, { name: 'Work', links: [{ ...links(['mail'])[0], icon: '✉️' }] }, { name: 'Logo', links: [{ name: 'Logo', url: 'https://logo.example.net/app' }] }] }));
   await own.locator('#groups button').nth(1).waitFor({ timeout: 4000 }).catch(() => {});
   const look = await own.evaluate(() => ({ color: getComputedStyle(document.getElementById('clock')).color, gap: getComputedStyle(document.getElementById('links')).columnGap, icon: document.querySelector('.tile').getBoundingClientRect().width, groups: [...document.querySelectorAll('#groups button')].map((b) => b.textContent), blur: getComputedStyle(document.querySelector('.tile')).backdropFilter }));
-  check('writing in the JSON changes the page at once: groups, colour, size and spacing', look.color === 'rgb(255, 204, 0)' && look.gap === '30px' && look.icon === 64 && look.groups.join() === 'Home,Work' && look.blur.includes('blur'), JSON.stringify(look));
+  check('writing in the JSON changes the page at once: groups, colour, size and spacing', look.color === 'rgb(255, 204, 0)' && look.gap === '30px' && look.icon === 64 && look.groups.join() === 'Home,Work,Logo' && look.blur.includes('blur'), JSON.stringify(look));
   await write('{ "frii": "newtab",\n  "groups": [ }');
   await own.waitForFunction(() => document.getElementById('file-status').dataset.kind === 'bad', null, { timeout: 4000 }).catch(() => {});
   check('a JSON with a mistake says the line and changes nothing', /2/.test((await own.locator('#file-status').textContent()) ?? '') && (await firstLinks()).length === 3, await own.locator('#file-status').textContent());
@@ -219,13 +228,30 @@ try {
   await own.locator('#groups button').nth(1).click();
   await own.locator('.tile[data-emoji]').waitFor({ timeout: 3000 }).catch(() => {});
   check('the switcher opens the other group, with its own logo', (await own.locator('.link').count()) === 1 && (await own.locator('.tile[data-emoji]').textContent()) === '✉️');
+  await own.locator('#groups button').nth(2).click();
+  await own.locator('.tile img').waitFor({ timeout: 6000 }).catch(() => {});
+  const sharp = await own.evaluate(() => { const img = document.querySelector('.tile img'); return { svg: img?.src.startsWith('data:image/svg') ?? false, share: img ? img.getBoundingClientRect().width / img.closest('.tile').clientWidth : 0 }; });
+  check('a shortcut shows the sharpest logo its site publishes', sharp.svg && logoAsks === 2, JSON.stringify({ ...sharp, logoAsks }));
+  await own.locator('#customize').click();
+  await own.locator('#panel-tabs [data-value="settings"]').click();
+  await own.locator('#logoSize').fill('100');
+  await own.locator('#textColor-code').fill('00ff88');
+  await own.locator('#textColor-code').press('Enter');
+  await own.locator('#shadowColor-code').fill('#3300aa');
+  await own.locator('#shadowColor-code').press('Enter');
+  await own.waitForFunction(() => document.getElementById('shadowColor').value === '#3300aa', null, { timeout: 3000 }).catch(() => {});
+  const tuned = await own.evaluate(() => { const img = document.querySelector('.tile img'); return { share: img.getBoundingClientRect().width / img.closest('.tile').clientWidth, color: getComputedStyle(document.getElementById('clock')).color, shadow: document.getElementById('shadowColor').value }; });
+  check('the logo has its own size, and both colours take a code', tuned.share > sharp.share + 0.2 && tuned.color === 'rgb(0, 255, 136)' && tuned.shadow === '#3300aa', JSON.stringify({ sharp, tuned }));
+  await own.reload();
+  await own.locator('.tile img').waitFor({ timeout: 4000 }).catch(() => {});
+  check('the logo is kept and not asked for again', (await own.locator('.tile img').count()) === 1 && logoAsks === 2, String(logoAsks));
   await own.locator('#groups button').nth(0).click();
   await own.locator('.link').nth(2).dragTo(own.locator('.link').nth(0));
   await own.waitForFunction(() => document.querySelector('.link .label')?.textContent === 'three', null, { timeout: 3000 }).catch(() => {});
   await own.locator('.link').nth(1).dragTo(own.locator('#groups button').nth(1));
   await own.waitForFunction(() => document.querySelectorAll('.link').length === 2, null, { timeout: 3000 }).catch(() => {});
   const moved = await worker.evaluate(async () => (await chrome.storage.local.get('groups')).groups.map((g) => g.links.map((l) => l.name).join()));
-  check('dragging reorders the shortcuts and takes them to another group', JSON.stringify(moved) === '["three,two","mail,one"]', JSON.stringify(moved));
+  check('dragging reorders the shortcuts and takes them to another group', JSON.stringify(moved) === '["three,two","mail,one","Logo"]', JSON.stringify(moved));
   await own.locator('.link').nth(0).hover();
   await own.locator('.link .edit').nth(0).click();
   await own.locator('#link-icon-input').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle cx="150" cy="150" r="140" fill="tomato"/></svg>') });
@@ -243,7 +269,7 @@ try {
   });
   await own.waitForTimeout(300);
   const sent = await shared();
-  check('the choices are shared, and not the logos, the weather or the open group', sent.groups === 2 && ['groups', 'newtab', 'newtabConfig'].every((k) => sent.keys.includes(k)) && !sent.keys.some((k) => ['linkIcons', 'weatherCache', 'activeGroup', 'syncState'].includes(k)), JSON.stringify(sent));
+  check('the choices are shared, and not the logos, the weather or the open group', sent.groups === 3 && ['groups', 'newtab', 'newtabConfig'].every((k) => sent.keys.includes(k)) && !sent.keys.some((k) => ['linkIcons', 'siteLogos', 'weatherCache', 'activeGroup', 'syncState'].includes(k)), JSON.stringify(sent));
   await worker.evaluate(() => chrome.storage.sync.set({ groups: { by: 'other', first: false, rev: 'x', n: 1, s: JSON.stringify([{ name: 'From afar', links: [{ name: 'Far', url: 'https://far.example.org/' }] }]) } }));
   await own.waitForFunction(() => document.querySelector('.link .label')?.textContent === 'Far', null, { timeout: 4000 }).catch(() => {});
   check('a change from another computer shows in the open page', (await own.locator('.link .label').first().textContent()) === 'Far');

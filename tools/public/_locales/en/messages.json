@@ -231,7 +231,7 @@
     "message": "Icons"
   },
   "iconSizeLabel": {
-    "message": "Size"
+    "message": "Icon size"
   },
   "gapLabel": {
     "message": "Spacing"
@@ -240,7 +240,7 @@
     "message": "Text"
   },
   "textColorLabel": {
-    "message": "Colour"
+    "message": "Text colour"
   },
   "automatic": {
     "message": "Automatic"
@@ -304,5 +304,8 @@
   },
   "syncPopup": {
     "message": "Sync my computers"
+  },
+  "logoSizeLabel": {
+    "message": "Logo size"
   }
 }

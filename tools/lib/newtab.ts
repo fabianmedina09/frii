@@ -125,8 +125,8 @@ export type Unit = 'c' | 'f';
 export type Background = 'none' | 'daily';
 export const SHADOWS = ['none', 'soft', 'strong'] as const;
 export type Shadow = (typeof SHADOWS)[number];
-/** Smallest, largest and first value of each size, in pixels. */
-export const SIZES = { iconSize: [36, 80, 52], gap: [0, 48, 12] } as const;
+/** Smallest, largest and first value of each size: pixels, and for the logo its share of the icon. */
+export const SIZES = { iconSize: [36, 80, 52], logoSize: [40, 100, 66], gap: [0, 48, 12] } as const;
 
 export interface Place {
   name: string;
@@ -146,7 +146,10 @@ export interface Config {
   textColor: string;
   shadow: Shadow;
   shadowColor: string;
+  /** The whole icon, glass included. */
   iconSize: number;
+  /** The logo inside it, as a percentage of the icon. */
+  logoSize: number;
   /** Space between shortcuts. */
   gap: number;
 }
@@ -160,6 +163,7 @@ export const DEFAULT_CONFIG: Config = {
   shadow: 'soft',
   shadowColor: '#000000',
   iconSize: SIZES.iconSize[2],
+  logoSize: SIZES.logoSize[2],
   gap: SIZES.gap[2],
 };
 
@@ -193,6 +197,7 @@ export function cleanConfig(value: unknown): Config {
     shadow: SHADOWS.includes(raw.shadow as Shadow) ? (raw.shadow as Shadow) : DEFAULT_CONFIG.shadow,
     shadowColor: isColor(raw.shadowColor) ? raw.shadowColor.toLowerCase() : DEFAULT_CONFIG.shadowColor,
     iconSize: size(raw.iconSize, SIZES.iconSize),
+    logoSize: size(raw.logoSize, SIZES.logoSize),
     gap: size(raw.gap, SIZES.gap),
   };
 }
@@ -369,9 +374,11 @@ export function iconPages(pageUrl: string): string[] {
   return [...new Set([pageUrl, bare, other, `${url.origin}/`])].filter((page) => page !== url.origin);
 }
 
-// When the browser has no logo for a site, the site itself is asked for it once, and the
-// answer is kept so it is not asked again.
-export const ICONS_KEY = 'linkIcons';
+// The browser keeps logos too small to look sharp, so each site is asked once for the best one
+// it publishes, and the answer is kept.
+export const ICONS_KEY = 'siteLogos';
+/** Where earlier versions kept them, small. */
+export const OLD_ICONS_KEY = 'linkIcons';
 export const MAX_ICON_BYTES = 60_000;
 /** The start of a link's site, the key its kept logo goes under; '' for no site. */
 export function siteOf(pageUrl: string): string {
@@ -382,17 +389,83 @@ export function siteOf(pageUrl: string): string {
   }
 }
 export const siteIconUrl = (site: string): string => `${site}/favicon.ico`;
-/** site -> picture as a data address, or '' for a site that gave none. */
+
+/** Sites that show their logo only after signing in, or to no one but a person: where it is published. */
+const GOOGLE = 'https://www.gstatic.com/images/branding/product/2x/';
+const KNOWN: [start: string, logo: string][] = [
+  ['gmail.com/', `${GOOGLE}gmail_2020q4_96dp.png`],
+  ['mail.google.com/', `${GOOGLE}gmail_2020q4_96dp.png`],
+  ['calendar.google.com/', `${GOOGLE}calendar_2020q4_96dp.png`],
+  ['drive.google.com/', `${GOOGLE}drive_2020q4_96dp.png`],
+  ['docs.google.com/spreadsheets', `${GOOGLE}sheets_2020q4_96dp.png`],
+  ['docs.google.com/presentation', `${GOOGLE}slides_2020q4_96dp.png`],
+  ['docs.google.com/forms', `${GOOGLE}forms_2020q4_96dp.png`],
+  ['docs.google.com/', `${GOOGLE}docs_2020q4_96dp.png`],
+  ['meet.google.com/', `${GOOGLE}meet_2020q4_96dp.png`],
+  ['chat.google.com/', `${GOOGLE}chat_2020q4_96dp.png`],
+  ['keep.google.com/', `${GOOGLE}keep_2020q4_96dp.png`],
+  ['photos.google.com/', `${GOOGLE}photos_96dp.png`],
+  ['maps.google.com/', `${GOOGLE}maps_96dp.png`],
+  ['crunchyroll.com/', 'https://static.crunchyroll.com/cxweb/assets/img/favicons/favicon-96x96.png'],
+];
+export function knownLogo(pageUrl: string): string {
+  const page = pageUrl.replace(/^https?:\/\/(www\.)?/, '');
+  return KNOWN.find(([start]) => page.startsWith(start))?.[1] ?? '';
+}
+/** What a shortcut's picture is kept under: the logo's own address when there is one, or its site. */
+export const logoKey = (link: Link): string => (link.icon?.startsWith('https://') ? link.icon : knownLogo(link.url) || siteOf(link.url));
+
+/** A logo a site announces, in its page or in its manifest. */
+export interface Announced {
+  href: string;
+  sizes?: string;
+  type?: string;
+  /** An opaque square meant for phones: good, but one with a clear background looks better on glass. */
+  touch?: boolean;
+}
+/** The addresses of the best logos first: drawings, then sizes that stay sharp, then the rest. */
+export function bestLogos(announced: Announced[], base: string): string[] {
+  const score = ({ href, sizes = '', type = '', touch = false }: Announced): number => {
+    if (type.includes('svg') || sizes === 'any' || /\.svg(\?|$)/.test(href)) return 2000;
+    const side = Math.max(0, ...[...sizes.matchAll(/(\d+)x\d+/gi)].map((m) => Number(m[1]))) || (touch ? 180 : 0);
+    return (side >= 96 ? 1500 - side : side) - (touch ? 300 : 0);
+  };
+  return [...announced]
+    .sort((a, b) => score(b) - score(a))
+    .flatMap(({ href }) => {
+      try {
+        const url = new URL(href, base);
+        return url.protocol === 'https:' ? [url.href] : [];
+      } catch {
+        return [];
+      }
+    })
+    .filter((href, i, all) => all.indexOf(href) === i);
+}
+/** The logos inside a site's manifest. */
+export function manifestLogos(value: unknown): Announced[] {
+  const icons = (value as { icons?: unknown } | null)?.icons;
+  if (!Array.isArray(icons)) return [];
+  return icons.flatMap((icon: { src?: unknown; sizes?: unknown; type?: unknown; purpose?: unknown } | null) =>
+    typeof icon?.src !== 'string' || (typeof icon.purpose === 'string' && !icon.purpose.includes('any'))
+      ? []
+      : [{ href: icon.src, touch: true, ...(typeof icon.sizes === 'string' && { sizes: icon.sizes }), ...(typeof icon.type === 'string' && { type: icon.type }) }],
+  );
+}
+/** A site that gave no logo is asked again after a week. */
+export const noLogo = (now: number): string => `none:${now}`;
+export const askAgain = (kept: string, now: number): boolean => kept.startsWith('none:') && now - Number(kept.slice(5)) > 7 * 864e5;
+
+/** key -> picture as a data address, or "none:<when>" for a site that gave none. */
 export type Icons = Record<string, string>;
 /** Keeps only the pictures of sites that still have a shortcut, and only pictures. */
 export function cleanIcons(value: unknown, links: Link[]): Icons {
   const out: Icons = {};
   if (typeof value !== 'object' || value === null) return out;
-  // Kept under the site, or under the address of the logo the person chose.
-  const sites = new Set(links.map((link) => (link.icon?.startsWith('https://') ? link.icon : siteOf(link.url))));
+  const sites = new Set(links.flatMap((link) => [logoKey(link), siteOf(link.url)]));
   for (const [site, icon] of Object.entries(value)) {
     if (!sites.has(site) || typeof icon !== 'string' || icon.length > MAX_ICON_BYTES * 2) continue;
-    if (icon === '' || /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(icon)) out[site] = icon;
+    if (/^none:\d+$/.test(icon) || /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(icon)) out[site] = icon;
   }
   return out;
 }

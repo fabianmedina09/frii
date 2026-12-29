@@ -183,7 +183,7 @@ for (const lang of ['es', 'en']) {
         newtab: true,
         newtabConfig: { name: 'Ana', place: { name: 'Bogotá', lat: 4.61, lon: -74.08 } },
         groups: [{ name: 'Personal', links: ['Mail', 'Calendar', 'Docs', 'Music', 'News', 'Maps'].map((name) => ({ name, url: `https://${name.toLowerCase()}.example.org/` })) }, { name: 'Work', links: [] }],
-        linkIcons: Object.fromEntries(['mail', 'calendar', 'docs', 'music', 'news', 'maps'].map((n) => [`https://${n}.example.org`, ''])),
+        siteLogos: Object.fromEntries(['mail', 'calendar', 'docs', 'music', 'news', 'maps'].map((n) => [`https://${n}.example.org`, `none:${Date.now()}`])),
       }),
     );
     const tab = await context.newPage();

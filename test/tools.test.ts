@@ -13,7 +13,7 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
-  DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
+  askAgain, bestLogos, knownLogo, logoKey, manifestLogos, noLogo, DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
   freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, photoUrl, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
 } from '../tools/lib/newtab';
 import { getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
@@ -192,7 +192,23 @@ describe('groups of shortcuts', () => {
     expect([png, ' https://a.co/l.png ', '🏠', '👩‍💻', 'Fm'].map(cleanIcon)).toEqual([png, 'https://a.co/l.png', '🏠', '👩‍💻', 'Fm']);
     for (const bad of [null, '', 'http://a.co/l.png', 'javascript:alert(1)', 'data:text/html;base64,AAAA', `data:image/png;base64,${'A'.repeat(MAX_OWN_ICON)}`, 'https://', 'three']) expect(cleanIcon(bad)).toBe('');
     expect(cleanLinks([{ ...A, icon: '🏠' }, { ...B, icon: 'javascript:1' }])).toEqual([{ ...A, icon: '🏠' }, B]);
-    expect(cleanIcons({ 'https://a.co/l.png': png, 'https://a.co': png }, [{ ...A, icon: 'https://a.co/l.png' }])).toEqual({ 'https://a.co/l.png': png });
+    expect(cleanIcons({ 'https://a.co/l.png': png, 'https://a.co': png }, [{ ...A, icon: 'https://a.co/l.png' }])).toEqual({ 'https://a.co/l.png': png, 'https://a.co': png });
+  });
+  it('looks for the sharpest logo a site publishes', () => {
+    const page = [{ href: '/16.png', sizes: '16x16' }, { href: '/touch.png', touch: true }, { href: '/144.png', sizes: '96x96 144x144' }, { href: '/f.ico' }, { href: 'http://x.co/a.png', sizes: '96x96' }, { href: 'https://', sizes: '96x96' }, { href: '/16.png', sizes: '16x16' }];
+    expect(bestLogos(page, 'https://a.co/x/')).toEqual(['https://a.co/144.png', 'https://a.co/touch.png', 'https://a.co/16.png', 'https://a.co/f.ico']);
+    expect(bestLogos([...page, { href: 'l.svg?v=1' }], 'https://a.co/x/')[0]).toBe('https://a.co/x/l.svg?v=1');
+    expect(manifestLogos({ icons: [{ src: 'a.png', sizes: '192x192', type: 'image/png' }, { src: 'm.png', purpose: 'maskable' }, { src: 'b.png', purpose: 'any maskable' }, null, { src: 5 }] })).toEqual([{ href: 'a.png', touch: true, sizes: '192x192', type: 'image/png' }, { href: 'b.png', touch: true }]);
+    expect([manifestLogos(null), manifestLogos({ icons: 'x' })]).toEqual([[], []]);
+  });
+  it('knows where the logo is for sites that hide it behind a sign-in', () => {
+    expect(knownLogo('https://calendar.google.com/calendar/u/1/r')).toContain('calendar');
+    expect(knownLogo('https://docs.google.com/spreadsheets/d/1')).toContain('sheets');
+    expect(knownLogo('https://docs.google.com/document/d/1')).toContain('docs');
+    expect(knownLogo('https://www.crunchyroll.com/es')).toContain('crunchyroll');
+    expect([knownLogo('https://gmail.com.evil.co/'), knownLogo('https://a.co/')]).toEqual(['', '']);
+    expect([logoKey(A), logoKey({ ...A, icon: 'https://a.co/l.png' }), logoKey({ ...A, icon: '🏠' })]).toEqual(['https://a.co', 'https://a.co/l.png', 'https://a.co']);
+    expect([askAgain(noLogo(0), 6 * 864e5), askAgain(noLogo(0), 8 * 864e5), askAgain('data:x', 8 * 864e5)]).toEqual([false, true, false]);
   });
 });
 
@@ -289,7 +305,8 @@ describe('new tab page', () => {
     expect(siteIconUrl('https://a.co')).toBe('https://a.co/favicon.ico');
     const mine = [{ name: 'A', url: 'https://a.co/x' }, { name: 'B', url: 'https://b.co/' }];
     const png = 'data:image/png;base64,AAAA';
-    expect(cleanIcons({ 'https://a.co': png, 'https://b.co': '', 'https://gone.co': png }, mine)).toEqual({ 'https://a.co': png, 'https://b.co': '' });
+    expect(cleanIcons({ 'https://a.co': png, 'https://b.co': '', 'https://gone.co': png }, mine)).toEqual({ 'https://a.co': png });
+    expect(cleanIcons({ 'https://a.co': 'none:5', 'https://b.co': 'none:x' }, mine)).toEqual({ 'https://a.co': 'none:5' });
     expect(cleanIcons({ 'https://a.co': 'javascript:alert(1)', 'https://b.co': 'data:text/html;base64,AAAA' }, mine)).toEqual({});
     expect(cleanIcons({ 'https://a.co': `data:image/png;base64,${'A'.repeat(MAX_ICON_BYTES * 2)}`, 'https://b.co': 7 }, mine)).toEqual({});
     expect(cleanIcons(null, mine)).toEqual({});

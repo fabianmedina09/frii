@@ -3,10 +3,10 @@ import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
 import { getSync, setSync, stable } from '../../../common/sync';
 import {
-  BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, brokenLine, cleanIcon,
-  cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, moveLink, parsePlace, placeInZone, parseWeather, photoUrl,
+  BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, askAgain, bestLogos, brokenLine, cleanIcon,
+  cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, knownLogo, linkFrom, manifestLogos, moveLink, noLogo, parsePlace, placeInZone, parseWeather, photoUrl,
   siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, withLinks, zoneCity,
-  type Background, type Brought, type Config, type Group, type Link, type Shadow, type Unit,
+  type Announced, type Background, type Brought, type Config, type Group, type Link, type Shadow, type Unit,
 } from '../../lib/newtab';
 import { getActive, getConfig, getGroups, getNewTab, setActive, setConfig, setGroups } from '../../lib/settings';
 import { tileHue } from '../../lib/tech';
@@ -67,6 +67,7 @@ async function start(): Promise<void> {
     else style.setProperty('--ink', as.textColor);
     style.setProperty('--shadow', as.shadowColor);
     style.setProperty('--icon', `${as.iconSize}px`);
+    style.setProperty('--logo', String(as.logoSize / 100));
     style.setProperty('--gap', `${as.gap}px`);
   }
   function apply(): void {
@@ -127,8 +128,8 @@ async function start(): Promise<void> {
   $('link-icon-file').textContent = t('chooseImage');
   $('link-icon-note').textContent = t('linkIconNote');
 
-  // The logo of each site comes from the browser's own store of the sites it has shown. For a
-  // site it does not know it hands out a stand-in, the same for all: then the initial stays.
+  // A site that gives no logo may still have a small one in the browser's own store. For a site
+  // it does not know, that store hands out a stand-in, the same for all: then the initial stays.
   const pixels = (img: HTMLImageElement): string => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 32;
@@ -147,50 +148,90 @@ async function start(): Promise<void> {
   const iconUrl = (pageUrl: string): string => browser.runtime.getURL(siteIconPath(pageUrl, 64) as Parameters<typeof browser.runtime.getURL>[0]);
   const unknown = load(iconUrl(UNKNOWN_SITE)).then((img) => (img === null ? null : pixels(img)));
   let icons = cleanIcons((await browser.storage.local.get(ICONS_KEY))[ICONS_KEY], allLinks(groups));
-  async function picture(url: string): Promise<string> {
+  /** Reads an answer up to a size. A site cannot keep the page waiting or hand it more than that. */
+  async function read(url: string, max: number, accept: (type: string) => boolean, partial = false): Promise<{ blob: Blob; url: string } | null> {
     try {
-      // A site cannot keep the page waiting or hand it more than a logo: the answer has a time
-      // limit, and the reading stops as soon as it is larger than a logo may be.
       const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(8000) });
       const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-      if (!response.ok || !type.startsWith('image/') || Number(response.headers.get('content-length') ?? 0) > MAX_ICON_BYTES || response.body === null) return '';
+      if (!response.ok || !accept(type) || response.body === null) return null;
       const reader = response.body.getReader();
       const chunks: Uint8Array<ArrayBuffer>[] = [];
       let total = 0;
       for (let part = await reader.read(); !part.done; part = await reader.read()) {
         total += part.value.byteLength;
-        if (total > MAX_ICON_BYTES) {
+        if (total > max) {
           await reader.cancel();
-          return '';
+          if (partial) break;
+          return null;
         }
         chunks.push(new Uint8Array(part.value));
       }
-      if (total === 0) return '';
-      const blob = new Blob(chunks, { type });
-      return await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-        reader.onerror = () => resolve('');
-        reader.readAsDataURL(blob);
-      });
+      return chunks.length === 0 ? null : { blob: new Blob(chunks, { type }), url: response.url };
     } catch {
-      return '';
+      return null;
     }
   }
+  /** A picture as text to keep, or ''. */
+  async function picture(url: string): Promise<string> {
+    const found = await read(url, MAX_ICON_BYTES, (type) => type.startsWith('image/'));
+    if (found === null) return '';
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(found.blob);
+    });
+  }
+  /** The best logo a site publishes: its home page and its manifest say where they are. */
+  async function sitePicture(site: string): Promise<string> {
+    const home = await read(`${site}/`, 600_000, (type) => type === 'text/html', true);
+    let announced: Announced[] = [];
+    let base = `${site}/`;
+    if (home !== null) {
+      base = home.url;
+      // Parsed as text: nothing in it runs or loads.
+      const page = new DOMParser().parseFromString(await home.blob.text(), 'text/html');
+      for (const el of page.querySelectorAll('link[rel][href]')) {
+        const rel = (el.getAttribute('rel') ?? '').toLowerCase().split(/\s+/);
+        if (!rel.includes('icon') && !rel.some((r) => r.startsWith('apple-touch-icon'))) continue;
+        announced.push({ href: el.getAttribute('href') ?? '', sizes: el.getAttribute('sizes') ?? '', type: el.getAttribute('type') ?? '', touch: !rel.includes('icon') });
+      }
+      const manifest = page.querySelector('link[rel="manifest"][href]')?.getAttribute('href');
+      const [address] = manifest == null ? [] : bestLogos([{ href: manifest }], base);
+      const text = address === undefined ? null : await read(address, 200_000, () => true);
+      if (address !== undefined && text !== null) {
+        try {
+          announced = [...announced, ...manifestLogos(JSON.parse(await text.blob.text())).map((logo) => ({ ...logo, href: new URL(logo.href, address).href }))];
+        } catch {
+          // A manifest that is not one: the logos of the page are enough.
+        }
+      }
+    }
+    for (const url of [...bestLogos(announced, base).slice(0, 4), siteIconUrl(site)]) {
+      const found = await picture(url);
+      if (found !== '' && (await load(found)) !== null) return found;
+    }
+    return '';
+  }
+
   function put(into: HTMLElement, img: HTMLImageElement): void {
     img.alt = '';
+    // A tiny picture is not stretched beyond twice its size.
+    if (img.naturalWidth > 0 && img.naturalWidth < 32 && !img.src.startsWith('data:image/svg')) img.style.maxWidth = img.style.maxHeight = `${img.naturalWidth * 2}px`;
     delete into.dataset.tint;
     into.replaceChildren(img);
   }
-  /** A picture asked for once, from the site or from the address the person gave, and kept. */
-  async function keptPicture(key: string, url: string): Promise<HTMLImageElement | null> {
+  /** A picture asked for once and kept; a site that gave none is asked again after a week. */
+  async function keptPicture(key: string, ask: () => Promise<string>): Promise<HTMLImageElement | null> {
     let kept = icons[key];
-    if (kept === undefined) {
-      kept = await picture(url);
+    if (kept === undefined || askAgain(kept, Date.now())) {
+      kept = (await ask()) || noLogo(Date.now());
+      // Without a connection there is no answer to keep.
+      if (kept.startsWith('none:') && !navigator.onLine) return null;
       icons = cleanIcons({ ...icons, [key]: kept }, allLinks(groups));
       await browser.storage.local.set({ [ICONS_KEY]: icons });
     }
-    return kept === '' ? null : load(kept);
+    return kept.startsWith('none:') ? null : load(kept);
   }
   async function logo(into: HTMLElement, link: Link): Promise<void> {
     // The person's own logo comes first.
@@ -201,26 +242,25 @@ async function start(): Promise<void> {
         into.textContent = link.icon;
         return;
       }
-      const own = link.icon.startsWith('data:') ? await load(link.icon) : await keptPicture(link.icon, link.icon);
+      const own = link.icon.startsWith('data:') ? await load(link.icon) : await keptPicture(link.icon, () => picture(link.icon as string));
       if (own !== null) {
         into.dataset.own = '';
         put(into, own);
         return;
       }
     }
-    const standIn = await unknown;
-    if (standIn !== null) {
-      for (const page of iconPages(link.url)) {
-        const img = await load(iconUrl(page));
-        if (img === null || pixels(img) === standIn) continue;
-        put(into, img);
-        return;
-      }
-    }
-    // The browser has none: the site itself is asked once, and what it answers is kept.
+    const known = knownLogo(link.url);
     const site = siteOf(link.url);
-    const img = site === '' ? null : await keptPicture(site, siteIconUrl(site));
-    if (img !== null) put(into, img);
+    const sharp = (known === '' ? null : await keptPicture(known, () => picture(known))) ?? (site === '' ? null : await keptPicture(site, () => sitePicture(site)));
+    if (sharp !== null) return put(into, sharp);
+    // The site gave none: the browser may have kept one from a visit, small as it is.
+    const standIn = await unknown;
+    if (standIn === null) return;
+    for (const page of iconPages(link.url)) {
+      const img = await load(iconUrl(page));
+      if (img === null || pixels(img) === standIn) continue;
+      return put(into, img);
+    }
   }
 
   function tile(text: string): HTMLElement {
@@ -446,7 +486,7 @@ async function start(): Promise<void> {
     $('panel').hidden = !open;
     customize.setAttribute('aria-expanded', String(open));
   });
-  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['textColor-label', 'textColorLabel'], ['textColor-auto', 'automatic'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote']] as const) {
+  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['logoSize-label', 'logoSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['textColor-label', 'textColorLabel'], ['textColor-auto', 'automatic'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote']] as const) {
     $(id).textContent = t(key);
   }
   const PART_LABEL: Record<(typeof PARTS)[number], string> = { greeting: 'partGreeting', clock: 'partClock', date: 'partDate', weather: 'partWeather', links: 'partLinks' };
@@ -458,7 +498,7 @@ async function start(): Promise<void> {
   const nameField = $<HTMLInputElement>('name');
   nameField.addEventListener('change', () => void change({ ...config, name: nameField.value }));
 
-  for (const key of ['iconSize', 'gap'] as const) {
+  for (const key of ['iconSize', 'logoSize', 'gap'] as const) {
     const input = $<HTMLInputElement>(key);
     [input.min, input.max] = [String(SIZES[key][0]), String(SIZES[key][1])];
     input.addEventListener('input', () => look({ ...config, [key]: Number(input.value) }));
@@ -468,6 +508,12 @@ async function start(): Promise<void> {
     const input = $<HTMLInputElement>(key);
     input.addEventListener('input', () => look({ ...config, [key]: input.value }));
     input.addEventListener('change', () => void change({ ...config, [key]: input.value }).then(fill));
+    // The same colour by its code, to copy it from somewhere else.
+    const code = $<HTMLInputElement>(`${key}-code`);
+    code.addEventListener('change', () => {
+      const hex = `#${code.value.trim().replace(/^#/, '')}`;
+      void change(/^#[0-9a-f]{6}$/i.test(hex) ? { ...config, [key]: hex } : config).then(fill);
+    });
   }
   $('textColor-auto').addEventListener('click', () => void change({ ...config, textColor: '' }).then(fill));
   const syncSwitch = $<HTMLInputElement>('sync');
@@ -500,11 +546,12 @@ async function start(): Promise<void> {
     for (const part of PARTS) $<HTMLInputElement>(`show-${part}`).checked = config.show[part];
     nameField.value = config.name;
     city.value = config.place?.name ?? '';
-    for (const key of ['iconSize', 'gap'] as const) $<HTMLInputElement>(key).value = String(config[key]);
+    for (const key of ['iconSize', 'logoSize', 'gap'] as const) $<HTMLInputElement>(key).value = String(config[key]);
     // A colour input cannot be empty: on automatic it shows the colour in use.
     $<HTMLInputElement>('textColor').value = config.textColor === '' ? (config.background === 'daily' ? '#ffffff' : '#0c2a33') : config.textColor;
     $('textColor-auto').hidden = config.textColor === '';
     $<HTMLInputElement>('shadowColor').value = config.shadowColor;
+    for (const key of ['textColor', 'shadowColor'] as const) $<HTMLInputElement>(`${key}-code`).value = $<HTMLInputElement>(key).value;
     $('shadowColor-field').hidden = config.shadow === 'none';
     const SHADOW_LABEL: Record<Shadow, string> = { none: 'shadowNone', soft: 'shadowSoft', strong: 'shadowStrong' };
     $('shadow').replaceChildren(segmented<Shadow>(SHADOWS.map((value) => ({ value, label: t(SHADOW_LABEL[value]) })), config.shadow, (shadow) => void change({ ...config, shadow }).then(fill)));
