@@ -6,6 +6,7 @@
     <!-- Chrome only for now: Firefox does not let an extension hand a new tab back to the browser. -->
     <meta name="manifest.exclude" content="['firefox']" />
     <title>Frii Tools</title>
+    <link id="tab-icon" rel="icon" href="/icon/32.png" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body data-ready="false">
@@ -31,8 +32,10 @@
       </form>
     </main>
     <aside id="panel" class="panel" hidden>
-      <h2 id="panel-title"></h2>
-      <div id="panel-tabs" class="panel-tabs"></div>
+      <div class="panel-head">
+        <h2 id="panel-title"></h2>
+        <div id="panel-tabs" class="panel-tabs"></div>
+      </div>
       <div id="tab-settings">
       <section>
         <h3 id="show-title"></h3>
@@ -59,7 +62,9 @@
       </section>
       <section>
         <h3 id="text-title"></h3>
-        <div class="field"><label id="textColor-label" for="textColor"></label><span class="inline"><button id="textColor-auto" class="text-button" type="button"></button><input id="textColor-code" class="code" type="text" maxlength="7" spellcheck="false" /><input id="textColor" type="color" /></span></div>
+        <div id="styles" class="styles"></div>
+        <p id="styles-note" class="hint"></p>
+        <div class="field"><label id="textColor-label" for="textColor"></label><span class="inline"><input id="textColor-code" class="code" type="text" maxlength="7" spellcheck="false" /><input id="textColor" type="color" /></span></div>
         <div class="field"><span id="shadow-label"></span><span id="shadow"></span></div>
         <div id="shadowColor-field" class="field"><label id="shadowColor-label" for="shadowColor"></label><span class="inline"><input id="shadowColor-code" class="code" type="text" maxlength="7" spellcheck="false" /><input id="shadowColor" type="color" /></span></div>
       </section>
@@ -77,6 +82,14 @@
         <h3 id="background-title"></h3>
         <div class="field"><span id="background-label"></span><span id="background"></span></div>
         <p id="background-note" class="hint"></p>
+      </section>
+      <section>
+        <h3 id="tabIcon-title"></h3>
+        <div class="inline"><input id="tabIcon" type="text" /><button id="tabIcon-file" class="text-button" type="button"></button></div>
+        <input id="tabIcon-input" type="file" accept="image/*" hidden />
+        <p id="tabIcon-error" class="error" role="status"></p>
+        <p id="tabIcon-note" class="hint"></p>
+        <button id="tabIcon-reset" class="text-button" type="button"></button>
       </section>
       <section>
         <h3 id="sync-title"></h3>

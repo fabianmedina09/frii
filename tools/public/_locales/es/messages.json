@@ -307,5 +307,17 @@
   },
   "logoSizeLabel": {
     "message": "Tamaño del logo"
+  },
+  "stylesNote": {
+    "message": "Un estilo cambia el color, la sombra y su color. Los puedes editar en la pestaña JSON, en \"styles\"."
+  },
+  "tabIconTitle": {
+    "message": "Icono de la pestaña"
+  },
+  "tabIconReset": {
+    "message": "Usar el de Frii Tools"
+  },
+  "tabIconNote": {
+    "message": "Una dirección https, un emoji o una imagen de tu equipo."
   }
 }

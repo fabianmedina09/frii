@@ -228,8 +228,16 @@ try {
   await own.locator('#groups button').nth(1).click();
   await own.locator('.tile[data-emoji]').waitFor({ timeout: 3000 }).catch(() => {});
   check('the switcher opens the other group, with its own logo', (await own.locator('.link').count()) === 1 && (await own.locator('.tile[data-emoji]').textContent()) === '✉️');
+  // As if the site had failed days ago and only its plain icon had been had.
+  await worker.evaluate(async () => {
+    const { siteLogos = {} } = await chrome.storage.local.get('siteLogos');
+    await chrome.storage.local.set({ siteLogos: { ...siteLogos, 'https://logo.example.net': 'small:5:data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' } });
+  });
+  await own.reload();
   await own.locator('#groups button').nth(2).click();
   await own.locator('.tile img').waitFor({ timeout: 6000 }).catch(() => {});
+  const keptAs = await worker.evaluate(async () => (await chrome.storage.local.get('siteLogos')).siteLogos['https://logo.example.net'] ?? '');
+  check('a small stand-in from long ago is replaced by the good logo', keptAs.startsWith('data:image/svg'), keptAs.slice(0, 20));
   const sharp = await own.evaluate(() => { const img = document.querySelector('.tile img'); return { svg: img?.src.startsWith('data:image/svg') ?? false, share: img ? img.getBoundingClientRect().width / img.closest('.tile').clientWidth : 0 }; });
   check('a shortcut shows the sharpest logo its site publishes', sharp.svg && logoAsks === 2, JSON.stringify({ ...sharp, logoAsks }));
   await own.locator('#customize').click();
@@ -242,6 +250,28 @@ try {
   await own.waitForFunction(() => document.getElementById('shadowColor').value === '#3300aa', null, { timeout: 3000 }).catch(() => {});
   const tuned = await own.evaluate(() => { const img = document.querySelector('.tile img'); return { share: img.getBoundingClientRect().width / img.closest('.tile').clientWidth, color: getComputedStyle(document.getElementById('clock')).color, shadow: document.getElementById('shadowColor').value }; });
   check('the logo has its own size, and both colours take a code', tuned.share > sharp.share + 0.2 && tuned.color === 'rgb(0, 255, 136)' && tuned.shadow === '#3300aa', JSON.stringify({ sharp, tuned }));
+  await own.locator('#textColor-code').fill('');
+  await own.locator('#textColor-code').press('Enter');
+  await own.waitForFunction(() => document.body.style.getPropertyValue('--ink') === '', null, { timeout: 3000 }).catch(() => {});
+  check('without a code, the text goes back to the automatic colour', (await own.evaluate(() => document.body.style.getPropertyValue('--ink'))) === '');
+  await own.locator('.style').nth(1).click();
+  await own.waitForFunction(() => document.querySelectorAll('.style')[1]?.getAttribute('aria-pressed') === 'true', null, { timeout: 3000 }).catch(() => {});
+  const styled = await own.evaluate(() => ({ names: [...document.querySelectorAll('.style')].map((b) => b.textContent).join(), color: getComputedStyle(document.getElementById('clock')).color, shadow: document.body.dataset.shadow }));
+  check('four styles come ready, and one click wears one', styled.names === 'Frii Tools,Frii,Rosé,Neutral' && styled.color === 'rgb(63, 227, 180)' && styled.shadow === 'strong', JSON.stringify(styled));
+  const tabIcon = () => own.evaluate(() => document.getElementById('tab-icon').getAttribute('href'));
+  const iconFirst = await tabIcon();
+  await own.locator('#tabIcon').fill('🚀');
+  await own.locator('#tabIcon').press('Enter');
+  await own.waitForFunction(() => document.getElementById('tab-icon').href.startsWith('data:image/png'), null, { timeout: 3000 }).catch(() => {});
+  const iconEmoji = await tabIcon();
+  await own.locator('#tabIcon').fill('https://logo.example.net/best.svg');
+  await own.locator('#tabIcon').press('Enter');
+  await own.waitForFunction(() => document.getElementById('tab-icon').href.startsWith('data:image/svg'), null, { timeout: 3000 }).catch(() => {});
+  const iconAddress = await tabIcon();
+  await own.locator('#tabIcon-reset').click();
+  await own.waitForFunction(() => document.getElementById('tab-icon').getAttribute('href') === '/icon/32.png', null, { timeout: 3000 }).catch(() => {});
+  check('the icon of the tab can be an emoji or an address, and go back', iconFirst === '/icon/32.png' && iconEmoji.startsWith('data:image/png') && iconAddress.startsWith('data:image/svg') && (await tabIcon()) === '/icon/32.png', [iconFirst, iconEmoji.slice(0, 20), iconAddress.slice(0, 20)].join());
+  logoAsks = 2;
   await own.reload();
   await own.locator('.tile img').waitFor({ timeout: 4000 }).catch(() => {});
   check('the logo is kept and not asked for again', (await own.locator('.tile img').count()) === 1 && logoAsks === 2, String(logoAsks));

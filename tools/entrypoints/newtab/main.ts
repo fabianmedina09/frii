@@ -3,9 +3,9 @@ import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
 import { getSync, setSync, stable } from '../../../common/sync';
 import {
-  MAX_ANNOUNCED, BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, askAgain, bestLogos, brokenLine, cleanIcon,
-  cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, knownLogo, linkFrom, manifestLogos, moveLink, noLogo, parsePlace, placeInZone, parseWeather, photoUrl,
-  siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, withLinks, zoneCity,
+  MAX_ANNOUNCED, BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, askAgain, bestLogos, brokenLine, cleanConfig, cleanGroups, cleanIcon,
+  cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, isPublicHost, keptLogo, knownLogo, linkFrom, manifestLogos, moveLink, noLogo, parsePlace, placeInZone, parseWeather, photoUrl,
+  siteIconPath, siteIconUrl, standInLogo, siteOf, skyFor, weatherKeyFor, weatherText, wears, withLinks, zoneCity,
   type Announced, type Background, type Brought, type Config, type Group, type Link, type Shadow, type Unit,
 } from '../../lib/newtab';
 import { getActive, getConfig, getGroups, getNewTab, setActive, setConfig, setGroups } from '../../lib/settings';
@@ -80,17 +80,26 @@ async function start(): Promise<void> {
     document.body.style.backgroundImage = photo ? `url("${photoUrl(new Date())}")` : '';
     tick();
     void showWeather();
+    void showTabIcon();
+  }
+  /** Writes of this page still on their way: until they land, the store holds something older. */
+  let saving = 0;
+  async function save(write: Promise<unknown>): Promise<void> {
+    saving += 1;
+    await write.finally(() => (saving -= 1));
   }
   async function change(next: Config): Promise<void> {
-    config = await setConfig(next);
+    // Taken at once, so another change right behind builds on this one.
+    config = cleanConfig(next);
+    await save(setConfig(config));
     apply();
     fillJson();
   }
   /** Saves the groups; the open one stays open while it exists. */
   async function changeGroups(next: Group[], open = active): Promise<void> {
-    groups = await setGroups(next);
+    groups = cleanGroups(next);
     active = Math.max(0, Math.min(open, groups.length - 1));
-    await setActive(active);
+    await save(Promise.all([setGroups(groups), setActive(active)]));
     draw();
     drawGroups();
     fillJson();
@@ -147,13 +156,20 @@ async function start(): Promise<void> {
     });
   const iconUrl = (pageUrl: string): string => browser.runtime.getURL(siteIconPath(pageUrl, 64) as Parameters<typeof browser.runtime.getURL>[0]);
   const unknown = load(iconUrl(UNKNOWN_SITE)).then((img) => (img === null ? null : pixels(img)));
-  let icons = cleanIcons((await browser.storage.local.get(ICONS_KEY))[ICONS_KEY], allLinks(groups));
-  /** Reads an answer up to a size. A site cannot keep the page waiting or hand it more than that. */
-  // An address a page announced may not send the request somewhere else.
+  /** Everything whose picture is kept: the shortcuts, and the icon of the tab when it is an address. */
+  const pictured = (): Link[] => [...allLinks(groups), ...(config.tabIcon.startsWith('https://') ? [{ name: '', url: config.tabIcon, icon: config.tabIcon }] : [])];
+  let icons = cleanIcons((await browser.storage.local.get(ICONS_KEY))[ICONS_KEY], pictured());
+  /**
+   * Reads an answer up to a size. A site cannot keep the page waiting or hand it more than that.
+   * Only the address of a shortcut, chosen by the person, may be redirected (a.co to www.a.co).
+   */
   async function read(url: string, max: number, accept: (type: string) => boolean, { partial = false, announced = false } = {}): Promise<{ blob: Blob; url: string } | null> {
     try {
       const response = await fetch(url, { redirect: announced ? 'error' : 'follow', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(8000) });
       const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+      // An answer that came from inside the home network is not used.
+      const from = new URL(response.url);
+      if (from.origin !== new URL(url).origin && !isPublicHost(from.hostname)) return null;
       if (!response.ok || !accept(type) || response.body === null) return null;
       const reader = response.body.getReader();
       const chunks: Uint8Array<ArrayBuffer>[] = [];
@@ -210,8 +226,8 @@ async function start(): Promise<void> {
       }
     }
     for (const url of [...bestLogos(announced, base, site).slice(0, 4), siteIconUrl(site)]) {
-      const found = await picture(url, url !== siteIconUrl(site));
-      if (found !== '' && (await load(found)) !== null) return found;
+      const found = await picture(url, true);
+      if (found !== '' && (await load(found)) !== null) return url === siteIconUrl(site) && !announced.some(({ href }) => href === url) ? standInLogo(found, Date.now()) : found;
     }
     return '';
   }
@@ -223,17 +239,20 @@ async function start(): Promise<void> {
     delete into.dataset.tint;
     into.replaceChildren(img);
   }
-  /** A picture asked for once and kept; a site that gave none is asked again after a week. */
+  /** A picture asked for once and kept; a site that gave none is asked again later. */
   async function keptPicture(key: string, ask: () => Promise<string>): Promise<HTMLImageElement | null> {
     let kept = icons[key];
     if (kept === undefined || askAgain(kept, Date.now())) {
-      kept = (await ask()) || noLogo(Date.now());
+      // A new attempt that brings nothing does not lose the one there was.
+      const before = kept === undefined ? '' : keptLogo(kept);
+      kept = (await ask()) || (before === '' ? noLogo(Date.now()) : standInLogo(before, Date.now()));
       // Without a connection there is no answer to keep.
       if (kept.startsWith('none:') && !navigator.onLine) return null;
-      icons = cleanIcons({ ...icons, [key]: kept }, allLinks(groups));
+      icons = cleanIcons({ ...icons, [key]: kept }, pictured());
       await browser.storage.local.set({ [ICONS_KEY]: icons });
     }
-    return kept.startsWith('none:') ? null : load(kept);
+    const src = keptLogo(kept);
+    return src === '' ? null : load(src);
   }
   async function logo(into: HTMLElement, link: Link): Promise<void> {
     // The person's own logo comes first.
@@ -263,6 +282,28 @@ async function start(): Promise<void> {
       if (img === null || pixels(img) === standIn) continue;
       return put(into, img);
     }
+  }
+
+  /** The icon of the browser tab: the person's, or the one of Frii Tools. */
+  async function showTabIcon(): Promise<void> {
+    const wanted = config.tabIcon;
+    let href = '/icon/32.png';
+    if (wanted.startsWith('data:')) href = wanted;
+    else if (wanted.startsWith('https://')) href = (await keptPicture(wanted, () => picture(wanted)))?.src ?? href;
+    else if (wanted !== '') {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const context = canvas.getContext('2d');
+      if (context !== null) {
+        context.font = '600 50px Outfit, sans-serif';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillStyle = '#2f63e6';
+        context.fillText(wanted, 32, 35, 64);
+        href = canvas.toDataURL();
+      }
+    }
+    if (config.tabIcon === wanted) $<HTMLLinkElement>('tab-icon').href = href;
   }
 
   function tile(text: string): HTMLElement {
@@ -387,10 +428,11 @@ async function start(): Promise<void> {
   // A picture from the computer is made small, so it fits inside the settings.
   const iconFile = $<HTMLInputElement>('link-icon-input');
   $('link-icon-file').addEventListener('click', () => iconFile.click());
-  iconFile.addEventListener('change', async () => {
-    const file = iconFile.files?.[0];
-    iconFile.value = '';
-    if (file === undefined) return;
+  /** A picture small enough to be written inside the settings, or ''. */
+  async function shrink(input: HTMLInputElement): Promise<string> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (file === undefined) return '';
     const address = URL.createObjectURL(file);
     const img = await load(address);
     URL.revokeObjectURL(address);
@@ -403,12 +445,15 @@ async function start(): Promise<void> {
       const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
       context.drawImage(img, (side - w) / 2, (side - h) / 2, w, h);
       const small = canvas.toDataURL('image/webp', 0.85);
-      if (small.length > MAX_OWN_ICON) continue;
-      iconInput.value = small;
-      $('link-error').hidden = true;
-      return;
+      if (small.length <= MAX_OWN_ICON) return small;
     }
-    refuse('iconInvalid');
+    return '';
+  }
+  iconFile.addEventListener('change', async () => {
+    const small = await shrink(iconFile);
+    if (small === '') return refuse('iconInvalid');
+    iconInput.value = small;
+    $('link-error').hidden = true;
   });
 
   // ── Groups ────────────────────────────────────────────────────────────────
@@ -488,7 +533,7 @@ async function start(): Promise<void> {
     $('panel').hidden = !open;
     customize.setAttribute('aria-expanded', String(open));
   });
-  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['logoSize-label', 'logoSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['textColor-label', 'textColorLabel'], ['textColor-auto', 'automatic'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote']] as const) {
+  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['logoSize-label', 'logoSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['styles-note', 'stylesNote'], ['tabIcon-title', 'tabIconTitle'], ['tabIcon-file', 'chooseImage'], ['tabIcon-reset', 'tabIconReset'], ['tabIcon-note', 'tabIconNote'], ['textColor-label', 'textColorLabel'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote']] as const) {
     $(id).textContent = t(key);
   }
   const PART_LABEL: Record<(typeof PARTS)[number], string> = { greeting: 'partGreeting', clock: 'partClock', date: 'partDate', weather: 'partWeather', links: 'partLinks' };
@@ -513,11 +558,46 @@ async function start(): Promise<void> {
     // The same colour by its code, to copy it from somewhere else.
     const code = $<HTMLInputElement>(`${key}-code`);
     code.addEventListener('change', () => {
+      // An empty text colour follows the background again.
+      if (code.value.trim() === '' && key === 'textColor') return void change({ ...config, textColor: '' }).then(fill);
       const hex = `#${code.value.trim().replace(/^#/, '')}`;
       void change(/^#[0-9a-f]{6}$/i.test(hex) ? { ...config, [key]: hex } : config).then(fill);
     });
   }
-  $('textColor-auto').addEventListener('click', () => void change({ ...config, textColor: '' }).then(fill));
+  $<HTMLInputElement>('textColor-code').placeholder = t('automatic');
+  const tabIcon = $<HTMLInputElement>('tabIcon');
+  const tabIconFile = $<HTMLInputElement>('tabIcon-input');
+  tabIcon.placeholder = t('linkIconPlaceholder');
+  tabIcon.setAttribute('aria-label', t('tabIconTitle'));
+  async function changeTabIcon(value: string, asked = value): Promise<void> {
+    const icon = cleanIcon(value);
+    $('tabIcon-error').textContent = icon === '' && asked.trim() !== '' ? t('iconInvalid') : '';
+    if (icon === '' && asked.trim() !== '') return;
+    await change({ ...config, tabIcon: icon });
+    fill();
+  }
+  tabIcon.addEventListener('change', () => void changeTabIcon(tabIcon.value));
+  $('tabIcon-file').addEventListener('click', () => tabIconFile.click());
+  tabIconFile.addEventListener('change', async () => void changeTabIcon(await shrink(tabIconFile), 'file'));
+  $('tabIcon-reset').addEventListener('click', () => void changeTabIcon(''));
+  /** The looks ready to pick, each one written in its own colours. */
+  function fillStyles(): void {
+    $('styles').hidden = $('styles-note').hidden = config.styles.length === 0;
+    $('styles').replaceChildren(
+      ...config.styles.map((style) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'style';
+        button.textContent = style.name;
+        button.dataset.shadow = style.shadow;
+        button.style.setProperty('--ink', style.textColor === '' ? '#ffffff' : style.textColor);
+        button.style.setProperty('--shadow', style.shadowColor);
+        button.setAttribute('aria-pressed', String(wears(config, style)));
+        button.addEventListener('click', () => void change({ ...config, textColor: style.textColor, shadow: style.shadow, shadowColor: style.shadowColor }).then(fill));
+        return button;
+      }),
+    );
+  }
   const syncSwitch = $<HTMLInputElement>('sync');
   syncSwitch.checked = await getSync();
   syncSwitch.addEventListener('change', () => void setSync(syncSwitch.checked));
@@ -544,16 +624,24 @@ async function start(): Promise<void> {
     fill();
   });
 
+  // A field being written is left alone until the person finishes with it.
+  $('panel').addEventListener('input', ({ target }) => ((target as HTMLElement).dataset.writing = ''), true);
+  for (const done of ['change', 'focusout']) $('panel').addEventListener(done, ({ target }) => delete (target as HTMLElement).dataset.writing, true);
+  const show = (input: HTMLInputElement, value: string): void => {
+    if (input.dataset.writing === undefined) input.value = value;
+  };
   function fill(): void {
     for (const part of PARTS) $<HTMLInputElement>(`show-${part}`).checked = config.show[part];
-    nameField.value = config.name;
-    city.value = config.place?.name ?? '';
+    show(nameField, config.name);
+    show(city, config.place?.name ?? '');
     for (const key of ['iconSize', 'logoSize', 'gap'] as const) $<HTMLInputElement>(key).value = String(config[key]);
     // A colour input cannot be empty: on automatic it shows the colour in use.
     $<HTMLInputElement>('textColor').value = config.textColor === '' ? (config.background === 'daily' ? '#ffffff' : '#0c2a33') : config.textColor;
-    $('textColor-auto').hidden = config.textColor === '';
     $<HTMLInputElement>('shadowColor').value = config.shadowColor;
-    for (const key of ['textColor', 'shadowColor'] as const) $<HTMLInputElement>(`${key}-code`).value = $<HTMLInputElement>(key).value;
+    for (const key of ['textColor', 'shadowColor'] as const) show($<HTMLInputElement>(`${key}-code`), config[key]);
+    show(tabIcon, config.tabIcon);
+    $('tabIcon-reset').hidden = config.tabIcon === '';
+    fillStyles();
     $('shadowColor-field').hidden = config.shadow === 'none';
     const SHADOW_LABEL: Record<Shadow, string> = { none: 'shadowNone', soft: 'shadowSoft', strong: 'shadowStrong' };
     $('shadow').replaceChildren(segmented<Shadow>(SHADOWS.map((value) => ({ value, label: t(SHADOW_LABEL[value]) })), config.shadow, (shadow) => void change({ ...config, shadow }).then(fill)));
@@ -667,7 +755,7 @@ async function start(): Promise<void> {
     if (area !== 'local' || !(CONFIG_KEY in changes || GROUPS_KEY in changes)) return;
     void (async () => {
       const [nextConfig, nextGroups] = [await getConfig(), await getGroups()];
-      if (stable([nextConfig, nextGroups]) === stable([config, groups])) return;
+      if (saving > 0 || stable([nextConfig, nextGroups]) === stable([config, groups])) return;
       config = nextConfig;
       groups = nextGroups;
       active = Math.min(active, groups.length - 1);

@@ -73,7 +73,7 @@ async function pictures(lang) {
     await tab.locator('#customize').click();
     await tab.waitForTimeout(300);
     await tab.screenshot({ path: join(out, 'newtab-settings.png') });
-    await tab.setViewportSize({ width: 1280, height: 1500 });
+    await tab.setViewportSize({ width: 1280, height: 1800 });
     await tab.screenshot({ path: join(out, 'newtab-settings-all.png') });
     await tab.setViewportSize({ width: 1280, height: 800 });
     await tab.locator('#panel-tabs [data-value="json"]').click();
@@ -84,6 +84,14 @@ async function pictures(lang) {
     await tab.screenshot({ path: join(out, 'newtab-json.png') });
     await tab.locator('#customize').click();
     await tab.screenshot({ path: join(out, 'newtab-own.png') });
+    // Each style that comes ready.
+    await tab.locator('#customize').click();
+    await tab.locator('#panel-tabs [data-value="settings"]').click();
+    for (let i = 0; i < (await tab.locator('.style').count()); i++) {
+      await tab.locator('.style').nth(i).click();
+      await tab.waitForTimeout(300);
+      await tab.screenshot({ path: join(out, `newtab-style-${i + 1}.png`) });
+    }
   });
   console.log(out);
 }

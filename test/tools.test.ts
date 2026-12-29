@@ -13,7 +13,7 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
-  MAX_ANNOUNCED, isPublicHost, askAgain, bestLogos, knownLogo, logoKey, manifestLogos, noLogo, DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
+  DEFAULT_STYLES, MAX_STYLES, cleanStyles, wears, keptLogo, standInLogo, MAX_ANNOUNCED, isPublicHost, askAgain, bestLogos, knownLogo, logoKey, manifestLogos, noLogo, DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
   freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, photoUrl, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
 } from '../tools/lib/newtab';
 import { getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
@@ -220,7 +220,11 @@ describe('groups of shortcuts', () => {
     expect(knownLogo('https://www.crunchyroll.com/es')).toContain('crunchyroll');
     expect([knownLogo('https://gmail.com.evil.co/'), knownLogo('https://a.co/')]).toEqual(['', '']);
     expect([logoKey(A), logoKey({ ...A, icon: 'https://a.co/l.png' }), logoKey({ ...A, icon: '🏠' })]).toEqual(['https://a.co', 'https://a.co/l.png', 'https://a.co']);
-    expect([askAgain(noLogo(0), 6 * 864e5), askAgain(noLogo(0), 8 * 864e5), askAgain('data:x', 8 * 864e5)]).toEqual([false, true, false]);
+    expect([askAgain(noLogo(0), 0.5 * 36e5), askAgain(noLogo(0), 2 * 36e5), askAgain('data:x', 8 * 864e5)]).toEqual([false, true, false]);
+    const small = standInLogo('data:image/png;base64,AAAA', 0);
+    expect([askAgain(small, 0.5 * 864e5), askAgain(small, 2 * 864e5)]).toEqual([false, true]);
+    expect([keptLogo(small), keptLogo(noLogo(0)), keptLogo('data:x')]).toEqual(['data:image/png;base64,AAAA', '', 'data:x']);
+    expect(cleanIcons({ 'https://a.co': small }, [A])).toEqual({ 'https://a.co': small });
   });
 });
 
@@ -344,6 +348,18 @@ describe('new tab page', () => {
     expect(placeInZone({ results: [{ ...home, timezone: 'Asia/Kolkata' }] }, 'Asia/Calcutta')).not.toBeNull();
     expect([placeInZone({ results: [abroad, { ...home, timezone: 'nowhere' }] }, 'America/Bogota'), placeInZone({}, 'America/Bogota'), placeInZone(null, 'UTC')]).toEqual([null, null, null]);
     expect(geocodeUrl('Bogota', 'es', 10)).toContain('count=10');
+  });
+  it('comes with four styles, which the JSON can change', () => {
+    expect(cleanConfig({}).styles).toEqual(DEFAULT_STYLES);
+    expect(DEFAULT_STYLES.map((s) => s.name)).toEqual(['Frii Tools', 'Frii', 'Rosé', 'Neutral']);
+    expect(cleanStyles(DEFAULT_STYLES)).toEqual(DEFAULT_STYLES);
+    expect(cleanStyles([])).toEqual([]);
+    expect(cleanStyles([{ name: ' Mine ', textColor: '#ABCDEF', shadow: 'x', shadowColor: 'red' }, { name: '' }, null, 4])).toEqual([{ name: 'Mine', textColor: '#abcdef', shadow: 'soft', shadowColor: '#000000' }]);
+    expect(cleanStyles(Array.from({ length: MAX_STYLES + 4 }, () => ({ name: 'x' })))).toHaveLength(MAX_STYLES);
+    expect(DEFAULT_STYLES.map((s) => wears(DEFAULT_CONFIG, s))).toEqual([false, false, false, true]);
+  });
+  it('takes an icon for the tab, and only of the kinds allowed', () => {
+    expect(['🚀', 'https://a.co/i.png', 'javascript:1', 5].map((tabIcon) => cleanConfig({ tabIcon }).tabIcon)).toEqual(['🚀', 'https://a.co/i.png', '', '']);
   });
   it('shows the same photo all day', () => {
     expect(photoUrl(new Date(2026, 11, 24, 9))).toBe('https://picsum.photos/seed/frii-2026-12-24/1920/1080');

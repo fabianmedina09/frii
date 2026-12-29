@@ -20,8 +20,8 @@ body { --ink: var(--text); --shadow: #000; --icon: 52px; --logo: 0.66; --gap: 12
 body[data-photo='true'] { --text: #fff; --ink: #fff; --glass: rgb(255 255 255 / 0.36); --glass-deep: rgb(255 255 255 / 0.12); --rim: rgb(255 255 255 / 0.65); --edge: rgb(255 255 255 / 0.24); --drop: rgb(0 0 0 / 0.26); background-color: #10202a; box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.26); }
 
 main { width: min(880px, 100%); display: grid; justify-items: center; gap: 6px; margin-top: -4vh; color: var(--ink); }
-body[data-shadow='soft'] main { --cast: 0 1px 2px color-mix(in srgb, var(--shadow) 45%, transparent), 0 2px 14px color-mix(in srgb, var(--shadow) 55%, transparent); }
-body[data-shadow='strong'] main { --cast: 0 1px 3px var(--shadow), 0 0 10px color-mix(in srgb, var(--shadow) 85%, transparent), 0 0 30px color-mix(in srgb, var(--shadow) 75%, transparent); }
+body[data-shadow='soft'] main, .style[data-shadow='soft'] { --cast: 0 1px 2px color-mix(in srgb, var(--shadow) 45%, transparent), 0 2px 14px color-mix(in srgb, var(--shadow) 55%, transparent); }
+body[data-shadow='strong'] main, .style[data-shadow='strong'] { --cast: 0 1px 3px var(--shadow), 0 0 10px color-mix(in srgb, var(--shadow) 85%, transparent), 0 0 30px color-mix(in srgb, var(--shadow) 75%, transparent); }
 main { text-shadow: var(--cast, none); }
 /* With no photo behind there is nothing to stand out from, unless a strong shadow was asked for. */
 body[data-photo='false'][data-shadow='soft'] main { --cast: none; }
@@ -50,6 +50,7 @@ body .customize[aria-expanded='true'] { color: #0c2a33; background: #dde8e9; }
 @media (prefers-color-scheme: dark) {
   .panel { color: #e9f4f3; --text: #e9f4f3; --muted: #8fa7ac; --line: #1e3740; --bg: #0b1a1f; --card: #12262d; }
 }
+.panel-head { position: sticky; top: -20px; z-index: 1; margin-top: -20px; padding-top: 20px; background: var(--card); }
 .panel h2 { margin: 6px 0 4px; font-size: 18px; }
 .panel h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .panel section { padding: 14px 0; border-top: 1px solid var(--line); }
@@ -75,6 +76,8 @@ body .customize[aria-expanded='true'] { color: #0c2a33; background: #dde8e9; }
 .link a, .add { display: grid; justify-items: center; align-content: start; gap: 8px; width: max(72px, calc(var(--icon) + 16px)); padding: 6px 0; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font-size: 13px; text-decoration: none; text-shadow: inherit; cursor: pointer; }
 .link a:focus-visible, .add:focus-visible, .link-tools button:focus-visible, .primary:focus-visible, .groups button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .link .label, .add .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Small names need more than a glow: a strong shadow becomes a soft plate behind them. */
+body[data-shadow='strong'] main .label { padding: 1px 8px; border-radius: 9px; background: color-mix(in srgb, var(--shadow) 62%, transparent); text-shadow: none; font-weight: 500; }
 .link[data-over='true'] .tile { outline: 2px solid var(--ink); outline-offset: 3px; }
 .tile { position: relative; display: grid; place-items: center; width: var(--icon); height: var(--icon); border-radius: calc(var(--icon) * 0.27); color: var(--ink); font-size: calc(var(--icon) * 0.44); font-weight: 700; line-height: 1; transition: transform 0.16s ease-out; }
 /* A site without a logo keeps its own colour behind its initial. */
@@ -98,7 +101,7 @@ body .customize[aria-expanded='true'] { color: #0c2a33; background: #dde8e9; }
 }
 .link-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .link-form .hint { font-size: 12px; color: var(--muted); }
-.panel-tabs { margin: 8px 0 12px; }
+.panel-tabs { margin: 8px 0 0; padding-bottom: 12px; }
 .panel-tabs .seg { display: flex; }
 .panel-tabs .seg button { flex: 1; }
 .panel[data-tab='json'] { width: min(480px, 100%); display: flex; flex-direction: column; }
@@ -110,7 +113,11 @@ body .customize[aria-expanded='true'] { color: #0c2a33; background: #dde8e9; }
 .panel input[type='color'] { width: 44px; height: 30px; padding: 2px; border: 0; border-radius: 8px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
 .panel .field .inline { align-items: center; }
 #group-add + .hint { margin-top: 8px; }
-.panel input.code { width: 84px; height: 30px; font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; flex: none; }
+.panel input.code { width: 96px; height: 30px; font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; flex: none; }
+.styles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+/* Each one is tried on a grey like the one of a photo. */
+.style { padding: 12px 8px; border: 0; border-radius: 10px; background: linear-gradient(160deg, #8d959b, #5d656b); color: var(--ink); text-shadow: var(--cast, none); font-size: 16px; font-weight: 700; cursor: pointer; }
+.style[aria-pressed='true'], .style:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .group-list { display: grid; gap: 8px; margin: 6px 0 10px; }
 .error { font-size: 12px; color: #d6455d; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; }

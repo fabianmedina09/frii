@@ -133,6 +133,22 @@ export interface Place {
   lat: number;
   lon: number;
 }
+/** A look for the text, ready to pick: its colour ('' follows the background) and its shadow. */
+export interface Style {
+  name: string;
+  textColor: string;
+  shadow: Shadow;
+  shadowColor: string;
+}
+export const MAX_STYLES = 8;
+/** The ones that come with the page. They live in the settings, so the JSON can change them. */
+export const DEFAULT_STYLES: readonly Style[] = [
+  { name: 'Frii Tools', textColor: '#162c84', shadow: 'strong', shadowColor: '#ffffff' },
+  { name: 'Frii', textColor: '#3fe3b4', shadow: 'strong', shadowColor: '#06343a' },
+  { name: 'Rosé', textColor: '#ffc4de', shadow: 'strong', shadowColor: '#6d1b4a' },
+  { name: 'Neutral', textColor: '', shadow: 'soft', shadowColor: '#000000' },
+];
+
 export interface Config {
   /** Which parts of the page show. */
   show: Record<Part, boolean>;
@@ -146,6 +162,10 @@ export interface Config {
   textColor: string;
   shadow: Shadow;
   shadowColor: string;
+  /** The looks offered to pick from. */
+  styles: Style[];
+  /** The icon of the browser tab: a picture, an https address or an emoji; empty for the one of Frii Tools. */
+  tabIcon: string;
   /** The whole icon, glass included. */
   iconSize: number;
   /** The logo inside it, as a percentage of the icon. */
@@ -162,6 +182,8 @@ export const DEFAULT_CONFIG: Config = {
   textColor: '',
   shadow: 'soft',
   shadowColor: '#000000',
+  styles: [...DEFAULT_STYLES],
+  tabIcon: '',
   iconSize: SIZES.iconSize[2],
   logoSize: SIZES.logoSize[2],
   gap: SIZES.gap[2],
@@ -181,6 +203,20 @@ const size = (value: unknown, [min, max, usual]: readonly [number, number, numbe
   typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : usual;
 
 /** The stored choices, with the usual value wherever one is missing or wrong. */
+const cleanLook = (raw: Partial<Record<keyof Style, unknown>>): Omit<Style, 'name'> => ({
+  textColor: isColor(raw.textColor) ? raw.textColor.toLowerCase() : '',
+  shadow: SHADOWS.includes(raw.shadow as Shadow) ? (raw.shadow as Shadow) : 'soft',
+  shadowColor: isColor(raw.shadowColor) ? raw.shadowColor.toLowerCase() : '#000000',
+});
+/** The styles to pick from: the usual ones when none were ever written, and an empty list is respected. */
+export function cleanStyles(value: unknown): Style[] {
+  if (!Array.isArray(value)) return [...DEFAULT_STYLES];
+  return value
+    .flatMap((raw: Partial<Record<keyof Style, unknown>> | null) => (typeof raw?.name === 'string' && raw.name.trim() !== '' ? [{ name: raw.name.trim().slice(0, 20), ...cleanLook(raw) }] : []))
+    .slice(0, MAX_STYLES);
+}
+export const wears = (config: Config, style: Style): boolean => config.textColor === style.textColor && config.shadow === style.shadow && config.shadowColor === style.shadowColor;
+
 export function cleanConfig(value: unknown): Config {
   const raw = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof Config, unknown>>;
   const shown = (typeof raw.show === 'object' && raw.show !== null ? raw.show : {}) as Record<string, unknown>;
@@ -193,9 +229,9 @@ export function cleanConfig(value: unknown): Config {
     unit: raw.unit === 'f' ? 'f' : 'c',
     ...(raw.place === null || place !== null ? { place } : {}),
     background: raw.background === 'none' ? 'none' : 'daily',
-    textColor: isColor(raw.textColor) ? raw.textColor.toLowerCase() : '',
-    shadow: SHADOWS.includes(raw.shadow as Shadow) ? (raw.shadow as Shadow) : DEFAULT_CONFIG.shadow,
-    shadowColor: isColor(raw.shadowColor) ? raw.shadowColor.toLowerCase() : DEFAULT_CONFIG.shadowColor,
+    ...cleanLook(raw),
+    styles: cleanStyles(raw.styles),
+    tabIcon: cleanIcon(raw.tabIcon),
     iconSize: size(raw.iconSize, SIZES.iconSize),
     logoSize: size(raw.logoSize, SIZES.logoSize),
     gap: size(raw.gap, SIZES.gap),
@@ -472,9 +508,15 @@ export function manifestLogos(value: unknown): Announced[] {
       : [{ href: icon.src, touch: true, ...(typeof icon.sizes === 'string' && { sizes: icon.sizes }), ...(typeof icon.type === 'string' && { type: icon.type }) }],
   );
 }
-/** A site that gave no logo is asked again after a week. */
+/** A site that gave no logo is asked again after an hour: it may only have been the connection. */
 export const noLogo = (now: number): string => `none:${now}`;
-export const askAgain = (kept: string, now: number): boolean => kept.startsWith('none:') && now - Number(kept.slice(5)) > 7 * 864e5;
+/** The plain favicon.ico, used when the better logo could not be had: shown, and looked for again a day later. */
+export const standInLogo = (picture: string, now: number): string => `small:${now}:${picture}`;
+export const keptLogo = (kept: string): string => (kept.startsWith('none:') ? '' : kept.replace(/^small:\d+:/, ''));
+export function askAgain(kept: string, now: number): boolean {
+  const mark = /^(none|small):(\d+)/.exec(kept);
+  return mark !== null && now - Number(mark[2]) > (mark[1] === 'none' ? 1 : 24) * 36e5;
+}
 
 /** key -> picture as a data address, or "none:<when>" for a site that gave none. */
 export type Icons = Record<string, string>;
@@ -485,7 +527,7 @@ export function cleanIcons(value: unknown, links: Link[]): Icons {
   const sites = new Set(links.flatMap((link) => [logoKey(link), siteOf(link.url)]));
   for (const [site, icon] of Object.entries(value)) {
     if (!sites.has(site) || typeof icon !== 'string' || icon.length > MAX_ICON_BYTES * 2) continue;
-    if (/^none:\d+$/.test(icon) || /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(icon)) out[site] = icon;
+    if (/^none:\d+$/.test(icon) || /^(small:\d+:)?data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(icon)) out[site] = icon;
   }
   return out;
 }

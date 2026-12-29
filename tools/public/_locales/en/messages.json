@@ -307,5 +307,17 @@
   },
   "logoSizeLabel": {
     "message": "Logo size"
+  },
+  "stylesNote": {
+    "message": "A style sets the colour, the shadow and its colour. You can edit them in the JSON tab, under \"styles\"."
+  },
+  "tabIconTitle": {
+    "message": "Tab icon"
+  },
+  "tabIconReset": {
+    "message": "Use the one of Frii Tools"
+  },
+  "tabIconNote": {
+    "message": "An https address, an emoji or a picture from your computer."
   }
 }
