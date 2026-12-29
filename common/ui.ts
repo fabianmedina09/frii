@@ -107,7 +107,7 @@ export function footer(text: FooterText, year = new Date().getFullYear()): HTMLE
   const about = document.createElement('span');
   about.id = 'about';
   about.textContent = text.about;
-  const legal = line(`© ${year} Frii · `, about, ' · ', link('license', text.license, `${SOURCE_URL}/blob/main/LICENSE`));
+  const legal = line(`© ${year} `, about, ' · ', link('license', text.license, `${SOURCE_URL}/blob/main/LICENSE`));
   legal.className = 'foot-legal';
   el.append(top, legal);
   return el;

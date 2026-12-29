@@ -18,6 +18,7 @@
     "build:tools": "wxt build tools",
     "build:tools:firefox": "wxt build tools -b firefox --mv3",
     "dev:tools": "wxt tools",
+    "preview": "node scripts/preview.mjs",
     "release": "node scripts/release.mjs",
     "store:assets": "node scripts/store-assets.mjs",
     "zip:tools": "wxt zip tools",
