@@ -77,8 +77,8 @@ export interface Config {
   /** Said after the greeting; empty for none. */
   name: string;
   unit: Unit;
-  /** Where the weather is for; null until a city is chosen. */
-  place: Place | null;
+  /** Where the weather is for: null when the person removed it, absent until a first city is found. */
+  place?: Place | null;
   background: Background;
 }
 
@@ -86,8 +86,7 @@ export const DEFAULT_CONFIG: Config = {
   show: { greeting: true, clock: true, date: true, weather: true, links: true },
   name: '',
   unit: 'c',
-  place: null,
-  background: 'none',
+  background: 'daily',
 };
 
 const inRange = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
@@ -105,12 +104,13 @@ export function cleanConfig(value: unknown): Config {
   const shown = (typeof raw.show === 'object' && raw.show !== null ? raw.show : {}) as Record<string, unknown>;
   const show = { ...DEFAULT_CONFIG.show };
   for (const part of PARTS) if (typeof shown[part] === 'boolean') show[part] = shown[part];
+  const place = cleanPlace(raw.place);
   return {
     show,
     name: typeof raw.name === 'string' ? raw.name.trim().slice(0, 30) : '',
     unit: raw.unit === 'f' ? 'f' : 'c',
-    place: cleanPlace(raw.place),
-    background: raw.background === 'daily' ? 'daily' : 'none',
+    ...(raw.place === null || place !== null ? { place } : {}),
+    background: raw.background === 'none' ? 'none' : 'daily',
   };
 }
 
@@ -156,12 +156,12 @@ export function importData(text: string): { config: Config | null; links: Link[]
   return links.length === 0 ? null : { config: null, links };
 }
 
-// ── Weather, from Open-Meteo: asked only when a city is chosen ──────────────
+// ── Weather, from Open-Meteo: for the city of the time zone until another is chosen ──
 export const WEATHER_KEY = 'weatherCache';
 export const WEATHER_MAX_AGE = 30 * 60 * 1000;
 
-export const geocodeUrl = (city: string, lang: string): string =>
-  `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city.trim())}&count=1&language=${lang}&format=json`;
+export const geocodeUrl = (city: string, lang: string, count = 1): string =>
+  `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city.trim())}&count=${count}&language=${lang}&format=json`;
 
 export const forecastUrl = (place: Place, unit: Unit): string =>
   `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code&temperature_unit=${unit === 'f' ? 'fahrenheit' : 'celsius'}`;
@@ -170,6 +170,32 @@ export const forecastUrl = (place: Place, unit: Unit): string =>
 export function parsePlace(answer: unknown): Place | null {
   const first = (answer as { results?: unknown[] } | null)?.results?.[0] as { name?: unknown; latitude?: unknown; longitude?: unknown } | undefined;
   return cleanPlace({ name: first?.name, lat: first?.latitude, lon: first?.longitude });
+}
+
+// A first city without asking for the location: the one that names the computer's time zone.
+/** Zones that browsers still report under the old name of their city. */
+const RENAMED: Record<string, string> = { Calcutta: 'Kolkata', Saigon: 'Ho Chi Minh City', Katmandu: 'Kathmandu', Rangoon: 'Yangon', Kiev: 'Kyiv' };
+/** "America/Argentina/Buenos_Aires" -> "Buenos Aires"; '' for a zone that names no city, like UTC. */
+export function zoneCity(zone: string): string {
+  if (!zone.includes('/') || zone.startsWith('Etc/')) return '';
+  const city = zone.slice(zone.lastIndexOf('/') + 1).replaceAll('_', ' ');
+  return RENAMED[city] ?? city;
+}
+/** One name for a zone that has several, as this browser writes it. */
+function sameZoneName(zone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return zone;
+  }
+}
+/** The first place of the answer inside that time zone: a namesake in another country does not count. */
+export function placeInZone(answer: unknown, zone: string): Place | null {
+  const results = (answer as { results?: unknown } | null)?.results;
+  if (!Array.isArray(results)) return null;
+  const home = sameZoneName(zone);
+  const match = results.find((r: { timezone?: unknown } | null) => typeof r?.timezone === 'string' && sameZoneName(r.timezone) === home);
+  return match === undefined ? null : parsePlace({ results: [match] });
 }
 
 export interface Weather {
@@ -268,7 +294,7 @@ export function freshWeather(cache: unknown, place: Place, unit: Unit, now: numb
   return parseWeather({ current: { temperature_2m: raw.temp, weather_code: raw.code } });
 }
 
-// ── Background: one photo a day, from Picsum, only when chosen ──────────────
+// ── Background: one photo a day, from Picsum, unless switched off ───────────
 /** The same photo all day: the day is the seed. */
 export function photoUrl(date: Date): string {
   const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

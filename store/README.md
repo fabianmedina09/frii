@@ -34,4 +34,8 @@ La tienda pide que cada extensión tenga [un solo propósito](https://developer.
 
 ## Versiones siguientes
 
-Subir el número en `package.json`, armar el zip y subirlo en "Paquete" del mismo elemento. Los textos solo se tocan si cambian.
+1. Subir el número en `package.json` (Frii) y en `tools/wxt.config.ts` (Frii Tools).
+2. Armar el zip y subirlo en "Paquete" > "Subir paquete nuevo" del mismo elemento.
+3. "Enviar a revisión". Los textos solo se tocan si cambian.
+
+Toda versión pasa por [revisión](https://developer.chrome.com/docs/webstore/review-process): suele tardar unos días y puede llegar a semanas. Mientras tanto sigue publicada la anterior. Al aprobarse, Chrome la instala solo a quienes ya tienen la extensión.

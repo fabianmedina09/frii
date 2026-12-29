@@ -72,10 +72,10 @@
     "message": "Personalizar la nueva pestaña"
   },
   "newTabSwitch": {
-    "message": "Reemplazar la página de inicio de Chrome"
+    "message": "Reemplazar página de inicio"
   },
   "tipNewTab": {
-    "message": "Cada pestaña nueva abrirá la página de Frii Tools, con reloj, clima y tus accesos rápidos, en lugar de la página de Google que trae Chrome. Se personaliza desde la misma página. Apagado, Chrome abre la suya."
+    "message": "Cada pestaña nueva abrirá la página de Frii Tools, con reloj, clima y tus accesos rápidos, en lugar de la página de Google que trae Chrome. Empieza con la foto del día y el clima de la ciudad de tu zona horaria, y ambos se cambian en la misma página. Apagado, Chrome abre la suya."
   },
   "greetMorning": {
     "message": "Buenos días"
@@ -156,7 +156,7 @@
     "message": "No encontré esa ciudad"
   },
   "weatherNote": {
-    "message": "El clima viene de Open-Meteo. Solo se consulta si escribes una ciudad."
+    "message": "El clima viene de Open-Meteo. Empieza con la ciudad de tu zona horaria; escribe otra o deja el campo vacío para no ver el clima."
   },
   "backgroundTitle": {
     "message": "Fondo"
@@ -171,7 +171,7 @@
     "message": "Foto del día"
   },
   "backgroundNote": {
-    "message": "La foto viene de Picsum. Solo se pide si eliges la foto del día."
+    "message": "La foto viene de Picsum. Solo se pide mientras esté elegida la foto del día."
   },
   "fileTitle": {
     "message": "Guardar o traer la configuración"

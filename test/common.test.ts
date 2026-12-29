@@ -97,7 +97,7 @@ describe('shared interface pieces', () => {
     expect(el.querySelector<HTMLAnchorElement>('#donate')?.href).toBe(DONATE_URL);
     expect(el.querySelector<HTMLAnchorElement>('#report')?.href).toBe(url);
     expect(el.textContent).toContain('Filtros del 2026-12-23');
-    expect(el.querySelector('.foot-legal')?.textContent).toBe('© 2026 Floki · Frii 0.0.1 · Licencia GPL-3.0');
+    expect(el.querySelector('.foot-legal')?.textContent).toBe('© 2026 Frii · Frii 0.0.1 · Licencia GPL-3.0');
     expect(el.querySelector('.foot-top')?.textContent).toBe('Filtros del 2026-12-23ApoyarReportar');
     expect(footer({ about: 'A', donate: 'd', report: 'r', reportUrl: url, license: 'l' }).querySelectorAll('p')).toHaveLength(2);
   });
