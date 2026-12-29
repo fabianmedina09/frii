@@ -13,7 +13,7 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
-  askAgain, bestLogos, knownLogo, logoKey, manifestLogos, noLogo, DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
+  MAX_ANNOUNCED, isPublicHost, askAgain, bestLogos, knownLogo, logoKey, manifestLogos, noLogo, DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
   freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, photoUrl, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
 } from '../tools/lib/newtab';
 import { getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
@@ -196,10 +196,22 @@ describe('groups of shortcuts', () => {
   });
   it('looks for the sharpest logo a site publishes', () => {
     const page = [{ href: '/16.png', sizes: '16x16' }, { href: '/touch.png', touch: true }, { href: '/144.png', sizes: '96x96 144x144' }, { href: '/f.ico' }, { href: 'http://x.co/a.png', sizes: '96x96' }, { href: 'https://', sizes: '96x96' }, { href: '/16.png', sizes: '16x16' }];
-    expect(bestLogos(page, 'https://a.co/x/')).toEqual(['https://a.co/144.png', 'https://a.co/touch.png', 'https://a.co/16.png', 'https://a.co/f.ico']);
-    expect(bestLogos([...page, { href: 'l.svg?v=1' }], 'https://a.co/x/')[0]).toBe('https://a.co/x/l.svg?v=1');
+    expect(bestLogos(page, 'https://a.co/x/', 'https://a.co')).toEqual(['https://a.co/144.png', 'https://a.co/touch.png', 'https://a.co/16.png', 'https://a.co/f.ico']);
+    expect(bestLogos([...page, { href: 'l.svg?v=1' }], 'https://a.co/x/', 'https://a.co')[0]).toBe('https://a.co/x/l.svg?v=1');
     expect(manifestLogos({ icons: [{ src: 'a.png', sizes: '192x192', type: 'image/png' }, { src: 'm.png', purpose: 'maskable' }, { src: 'b.png', purpose: 'any maskable' }, null, { src: 5 }] })).toEqual([{ href: 'a.png', touch: true, sizes: '192x192', type: 'image/png' }, { href: 'b.png', touch: true }]);
     expect([manifestLogos(null), manifestLogos({ icons: 'x' })]).toEqual([[], []]);
+  });
+  it('does not let a site send the page to the home network, or keep it busy', () => {
+    const host = (url: string) => new URL(url).hostname;
+    for (const inside of ['https://localhost', 'https://router', 'https://nas.local', 'https://x.home.arpa', 'https://127.0.0.1', 'https://2130706433', 'https://0x7f.1', 'https://10.0.0.1', 'https://172.20.1.1', 'https://192.168.1.1', 'https://169.254.169.254', 'https://100.64.0.1', 'https://0.0.0.0', 'https://[::1]', 'https://[::ffff:10.0.0.1]', 'https://nas.local.']) expect([inside, isPublicHost(host(inside))]).toEqual([inside, false]);
+    for (const outside of ['https://a.co', 'https://8.8.8.8', 'https://172.15.0.1', 'https://local.example.org']) expect([outside, isPublicHost(host(outside))]).toEqual([outside, true]);
+    expect(bestLogos([{ href: 'https://192.168.1.1/a.png' }, { href: 'https://cdn.co/b.png' }], 'https://a.co/', 'https://a.co')).toEqual(['https://cdn.co/b.png']);
+    // The person's own server can still show its own logo.
+    expect(bestLogos([{ href: '/a.png' }], 'https://192.168.1.5/', 'https://192.168.1.5')).toEqual(['https://192.168.1.5/a.png']);
+    const start = performance.now();
+    const many = Array.from({ length: 5000 }, (_, i) => ({ href: `/${i}.png`, sizes: '1'.repeat(100_000) }));
+    expect(bestLogos(many, 'https://a.co/', 'https://a.co')).toHaveLength(MAX_ANNOUNCED);
+    expect(performance.now() - start).toBeLessThan(500);
   });
   it('knows where the logo is for sites that hide it behind a sign-in', () => {
     expect(knownLogo('https://calendar.google.com/calendar/u/1/r')).toContain('calendar');

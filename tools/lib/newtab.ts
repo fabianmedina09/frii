@@ -423,19 +423,39 @@ export interface Announced {
   /** An opaque square meant for phones: good, but one with a clear background looks better on glass. */
   touch?: boolean;
 }
-/** The addresses of the best logos first: drawings, then sizes that stay sharp, then the rest. */
-export function bestLogos(announced: Announced[], base: string): string[] {
+/** Whether an address is out on the internet, and not the person's computer or home network. */
+export function isPublicHost(host: string): boolean {
+  // URL writes every form of an IPv4 address as four numbers, and IPv6 between brackets.
+  if (host.startsWith('[')) return false;
+  const name = host.toLowerCase().replace(/\.$/, '');
+  const ip = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(name);
+  if (ip !== null) {
+    const [a, b] = [Number(ip[1]), Number(ip[2])];
+    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)));
+  }
+  return name.includes('.') && !/\.(local|localhost|internal|intranet|lan|home|corp|home\.arpa)$/.test(name);
+}
+/** More than any real page announces; the rest is not looked at. */
+export const MAX_ANNOUNCED = 40;
+/**
+ * The addresses of the best logos first: drawings, then sizes that stay sharp, then the rest.
+ * What a page announces is not trusted: only public https addresses, or the site itself.
+ */
+export function bestLogos(announced: Announced[], base: string, site: string): string[] {
   const score = ({ href, sizes = '', type = '', touch = false }: Announced): number => {
     if (type.includes('svg') || sizes === 'any' || /\.svg(\?|$)/.test(href)) return 2000;
-    const side = Math.max(0, ...[...sizes.matchAll(/(\d+)x\d+/gi)].map((m) => Number(m[1]))) || (touch ? 180 : 0);
+    const side = Math.max(0, ...[...sizes.slice(0, 200).matchAll(/\b(\d{1,5})x\d{1,5}\b/gi)].map((m) => Number(m[1]))) || (touch ? 180 : 0);
     return (side >= 96 ? 1500 - side : side) - (touch ? 300 : 0);
   };
-  return [...announced]
-    .sort((a, b) => score(b) - score(a))
+  return announced
+    .slice(0, MAX_ANNOUNCED)
+    .filter(({ href }) => href.length <= 2000)
+    .map((logo) => ({ href: logo.href, score: score(logo) }))
+    .sort((a, b) => b.score - a.score)
     .flatMap(({ href }) => {
       try {
         const url = new URL(href, base);
-        return url.protocol === 'https:' ? [url.href] : [];
+        return url.protocol === 'https:' && (url.origin === site || isPublicHost(url.hostname)) ? [url.href] : [];
       } catch {
         return [];
       }
@@ -446,7 +466,7 @@ export function bestLogos(announced: Announced[], base: string): string[] {
 export function manifestLogos(value: unknown): Announced[] {
   const icons = (value as { icons?: unknown } | null)?.icons;
   if (!Array.isArray(icons)) return [];
-  return icons.flatMap((icon: { src?: unknown; sizes?: unknown; type?: unknown; purpose?: unknown } | null) =>
+  return icons.slice(0, MAX_ANNOUNCED).flatMap((icon: { src?: unknown; sizes?: unknown; type?: unknown; purpose?: unknown } | null) =>
     typeof icon?.src !== 'string' || (typeof icon.purpose === 'string' && !icon.purpose.includes('any'))
       ? []
       : [{ href: icon.src, touch: true, ...(typeof icon.sizes === 'string' && { sizes: icon.sizes }), ...(typeof icon.type === 'string' && { type: icon.type }) }],

@@ -3,7 +3,7 @@ import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
 import { getSync, setSync, stable } from '../../../common/sync';
 import {
-  BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, askAgain, bestLogos, brokenLine, cleanIcon,
+  MAX_ANNOUNCED, BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, askAgain, bestLogos, brokenLine, cleanIcon,
   cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, knownLogo, linkFrom, manifestLogos, moveLink, noLogo, parsePlace, placeInZone, parseWeather, photoUrl,
   siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, withLinks, zoneCity,
   type Announced, type Background, type Brought, type Config, type Group, type Link, type Shadow, type Unit,
@@ -149,9 +149,10 @@ async function start(): Promise<void> {
   const unknown = load(iconUrl(UNKNOWN_SITE)).then((img) => (img === null ? null : pixels(img)));
   let icons = cleanIcons((await browser.storage.local.get(ICONS_KEY))[ICONS_KEY], allLinks(groups));
   /** Reads an answer up to a size. A site cannot keep the page waiting or hand it more than that. */
-  async function read(url: string, max: number, accept: (type: string) => boolean, partial = false): Promise<{ blob: Blob; url: string } | null> {
+  // An address a page announced may not send the request somewhere else.
+  async function read(url: string, max: number, accept: (type: string) => boolean, { partial = false, announced = false } = {}): Promise<{ blob: Blob; url: string } | null> {
     try {
-      const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const response = await fetch(url, { redirect: announced ? 'error' : 'follow', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(8000) });
       const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
       if (!response.ok || !accept(type) || response.body === null) return null;
       const reader = response.body.getReader();
@@ -172,8 +173,8 @@ async function start(): Promise<void> {
     }
   }
   /** A picture as text to keep, or ''. */
-  async function picture(url: string): Promise<string> {
-    const found = await read(url, MAX_ICON_BYTES, (type) => type.startsWith('image/'));
+  async function picture(url: string, announced = false): Promise<string> {
+    const found = await read(url, MAX_ICON_BYTES, (type) => type.startsWith('image/'), { announced });
     if (found === null) return '';
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -184,7 +185,7 @@ async function start(): Promise<void> {
   }
   /** The best logo a site publishes: its home page and its manifest say where they are. */
   async function sitePicture(site: string): Promise<string> {
-    const home = await read(`${site}/`, 600_000, (type) => type === 'text/html', true);
+    const home = await read(`${site}/`, 600_000, (type) => type === 'text/html', { partial: true });
     let announced: Announced[] = [];
     let base = `${site}/`;
     if (home !== null) {
@@ -192,13 +193,14 @@ async function start(): Promise<void> {
       // Parsed as text: nothing in it runs or loads.
       const page = new DOMParser().parseFromString(await home.blob.text(), 'text/html');
       for (const el of page.querySelectorAll('link[rel][href]')) {
+        if (announced.length >= MAX_ANNOUNCED) break;
         const rel = (el.getAttribute('rel') ?? '').toLowerCase().split(/\s+/);
         if (!rel.includes('icon') && !rel.some((r) => r.startsWith('apple-touch-icon'))) continue;
         announced.push({ href: el.getAttribute('href') ?? '', sizes: el.getAttribute('sizes') ?? '', type: el.getAttribute('type') ?? '', touch: !rel.includes('icon') });
       }
       const manifest = page.querySelector('link[rel="manifest"][href]')?.getAttribute('href');
-      const [address] = manifest == null ? [] : bestLogos([{ href: manifest }], base);
-      const text = address === undefined ? null : await read(address, 200_000, () => true);
+      const [address] = manifest == null ? [] : bestLogos([{ href: manifest }], base, site);
+      const text = address === undefined ? null : await read(address, 200_000, () => true, { announced: true });
       if (address !== undefined && text !== null) {
         try {
           announced = [...announced, ...manifestLogos(JSON.parse(await text.blob.text())).map((logo) => ({ ...logo, href: new URL(logo.href, address).href }))];
@@ -207,8 +209,8 @@ async function start(): Promise<void> {
         }
       }
     }
-    for (const url of [...bestLogos(announced, base).slice(0, 4), siteIconUrl(site)]) {
-      const found = await picture(url);
+    for (const url of [...bestLogos(announced, base, site).slice(0, 4), siteIconUrl(site)]) {
+      const found = await picture(url, url !== siteIconUrl(site));
       if (found !== '' && (await load(found)) !== null) return found;
     }
     return '';
