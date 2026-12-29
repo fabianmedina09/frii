@@ -35,8 +35,9 @@ La tienda pide que cada extensión tenga [un solo propósito](https://developer.
 ## Versiones siguientes
 
 1. Subir el número en `package.json` (Frii) y en `tools/wxt.config.ts` (Frii Tools).
-2. Mezclar a `main`: solo se envía lo que está ahí.
-3. Ver qué se enviaría y enviarlo. Sin `--apply` solo muestra; con `--apply` repite las comprobaciones del CI, empaqueta y envía a revisión.
+2. Ver cómo quedó, antes de mezclar: `pnpm build && pnpm build:tools && pnpm preview` deja pantallazos en `local/preview/`, y `pnpm preview --open` abre una ventana aparte con las dos extensiones para probarlas.
+3. Mezclar a `main`: solo se envía lo que está ahí.
+4. Ver qué se enviaría y enviarlo. Sin `--apply` solo muestra; con `--apply` repite las comprobaciones del CI, empaqueta y envía a revisión.
 
 ```bash
 pnpm release
