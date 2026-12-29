@@ -2,14 +2,26 @@
 // clock and the quick links the person saves; nothing here reads the network.
 
 export const NEWTAB_KEY = 'newtab';
+/** The single list of earlier versions; now each group has its own. */
 export const LINKS_KEY = 'links';
-export const MAX_LINKS = 12;
+export const GROUPS_KEY = 'groups';
+export const ACTIVE_KEY = 'activeGroup';
+/** What fits under the clock without the page having to scroll. */
+export const MAX_LINKS = 20;
+export const MAX_GROUPS = 6;
 /** Where a new tab goes while the page is off: the browser's own. */
 export const BROWSER_NEWTAB = 'chrome://new-tab-page';
 
 export interface Link {
   name: string;
   url: string;
+  /** The person's own logo: an https picture, a picture inside the text ("data:image/…") or an emoji. */
+  icon?: string;
+}
+export interface Group {
+  /** Empty for the first one until it is named. */
+  name: string;
+  links: Link[];
 }
 
 /** The message key of the greeting for an hour of the day. */
@@ -43,21 +55,67 @@ export function linkFrom(name: string, address: string): Link | null {
   return { name: label === '' ? url.hostname.replace(/^www\./, '') : label, url: url.href };
 }
 
+/** Room for a small picture written inside the settings, so they still fit in the shared copy. */
+export const MAX_OWN_ICON = 12_000;
+/** A logo the person chose, or '' when it is none of the kinds allowed. */
+export function cleanIcon(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const text = value.trim();
+  if (/^data:image\/(png|svg\+xml|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(text)) return text.length <= MAX_OWN_ICON ? text : '';
+  if (text.startsWith('https://')) return text.length <= 2000 && URL.canParse(text) ? new URL(text).href : '';
+  return text !== '' && [...new Intl.Segmenter().segment(text)].length <= 2 ? text : '';
+}
+
 /** Keeps only well-formed links to web pages, up to the limit. Stored data is not trusted blindly. */
 export function cleanLinks(value: unknown): Link[] {
   if (!Array.isArray(value)) return [];
   const out: Link[] = [];
   for (const item of value) {
-    const raw = item as { name?: unknown; url?: unknown } | null;
+    const raw = item as { name?: unknown; url?: unknown; icon?: unknown } | null;
     if (typeof raw?.name !== 'string' || typeof raw.url !== 'string') continue;
     const link = linkFrom(raw.name, raw.url);
-    if (link !== null && out.length < MAX_LINKS) out.push(link);
+    const icon = cleanIcon(raw.icon);
+    if (link !== null && out.length < MAX_LINKS) out.push(icon === '' ? link : { ...link, icon });
   }
   return out;
 }
 
-export const addLink = (links: Link[], link: Link): Link[] => cleanLinks([...links, link]);
-export const removeLink = (links: Link[], index: number): Link[] => links.filter((_, i) => i !== index);
+// ── Groups of shortcuts ─────────────────────────────────────────────────────
+/** Well-formed groups, up to the limit; there is always at least one. */
+export function cleanGroups(value: unknown): Group[] {
+  const out: Group[] = [];
+  for (const item of Array.isArray(value) ? value : []) {
+    const raw = item as { name?: unknown; links?: unknown } | null;
+    if (typeof raw !== 'object' || raw === null || out.length >= MAX_GROUPS) continue;
+    out.push({ name: typeof raw.name === 'string' ? raw.name.trim().slice(0, 20) : '', links: cleanLinks(raw.links) });
+  }
+  return out.length === 0 ? [{ name: '', links: [] }] : out;
+}
+export const allLinks = (groups: Group[]): Link[] => groups.flatMap((group) => group.links);
+/** The groups with the links of one changed. */
+export const withLinks = (groups: Group[], index: number, links: Link[]): Group[] => groups.map((group, i) => (i === index ? { ...group, links } : group));
+/** Puts a link in the place of another, or at the end; also into another group while it has room. */
+export function moveLink(groups: Group[], from: { group: number; index: number }, to: { group: number; index?: number }): Group[] {
+  const link = groups[from.group]?.links[from.index];
+  const target = groups[to.group];
+  if (link === undefined || target === undefined || (from.group !== to.group && target.links.length >= MAX_LINKS)) return groups;
+  const taken = withLinks(groups, from.group, (groups[from.group] as Group).links.filter((_, i) => i !== from.index));
+  const links = [...(taken[to.group] as Group).links];
+  links.splice(to.index ?? links.length, 0, link);
+  return withLinks(taken, to.group, links);
+}
+/** What two computers had before they met: the shared groups, plus the groups and links only this one had. */
+export function mergeGroups(shared: unknown, local: unknown): Group[] {
+  const out = cleanGroups(shared);
+  for (const group of cleanGroups(local)) {
+    const same = out.find((other) => other.name === group.name);
+    const known = new Set(allLinks(out).map((link) => link.url));
+    const extra = group.links.filter((link) => !known.has(link.url));
+    if (same !== undefined) same.links = cleanLinks([...same.links, ...extra]);
+    else if (extra.length !== 0) out.push({ name: group.name, links: extra });
+  }
+  return cleanGroups(out);
+}
 
 // ── What the person chooses ─────────────────────────────────────────────────
 export const CONFIG_KEY = 'newtabConfig';
@@ -65,6 +123,10 @@ export const PARTS = ['greeting', 'clock', 'date', 'weather', 'links'] as const;
 export type Part = (typeof PARTS)[number];
 export type Unit = 'c' | 'f';
 export type Background = 'none' | 'daily';
+export const SHADOWS = ['none', 'soft', 'strong'] as const;
+export type Shadow = (typeof SHADOWS)[number];
+/** Smallest, largest and first value of each size, in pixels. */
+export const SIZES = { iconSize: [36, 80, 52], gap: [0, 48, 12] } as const;
 
 export interface Place {
   name: string;
@@ -80,6 +142,13 @@ export interface Config {
   /** Where the weather is for: null when the person removed it, absent until a first city is found. */
   place?: Place | null;
   background: Background;
+  /** Colour of the greeting, the clock, the date and the names; empty to follow the background. */
+  textColor: string;
+  shadow: Shadow;
+  shadowColor: string;
+  iconSize: number;
+  /** Space between shortcuts. */
+  gap: number;
 }
 
 export const DEFAULT_CONFIG: Config = {
@@ -87,6 +156,11 @@ export const DEFAULT_CONFIG: Config = {
   name: '',
   unit: 'c',
   background: 'daily',
+  textColor: '',
+  shadow: 'soft',
+  shadowColor: '#000000',
+  iconSize: SIZES.iconSize[2],
+  gap: SIZES.gap[2],
 };
 
 const inRange = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
@@ -97,6 +171,10 @@ export function cleanPlace(value: unknown): Place | null {
   if (typeof raw?.name !== 'string' || raw.name.trim() === '' || !inRange(raw.lat, -90, 90) || !inRange(raw.lon, -180, 180)) return null;
   return { name: raw.name.trim().slice(0, 60), lat: raw.lat, lon: raw.lon };
 }
+
+const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const size = (value: unknown, [min, max, usual]: readonly [number, number, number]): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : usual;
 
 /** The stored choices, with the usual value wherever one is missing or wrong. */
 export function cleanConfig(value: unknown): Config {
@@ -111,6 +189,11 @@ export function cleanConfig(value: unknown): Config {
     unit: raw.unit === 'f' ? 'f' : 'c',
     ...(raw.place === null || place !== null ? { place } : {}),
     background: raw.background === 'none' ? 'none' : 'daily',
+    textColor: isColor(raw.textColor) ? raw.textColor.toLowerCase() : '',
+    shadow: SHADOWS.includes(raw.shadow as Shadow) ? (raw.shadow as Shadow) : DEFAULT_CONFIG.shadow,
+    shadowColor: isColor(raw.shadowColor) ? raw.shadowColor.toLowerCase() : DEFAULT_CONFIG.shadowColor,
+    iconSize: size(raw.iconSize, SIZES.iconSize),
+    gap: size(raw.gap, SIZES.gap),
   };
 }
 
@@ -120,12 +203,12 @@ export const greetingText = (greeting: string, name: string): string => (name ==
 // ── A file to keep or move the page ─────────────────────────────────────────
 export interface Saved {
   frii: 'newtab';
-  version: 1;
+  version: 2;
   config: Config;
-  links: Link[];
+  groups: Group[];
 }
 
-export const exportData = (config: Config, links: Link[]): Saved => ({ frii: 'newtab', version: 1, config: cleanConfig(config), links: cleanLinks(links) });
+export const exportData = (config: Config, groups: Group[]): Saved => ({ frii: 'newtab', version: 2, config: cleanConfig(config), groups: cleanGroups(groups) });
 
 /** The shortcuts inside a file exported by Bonjourr: its entries named "links…", in their order. */
 export function bonjourrLinks(data: Record<string, unknown>): Link[] {
@@ -138,11 +221,20 @@ export function bonjourrLinks(data: Record<string, unknown>): Link[] {
   return cleanLinks(found.sort((a, b) => a.order - b.order));
 }
 
-/**
- * What a file brings: a file of this page brings choices and shortcuts; one from Bonjourr,
- * its shortcuts only. Null when the text is neither.
- */
-export function importData(text: string): { config: Config | null; links: Link[] } | null {
+export interface Brought {
+  /** Null when the text says nothing about it: what is there stays. */
+  config: Config | null;
+  /** All the groups, from a file or text of this page. */
+  groups: Group[] | null;
+  /** One list, from an earlier version or from Bonjourr: it goes to the open group. */
+  links: Link[] | null;
+  /** Shortcuts left out: without a web address, or over the limit. */
+  dropped: number;
+}
+const sizeOf = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
+
+/** What a text brings: the settings of this page, or the shortcuts of Bonjourr. Null when it is neither. */
+export function importData(text: string): Brought | null {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -151,9 +243,35 @@ export function importData(text: string): { config: Config | null; links: Link[]
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
   const raw = data as Record<string, unknown>;
-  if (raw.frii === 'newtab') return { config: cleanConfig(raw.config), links: cleanLinks(raw.links) };
-  const links = bonjourrLinks(raw);
-  return links.length === 0 ? null : { config: null, links };
+  if (raw.frii !== 'newtab') {
+    const links = bonjourrLinks(raw);
+    return links.length === 0 ? null : { config: null, groups: null, links, dropped: 0 };
+  }
+  const config = typeof raw.config === 'object' && raw.config !== null ? cleanConfig(raw.config) : null;
+  if (Array.isArray(raw.groups)) {
+    const groups = cleanGroups(raw.groups);
+    const written = raw.groups.reduce((sum: number, group: { links?: unknown } | null) => sum + sizeOf(group?.links), 0);
+    return { config, groups, links: null, dropped: written - allLinks(groups).length };
+  }
+  if (Array.isArray(raw.links)) {
+    const links = cleanLinks(raw.links);
+    return { config, groups: null, links, dropped: raw.links.length - links.length };
+  }
+  return config === null ? null : { config, groups: null, links: null, dropped: 0 };
+}
+
+/** The line where a JSON text stops making sense, or 0 when it is well written. */
+export function brokenLine(text: string): number {
+  try {
+    JSON.parse(text);
+    return 0;
+  } catch (error) {
+    const message = String(error);
+    const line = /line (\d+)/.exec(message);
+    if (line !== null) return Number(line[1]);
+    const position = /position (\d+)/.exec(message);
+    return text.slice(0, position === null ? text.length : Number(position[1])).split('\n').length;
+  }
 }
 
 // ── Weather, from Open-Meteo: for the city of the time zone until another is chosen ──
@@ -270,7 +388,8 @@ export type Icons = Record<string, string>;
 export function cleanIcons(value: unknown, links: Link[]): Icons {
   const out: Icons = {};
   if (typeof value !== 'object' || value === null) return out;
-  const sites = new Set(links.map((link) => siteOf(link.url)));
+  // Kept under the site, or under the address of the logo the person chose.
+  const sites = new Set(links.map((link) => (link.icon?.startsWith('https://') ? link.icon : siteOf(link.url))));
   for (const [site, icon] of Object.entries(value)) {
     if (!sites.has(site) || typeof icon !== 'string' || icon.length > MAX_ICON_BYTES * 2) continue;
     if (icon === '' || /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(icon)) out[site] = icon;

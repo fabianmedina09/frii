@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { loadTranslator, setLang } from '../../../common/i18n';
+import { getSync, setSync } from '../../../common/sync';
 import { explain, footer, languageControl, reportUrl } from '../../../common/ui';
 import { formats, inkFor } from '../../lib/color';
 import { SECTIONS, moveBefore, toggled, type Layout, type Section } from '../../lib/layout';
@@ -27,6 +28,11 @@ settingsToggle.addEventListener('click', () => {
   $('sections').hidden = open;
   settingsToggle.setAttribute('aria-expanded', String(open));
 });
+$('sync-label').textContent = t('syncPopup');
+explain($('sync-label'), t('syncNote'));
+const syncSwitch = $<HTMLInputElement>('sync');
+syncSwitch.checked = await getSync();
+syncSwitch.addEventListener('change', () => void setSync(syncSwitch.checked));
 $('language-label').textContent = t('language');
 $('language').append(
   languageControl(lang, async (next) => {

@@ -4,7 +4,8 @@ const local = vi.hoisted(() => {
   const data: Record<string, unknown> = {};
   return {
     data,
-    get: async (key: string) => (key in data ? { [key]: data[key] } : {}),
+    get: async (keys: string | string[]) => Object.fromEntries([keys].flat().filter((k) => k in data).map((k) => [k, data[k]])),
+    remove: async (key: string) => void delete data[key],
     set: async (items: Record<string, unknown>) => void Object.assign(data, items),
   };
 });
@@ -12,10 +13,10 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
-  DEFAULT_CONFIG, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, addLink, bonjourrLinks, cleanConfig, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
-  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, placeInZone, parseWeather, photoUrl, removeLink, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
+  DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
+  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, photoUrl, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
 } from '../tools/lib/newtab';
-import { getColors, getConfig, getLinks, getNewTab, getSpeedKeys, getTools, rememberColor, setConfig, setLinks, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
+import { getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
 import { cleanTools, scriptsFor } from '../tools/lib/tools';
 
@@ -151,6 +152,50 @@ describe('colour', () => {
   });
 });
 
+const A = { name: 'A', url: 'https://a.co/' };
+const B = { name: 'B', url: 'https://b.co/' };
+const C = { name: 'C', url: 'https://c.co/' };
+
+describe('groups of shortcuts', () => {
+  it('keeps well-formed groups up to the limit, and always one', () => {
+    for (const none of [null, 'x', [], [null, 5]]) expect(cleanGroups(none)).toEqual([{ name: '', links: [] }]);
+    expect(cleanGroups([{ name: 'n'.repeat(30), links: [A, 'x'] }, { name: 7 }])).toEqual([{ name: 'n'.repeat(20), links: [A] }, { name: '', links: [] }]);
+    expect(cleanGroups(Array.from({ length: MAX_GROUPS + 2 }, () => ({ name: 'g', links: [] })))).toHaveLength(MAX_GROUPS);
+  });
+  it('turns the list of an earlier version into the first group, once', async () => {
+    delete local.data.groups;
+    local.data.links = [A, B];
+    expect(await getGroups()).toEqual([{ name: '', links: [A, B] }]);
+    await moveOldLinks();
+    expect(local.data.groups).toEqual([{ name: '', links: [A, B] }]);
+    expect('links' in local.data).toBe(false);
+    await moveOldLinks();
+    local.data.links = [C];
+    await moveOldLinks();
+    expect(await getGroups()).toEqual([{ name: '', links: [A, B] }]);
+    delete local.data.groups;
+  });
+  it('moves a shortcut inside its group or to another one with room', () => {
+    const groups = [{ name: 'x', links: [A, B, C] }, { name: 'y', links: [] }];
+    expect(moveLink(groups, { group: 0, index: 2 }, { group: 0, index: 0 })[0]?.links).toEqual([C, A, B]);
+    expect(moveLink(groups, { group: 0, index: 0 }, { group: 0, index: 2 })[0]?.links).toEqual([B, C, A]);
+    expect(moveLink(groups, { group: 0, index: 1 }, { group: 1 }).map((g) => g.links)).toEqual([[A, C], [B]]);
+    const full = [{ name: 'x', links: [A] }, { name: 'y', links: Array.from({ length: MAX_LINKS }, () => B) }];
+    expect(moveLink(full, { group: 0, index: 0 }, { group: 1 })).toBe(full);
+    expect(moveLink(groups, { group: 0, index: 9 }, { group: 1 })).toBe(groups);
+  });
+  it('joins the groups of two computers without repeating a shortcut', () => {
+    expect(mergeGroups([{ name: 'Home', links: [A] }], [{ name: 'Home', links: [A, B] }, { name: 'Work', links: [C] }, { name: 'Old', links: [A] }])).toEqual([{ name: 'Home', links: [A, B] }, { name: 'Work', links: [C] }]);
+  });
+  it('takes a logo of the person: a picture, an https address or an emoji', () => {
+    const png = 'data:image/png;base64,AAAA';
+    expect([png, ' https://a.co/l.png ', '🏠', '👩‍💻', 'Fm'].map(cleanIcon)).toEqual([png, 'https://a.co/l.png', '🏠', '👩‍💻', 'Fm']);
+    for (const bad of [null, '', 'http://a.co/l.png', 'javascript:alert(1)', 'data:text/html;base64,AAAA', `data:image/png;base64,${'A'.repeat(MAX_OWN_ICON)}`, 'https://', 'three']) expect(cleanIcon(bad)).toBe('');
+    expect(cleanLinks([{ ...A, icon: '🏠' }, { ...B, icon: 'javascript:1' }])).toEqual([{ ...A, icon: '🏠' }, B]);
+    expect(cleanIcons({ 'https://a.co/l.png': png, 'https://a.co': png }, [{ ...A, icon: 'https://a.co/l.png' }])).toEqual({ 'https://a.co/l.png': png });
+  });
+});
+
 describe('new tab page', () => {
   it('greets by the hour', () => {
     expect([4, 5, 11, 12, 18, 19, 23].map(greetingKey)).toEqual(['greetEvening', 'greetMorning', 'greetMorning', 'greetAfternoon', 'greetAfternoon', 'greetEvening', 'greetEvening']);
@@ -172,30 +217,34 @@ describe('new tab page', () => {
     expect(cleanLinks([{ name: 'A', url: 'https://a.co/' }, { name: 'B', url: 'javascript:1' }, null, { name: 1, url: 'https://b.co' }])).toEqual([{ name: 'A', url: 'https://a.co/' }]);
     const many = Array.from({ length: MAX_LINKS + 3 }, (_, i) => ({ name: `n${i}`, url: `https://s${i}.example.org/` }));
     expect(cleanLinks(many)).toHaveLength(MAX_LINKS);
-    const two = addLink([{ name: 'A', url: 'https://a.co/' }], { name: 'B', url: 'https://b.co/' });
-    expect(two.map((l) => l.name)).toEqual(['A', 'B']);
-    expect(removeLink(two, 0)).toEqual([{ name: 'B', url: 'https://b.co/' }]);
   });
   it('is off until chosen, and remembers the shortcuts', async () => {
     expect(await getNewTab()).toBe(false);
     await setNewTab(true);
     expect(await getNewTab()).toBe(true);
     await setNewTab(false);
-    expect(await getLinks()).toEqual([]);
-    expect(await setLinks([{ name: 'A', url: 'https://a.co/' }, { name: 'B', url: 'ftp://b.co' }])).toEqual([{ name: 'A', url: 'https://a.co/' }]);
-    expect(await getLinks()).toEqual([{ name: 'A', url: 'https://a.co/' }]);
+    expect(await getGroups()).toEqual([{ name: '', links: [] }]);
+    expect(await setGroups([{ name: ' Work ', links: [A, { name: 'B', url: 'ftp://b.co' }] }])).toEqual([{ name: 'Work', links: [A] }]);
+    expect(await getGroups()).toEqual([{ name: 'Work', links: [A] }]);
+    expect(await getActive()).toBe(0);
+    await setActive(2);
+    expect(await getActive()).toBe(2);
+    await setActive(-1);
+    expect(await getActive()).toBe(0);
   });
   it('keeps the choices, with the usual value where one is missing or wrong', async () => {
     expect(cleanConfig(null)).toEqual(DEFAULT_CONFIG);
     const place = { name: 'Lisboa', lat: 38.72, lon: -9.13 };
     expect(cleanConfig({ show: { clock: false, other: true, date: 'no' }, name: '  Ana  ', unit: 'f', place, background: 'daily' })).toEqual({
+      ...DEFAULT_CONFIG,
       show: { ...DEFAULT_CONFIG.show, clock: false },
       name: 'Ana',
       unit: 'f',
       place,
-      background: 'daily',
     });
     expect(cleanConfig({ unit: 'k', background: 'https://x', place: { name: 'X', lat: 200, lon: 0 }, name: 5 })).toEqual(DEFAULT_CONFIG);
+    expect(cleanConfig({ textColor: '#FFAA00', shadow: 'strong', shadowColor: '#112233', iconSize: 500, gap: -4 })).toEqual({ ...DEFAULT_CONFIG, textColor: '#ffaa00', shadow: 'strong', shadowColor: '#112233', iconSize: 80, gap: 0 });
+    expect(cleanConfig({ textColor: 'red', shadow: 'huge', shadowColor: 'url(x)', iconSize: '60', gap: Number.NaN })).toEqual(DEFAULT_CONFIG);
     expect([cleanPlace(null), cleanPlace({ name: ' ', lat: 1, lon: 1 }), cleanPlace({ name: 'X', lat: 1, lon: 'a' })]).toEqual([null, null, null]);
     expect(greetingText('Buenos días', '')).toBe('Buenos días');
     expect(greetingText('Buenos días', 'Ana')).toBe('Buenos días, Ana');
@@ -205,13 +254,19 @@ describe('new tab page', () => {
     await setConfig(DEFAULT_CONFIG);
   });
   it('saves everything to a file and reads it back, and takes the shortcuts of a Bonjourr file', () => {
-    const links = [{ name: 'A', url: 'https://a.co/' }];
+    const groups = [{ name: 'Home', links: [A] }, { name: 'Work', links: [] }];
     const config = { ...DEFAULT_CONFIG, name: 'Ana' };
-    const file = JSON.stringify(exportData(config, links));
-    expect(importData(file)).toEqual({ config, links });
+    const file = JSON.stringify(exportData(config, groups));
+    expect(importData(file)).toEqual({ config, groups, links: null, dropped: 0 });
+    // A file of the first version brings one list; a text without some part leaves that part alone.
+    expect(importData(JSON.stringify({ frii: 'newtab', version: 1, config, links: [A, { name: 'x', url: '' }] }))).toEqual({ config, groups: null, links: [A], dropped: 1 });
+    expect(importData(JSON.stringify({ frii: 'newtab', groups: [{ name: 'G', links: [A, { name: 'x', url: 'https://' }] }, null] }))).toEqual({ config: null, groups: [{ name: 'G', links: [A] }], links: null, dropped: 1 });
+    expect(importData('{"frii":"newtab","config":{}}')).toEqual({ config: DEFAULT_CONFIG, groups: null, links: null, dropped: 0 });
+    expect(importData('{"frii":"newtab"}')).toBeNull();
+    expect([brokenLine('{}'), brokenLine('{\n  "a": 1\n  "b": 2\n}'), brokenLine('{\n"a": 1,\n')]).toEqual([0, 3, 3]);
     const bonjourr = { about: { version: '22.3.0' }, linksb: { order: 1, title: 'B', url: 'https://b.co' }, linksa: { order: 0, title: '', url: 'a.co' }, linksf: { order: 2, folder: true, title: 'F', url: 'x' }, links9: { title: 'no address' }, other: { url: 'https://c.co', title: 'C' } };
     expect(bonjourrLinks(bonjourr)).toEqual([{ name: 'a.co', url: 'https://a.co/' }, { name: 'B', url: 'https://b.co/' }]);
-    expect(importData(JSON.stringify(bonjourr))).toEqual({ config: null, links: [{ name: 'a.co', url: 'https://a.co/' }, { name: 'B', url: 'https://b.co/' }] });
+    expect(importData(JSON.stringify(bonjourr))).toEqual({ config: null, groups: null, dropped: 0, links: [{ name: 'a.co', url: 'https://a.co/' }, { name: 'B', url: 'https://b.co/' }] });
     for (const bad of ['', 'not json', '[]', '5', 'null', '{}', '{"about":{}}']) expect(importData(bad)).toBeNull();
   });
   it('asks the weather service for a city and reads its answer', () => {

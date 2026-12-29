@@ -15,10 +15,14 @@
       <time id="clock" class="clock"></time>
       <p id="date" class="date"></p>
       <p id="weather" class="weather" hidden><svg id="sky" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="sky-path" /></svg><span id="weather-text"></span></p>
+      <div id="groups" class="groups" hidden></div>
       <div id="links" class="links"></div>
       <form id="link-form" class="link-form card" hidden>
         <label><span id="link-name-label"></span><input id="link-name" type="text" maxlength="40" /></label>
         <label><span id="link-url-label"></span><input id="link-url" type="text" inputmode="url" required /></label>
+        <label><span id="link-icon-label"></span><span class="inline"><input id="link-icon" type="text" /><button id="link-icon-file" class="text-button" type="button"></button></span></label>
+        <input id="link-icon-input" type="file" accept="image/*" hidden />
+        <p id="link-icon-note" class="hint"></p>
         <p id="link-error" class="error" role="alert" hidden></p>
         <div class="form-actions">
           <button id="link-cancel" class="text-button" type="button"></button>
@@ -28,6 +32,8 @@
     </main>
     <aside id="panel" class="panel" hidden>
       <h2 id="panel-title"></h2>
+      <div id="panel-tabs" class="panel-tabs"></div>
+      <div id="tab-settings">
       <section>
         <h3 id="show-title"></h3>
         <label class="row"><span id="show-greeting-label"></span><span class="switch"><input type="checkbox" id="show-greeting" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
@@ -38,6 +44,23 @@
       </section>
       <section>
         <label class="stack"><span id="name-label"></span><input id="name" type="text" maxlength="30" /></label>
+      </section>
+      <section>
+        <h3 id="groups-title"></h3>
+        <div id="group-list" class="group-list"></div>
+        <button id="group-add" class="text-button" type="button"></button>
+        <p id="groups-note" class="hint"></p>
+      </section>
+      <section>
+        <h3 id="icons-title"></h3>
+        <label class="field"><span id="iconSize-label"></span><input id="iconSize" type="range" step="2" /></label>
+        <label class="field"><span id="gap-label"></span><input id="gap" type="range" step="2" /></label>
+      </section>
+      <section>
+        <h3 id="text-title"></h3>
+        <div class="field"><label id="textColor-label" for="textColor"></label><span class="inline"><button id="textColor-auto" class="text-button" type="button"></button><input id="textColor" type="color" /></span></div>
+        <div class="field"><span id="shadow-label"></span><span id="shadow"></span></div>
+        <div id="shadowColor-field" class="field"><label id="shadowColor-label" for="shadowColor"></label><input id="shadowColor" type="color" /></div>
       </section>
       <section>
         <h3 id="weather-title"></h3>
@@ -55,13 +78,22 @@
         <p id="background-note" class="hint"></p>
       </section>
       <section>
-        <h3 id="file-title"></h3>
+        <h3 id="sync-title"></h3>
+        <label class="row"><span id="sync-label"></span><span class="switch"><input type="checkbox" id="sync" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <p id="sync-note" class="hint"></p>
+      </section>
+      </div>
+      <section id="tab-json" class="tab-json" hidden>
+        <p id="json-note" class="hint"></p>
+        <textarea id="json" spellcheck="false" autocomplete="off" wrap="off"></textarea>
+        <p id="file-status" class="hint" role="status"></p>
         <div class="inline">
-          <button id="export" class="text-button" type="button"></button>
+          <button id="copy" class="text-button" type="button"></button>
+          <button id="paste" class="text-button" type="button"></button>
           <button id="import" class="text-button" type="button"></button>
+          <button id="export" class="text-button" type="button"></button>
           <input id="import-file" type="file" accept="application/json,.json" hidden />
         </div>
-        <p id="file-status" class="hint" role="status"></p>
       </section>
     </aside>
     <script type="module" src="./main.ts"></script>

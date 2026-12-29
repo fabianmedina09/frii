@@ -82,5 +82,11 @@
   },
   "license": {
     "message": "GPL-3.0 license"
+  },
+  "syncLabel": {
+    "message": "Sync my computers"
+  },
+  "syncNote": {
+    "message": "Shares paused sites, chosen lists and language with your other computers. It uses the account you signed in to the browser with, if its sync is on."
   }
 }

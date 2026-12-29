@@ -182,7 +182,7 @@ for (const lang of ['es', 'en']) {
       chrome.storage.local.set({
         newtab: true,
         newtabConfig: { name: 'Ana', place: { name: 'Bogotá', lat: 4.61, lon: -74.08 } },
-        links: ['Mail', 'Calendar', 'Docs', 'Music', 'News', 'Maps'].map((name) => ({ name, url: `https://${name.toLowerCase()}.example.org/` })),
+        groups: [{ name: 'Personal', links: ['Mail', 'Calendar', 'Docs', 'Music', 'News', 'Maps'].map((name) => ({ name, url: `https://${name.toLowerCase()}.example.org/` })) }, { name: 'Work', links: [] }],
         linkIcons: Object.fromEntries(['mail', 'calendar', 'docs', 'music', 'news', 'maps'].map((n) => [`https://${n}.example.org`, ''])),
       }),
     );

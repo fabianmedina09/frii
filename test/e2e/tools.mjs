@@ -176,9 +176,10 @@ try {
   check('without a city or a photo, it stays that way and asks nothing of the network', asked.length === quiet && (await own.locator('#weather').isHidden()) && (await own.evaluate(() => document.body.style.backgroundImage)) === '', asked.slice(quiet).join());
   await own.locator('#import-file').setInputFiles({ name: 'bonjourr.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ about: { version: '22.3.0' }, linksb: { _id: 'linksb', order: 1, title: 'Second', url: 'https://b.example.org' }, linksa: { _id: 'linksa', order: 0, title: 'First', url: 'https://a.example.org' } })) });
   await own.locator('.link a').first().waitFor({ timeout: 3000 }).catch(() => {});
-  const brought = await worker.evaluate(async () => (await chrome.storage.local.get('links')).links);
+  const firstLinks = () => worker.evaluate(async () => (await chrome.storage.local.get('groups')).groups[0].links);
+  const brought = await firstLinks();
   check('shortcuts exported from Bonjourr come in, in their order', JSON.stringify(brought.map((l) => l.name)) === '["First","Second"]', JSON.stringify(brought));
-  await worker.evaluate(() => chrome.storage.local.set({ links: [] }));
+  await worker.evaluate(() => chrome.storage.local.set({ groups: [{ name: '', links: [] }] }));
   await own.reload();
   await own.locator('body[data-ready="true"]').waitFor({ timeout: 5000 }).catch(() => {});
   await own.locator('#add-link').click();
@@ -189,12 +190,63 @@ try {
   await own.locator('#link-url').fill('example.org/docs');
   await own.locator('#link-save').click();
   await own.locator('.link a').waitFor({ timeout: 3000 }).catch(() => {});
-  const saved = await worker.evaluate(async () => (await chrome.storage.local.get('links')).links);
+  const saved = await firstLinks();
   check('a shortcut is saved from a typed address, and a wrong one is refused', refused && JSON.stringify(saved) === '[{"name":"Example","url":"https://example.org/docs"}]' && (await own.locator('.link a').getAttribute('href')) === 'https://example.org/docs', JSON.stringify(saved));
   await own.locator('.link').hover();
   await own.locator('.link .remove').click();
   await own.locator('.link').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
-  check('and it can be removed', JSON.stringify(await worker.evaluate(async () => (await chrome.storage.local.get('links')).links)) === '[]');
+  check('and it can be removed', JSON.stringify(await firstLinks()) === '[]');
+
+  // Groups, looks, and the whole page as one JSON edited in place.
+  await own.locator('#customize').click();
+  await own.locator('#panel-tabs [data-value="json"]').click();
+  const write = async (change) => {
+    const text = await own.locator('#json').inputValue();
+    await own.locator('#json').fill(typeof change === 'string' ? change : JSON.stringify(change(JSON.parse(text)), null, 2));
+  };
+  const links = (names) => names.map((name) => ({ name, url: `https://${name}.example.org/` }));
+  await write((page) => ({ ...page, config: { ...page.config, textColor: '#ffcc00', iconSize: 64, gap: 30, shadow: 'strong' }, groups: [{ name: 'Home', links: links(['one', 'two', 'three']) }, { name: 'Work', links: [{ ...links(['mail'])[0], icon: '✉️' }] }] }));
+  await own.locator('#groups button').nth(1).waitFor({ timeout: 4000 }).catch(() => {});
+  const look = await own.evaluate(() => ({ color: getComputedStyle(document.getElementById('clock')).color, gap: getComputedStyle(document.getElementById('links')).columnGap, icon: document.querySelector('.tile').getBoundingClientRect().width, groups: [...document.querySelectorAll('#groups button')].map((b) => b.textContent), blur: getComputedStyle(document.querySelector('.tile')).backdropFilter }));
+  check('writing in the JSON changes the page at once: groups, colour, size and spacing', look.color === 'rgb(255, 204, 0)' && look.gap === '30px' && look.icon === 64 && look.groups.join() === 'Home,Work' && look.blur.includes('blur'), JSON.stringify(look));
+  await write('{ "frii": "newtab",\n  "groups": [ }');
+  await own.waitForFunction(() => document.getElementById('file-status').dataset.kind === 'bad', null, { timeout: 4000 }).catch(() => {});
+  check('a JSON with a mistake says the line and changes nothing', /2/.test((await own.locator('#file-status').textContent()) ?? '') && (await firstLinks()).length === 3, await own.locator('#file-status').textContent());
+  await own.locator('#panel-tabs [data-value="settings"]').click();
+  await own.locator('#panel-tabs [data-value="json"]').click();
+  check('and coming back shows the settings as they are', JSON.parse(await own.locator('#json').inputValue()).groups[1].links[0].icon === '✉️');
+  await own.locator('#customize').click();
+  await own.locator('#groups button').nth(1).click();
+  await own.locator('.tile[data-emoji]').waitFor({ timeout: 3000 }).catch(() => {});
+  check('the switcher opens the other group, with its own logo', (await own.locator('.link').count()) === 1 && (await own.locator('.tile[data-emoji]').textContent()) === '✉️');
+  await own.locator('#groups button').nth(0).click();
+  await own.locator('.link').nth(2).dragTo(own.locator('.link').nth(0));
+  await own.waitForFunction(() => document.querySelector('.link .label')?.textContent === 'three', null, { timeout: 3000 }).catch(() => {});
+  await own.locator('.link').nth(1).dragTo(own.locator('#groups button').nth(1));
+  await own.waitForFunction(() => document.querySelectorAll('.link').length === 2, null, { timeout: 3000 }).catch(() => {});
+  const moved = await worker.evaluate(async () => (await chrome.storage.local.get('groups')).groups.map((g) => g.links.map((l) => l.name).join()));
+  check('dragging reorders the shortcuts and takes them to another group', JSON.stringify(moved) === '["three,two","mail,one"]', JSON.stringify(moved));
+  await own.locator('.link').nth(0).hover();
+  await own.locator('.link .edit').nth(0).click();
+  await own.locator('#link-icon-input').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle cx="150" cy="150" r="140" fill="tomato"/></svg>') });
+  await own.waitForFunction(() => document.getElementById('link-icon').value.startsWith('data:image/webp'), null, { timeout: 3000 }).catch(() => {});
+  await own.locator('#link-save').click();
+  await own.locator('.tile[data-own] img').waitFor({ timeout: 3000 }).catch(() => {});
+  const edited = (await firstLinks())[0];
+  check('a shortcut can be edited to take a picture as its logo', edited.name === 'three' && edited.icon?.startsWith('data:image/webp') && (await own.locator('.tile[data-own] img').count()) === 1, JSON.stringify(edited).slice(0, 90));
+
+  // The shared copy: what is chosen here goes to storage.sync, and what arrives there shows here.
+  const shared = () => worker.evaluate(async () => {
+    const all = await chrome.storage.sync.get(null);
+    const text = [all.groups.s, ...Array.from({ length: all.groups.n - 1 }, (_, i) => all[`groups#${i + 1}`].s)].join('');
+    return { keys: Object.keys(all).filter((k) => !k.includes('#')), groups: JSON.parse(text).length };
+  });
+  await own.waitForTimeout(300);
+  const sent = await shared();
+  check('the choices are shared, and not the logos, the weather or the open group', sent.groups === 2 && ['groups', 'newtab', 'newtabConfig'].every((k) => sent.keys.includes(k)) && !sent.keys.some((k) => ['linkIcons', 'weatherCache', 'activeGroup', 'syncState'].includes(k)), JSON.stringify(sent));
+  await worker.evaluate(() => chrome.storage.sync.set({ groups: { by: 'other', first: false, rev: 'x', n: 1, s: JSON.stringify([{ name: 'From afar', links: [{ name: 'Far', url: 'https://far.example.org/' }] }]) } }));
+  await own.waitForFunction(() => document.querySelector('.link .label')?.textContent === 'Far', null, { timeout: 4000 }).catch(() => {});
+  check('a change from another computer shows in the open page', (await own.locator('.link .label').first().textContent()) === 'Far');
   await fresh.close();
   await own.close();
 

@@ -1,12 +1,14 @@
 import { browser } from 'wxt/browser';
 import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
+import { getSync, setSync, stable } from '../../../common/sync';
 import {
-  BROWSER_NEWTAB, ICONS_KEY, MAX_ICON_BYTES, MAX_LINKS, PARTS, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, addLink, cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl,
-  greetingKey, greetingText, iconPages, importData, linkFrom, parsePlace, placeInZone, parseWeather, photoUrl, removeLink, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
-  type Background, type Config, type Link, type Unit,
+  BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, brokenLine, cleanIcon,
+  cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, moveLink, parsePlace, placeInZone, parseWeather, photoUrl,
+  siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, withLinks, zoneCity,
+  type Background, type Brought, type Config, type Group, type Link, type Shadow, type Unit,
 } from '../../lib/newtab';
-import { getConfig, getLinks, getNewTab, setConfig, setLinks } from '../../lib/settings';
+import { getActive, getConfig, getGroups, getNewTab, setActive, setConfig, setGroups } from '../../lib/settings';
 import { tileHue } from '../../lib/tech';
 
 // The new tab page: a greeting, a clock, the weather and the person's own shortcuts, each one
@@ -24,7 +26,10 @@ async function start(): Promise<void> {
   document.documentElement.lang = lang;
   document.title = t('newTabPage');
   let config = await getConfig();
-  let links = await getLinks();
+  let groups = await getGroups();
+  let active = Math.min(await getActive(), groups.length - 1);
+  const links = (): Link[] => groups[active]?.links ?? [];
+  const groupName = (group: Group): string => (group.name === '' ? t('groupFirst') : group.name);
 
   // ── What shows ────────────────────────────────────────────────────────────
   const tick = (): void => {
@@ -54,9 +59,21 @@ async function start(): Promise<void> {
     $('weather-text').textContent = weatherText(weather, place);
   }
 
+  /** Colours and sizes, which can also be tried while a control moves. */
+  function look(as: Config): void {
+    const { style, dataset } = document.body;
+    dataset.shadow = as.shadow;
+    if (as.textColor === '') style.removeProperty('--ink');
+    else style.setProperty('--ink', as.textColor);
+    style.setProperty('--shadow', as.shadowColor);
+    style.setProperty('--icon', `${as.iconSize}px`);
+    style.setProperty('--gap', `${as.gap}px`);
+  }
   function apply(): void {
     for (const part of PARTS) if (part !== 'weather') $(part).hidden = !config.show[part];
     if (!config.show.links) $('link-form').hidden = true;
+    look(config);
+    drawGroups();
     const photo = config.background === 'daily';
     document.body.dataset.photo = String(photo);
     document.body.style.backgroundImage = photo ? `url("${photoUrl(new Date())}")` : '';
@@ -66,6 +83,16 @@ async function start(): Promise<void> {
   async function change(next: Config): Promise<void> {
     config = await setConfig(next);
     apply();
+    fillJson();
+  }
+  /** Saves the groups; the open one stays open while it exists. */
+  async function changeGroups(next: Group[], open = active): Promise<void> {
+    groups = await setGroups(next);
+    active = Math.max(0, Math.min(open, groups.length - 1));
+    await setActive(active);
+    draw();
+    drawGroups();
+    fillJson();
   }
 
   /** The first city, from the computer's time zone; asked once, and never over a choice of the person. */
@@ -94,7 +121,11 @@ async function start(): Promise<void> {
   $('link-url-label').textContent = t('linkUrl');
   $('link-save').textContent = t('save');
   $('link-cancel').textContent = t('cancel');
-  $('link-error').textContent = t('linkInvalid');
+  const iconInput = $<HTMLInputElement>('link-icon');
+  $('link-icon-label').textContent = t('linkIcon');
+  iconInput.placeholder = t('linkIconPlaceholder');
+  $('link-icon-file').textContent = t('chooseImage');
+  $('link-icon-note').textContent = t('linkIconNote');
 
   // The logo of each site comes from the browser's own store of the sites it has shown. For a
   // site it does not know it hands out a stand-in, the same for all: then the initial stays.
@@ -115,12 +146,12 @@ async function start(): Promise<void> {
     });
   const iconUrl = (pageUrl: string): string => browser.runtime.getURL(siteIconPath(pageUrl, 64) as Parameters<typeof browser.runtime.getURL>[0]);
   const unknown = load(iconUrl(UNKNOWN_SITE)).then((img) => (img === null ? null : pixels(img)));
-  let icons = cleanIcons((await browser.storage.local.get(ICONS_KEY))[ICONS_KEY], links);
-  async function fromSite(site: string): Promise<string> {
+  let icons = cleanIcons((await browser.storage.local.get(ICONS_KEY))[ICONS_KEY], allLinks(groups));
+  async function picture(url: string): Promise<string> {
     try {
       // A site cannot keep the page waiting or hand it more than a logo: the answer has a time
       // limit, and the reading stops as soon as it is larger than a logo may be.
-      const response = await fetch(siteIconUrl(site), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(8000) });
       const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
       if (!response.ok || !type.startsWith('image/') || Number(response.headers.get('content-length') ?? 0) > MAX_ICON_BYTES || response.body === null) return '';
       const reader = response.body.getReader();
@@ -146,33 +177,50 @@ async function start(): Promise<void> {
       return '';
     }
   }
-  async function siteLogo(into: HTMLElement, pageUrl: string): Promise<void> {
-    const standIn = await unknown;
-    if (standIn === null) return;
-    for (const page of iconPages(pageUrl)) {
-      const img = await load(iconUrl(page));
-      if (img === null || pixels(img) === standIn) continue;
-      img.alt = '';
-      into.dataset.site = '';
-      into.style.background = '';
-      into.replaceChildren(img);
-      return;
-    }
-    // The browser has none: the site itself is asked once, and what it answers is kept.
-    const site = siteOf(pageUrl);
-    if (site === '') return;
-    let kept = icons[site];
+  function put(into: HTMLElement, img: HTMLImageElement): void {
+    img.alt = '';
+    delete into.dataset.tint;
+    into.replaceChildren(img);
+  }
+  /** A picture asked for once, from the site or from the address the person gave, and kept. */
+  async function keptPicture(key: string, url: string): Promise<HTMLImageElement | null> {
+    let kept = icons[key];
     if (kept === undefined) {
-      kept = await fromSite(site);
-      icons = cleanIcons({ ...icons, [site]: kept }, links);
+      kept = await picture(url);
+      icons = cleanIcons({ ...icons, [key]: kept }, allLinks(groups));
       await browser.storage.local.set({ [ICONS_KEY]: icons });
     }
-    const img = kept === '' ? null : await load(kept);
-    if (img === null) return;
-    img.alt = '';
-    into.dataset.site = '';
-    into.style.background = '';
-    into.replaceChildren(img);
+    return kept === '' ? null : load(kept);
+  }
+  async function logo(into: HTMLElement, link: Link): Promise<void> {
+    // The person's own logo comes first.
+    if (link.icon !== undefined) {
+      if (!/^(data:|https:)/.test(link.icon)) {
+        delete into.dataset.tint;
+        into.dataset.emoji = '';
+        into.textContent = link.icon;
+        return;
+      }
+      const own = link.icon.startsWith('data:') ? await load(link.icon) : await keptPicture(link.icon, link.icon);
+      if (own !== null) {
+        into.dataset.own = '';
+        put(into, own);
+        return;
+      }
+    }
+    const standIn = await unknown;
+    if (standIn !== null) {
+      for (const page of iconPages(link.url)) {
+        const img = await load(iconUrl(page));
+        if (img === null || pixels(img) === standIn) continue;
+        put(into, img);
+        return;
+      }
+    }
+    // The browser has none: the site itself is asked once, and what it answers is kept.
+    const site = siteOf(link.url);
+    const img = site === '' ? null : await keptPicture(site, siteIconUrl(site));
+    if (img !== null) put(into, img);
   }
 
   function tile(text: string): HTMLElement {
@@ -188,59 +236,205 @@ async function start(): Promise<void> {
     el.textContent = text;
     return el;
   }
+  /** The shortcut being dragged, by its place in the open group. */
+  let dragged: number | null = null;
+  /** Lets a shortcut be dropped on an element. */
+  function dropOn(element: HTMLElement, drop: (index: number) => Promise<void>): void {
+    element.addEventListener('dragover', (event) => {
+      if (dragged === null) return;
+      event.preventDefault();
+      element.dataset.over = 'true';
+    });
+    element.addEventListener('dragleave', () => delete element.dataset.over);
+    element.addEventListener('drop', (event) => {
+      delete element.dataset.over;
+      if (dragged === null) return;
+      event.preventDefault();
+      const index = dragged;
+      dragged = null;
+      void drop(index);
+    });
+  }
+  function toolButton(name: string, sign: string, text: string, onClick: () => void): HTMLElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = name;
+    button.textContent = sign;
+    button.title = text;
+    button.setAttribute('aria-label', text);
+    button.addEventListener('click', onClick);
+    return button;
+  }
   function item(link: Link, index: number): HTMLElement {
     const wrap = document.createElement('div');
     wrap.className = 'link';
+    wrap.draggable = true;
+    wrap.addEventListener('dragstart', (event) => {
+      dragged = index;
+      event.dataTransfer?.setData('text/plain', link.url);
+    });
+    wrap.addEventListener('dragend', () => (dragged = null));
+    dropOn(wrap, (from) => changeGroups(moveLink(groups, { group: active, index: from }, { group: active, index })));
     const a = document.createElement('a');
     a.href = link.url;
     a.title = link.url;
+    a.draggable = false;
     const initial = tile([...link.name][0]?.toUpperCase() ?? '');
-    initial.style.background = `hsl(${tileHue(link.name)} 55% 42%)`;
-    void siteLogo(initial, link.url);
+    initial.dataset.tint = '';
+    initial.style.setProperty('--hue', String(tileHue(link.name)));
+    void logo(initial, link);
     a.append(initial, label(link.name));
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'remove';
-    remove.textContent = '×';
-    remove.title = t('removeLink', link.name);
-    remove.setAttribute('aria-label', t('removeLink', link.name));
-    remove.addEventListener('click', async () => {
-      links = await setLinks(removeLink(links, index));
-      draw();
-    });
-    wrap.append(a, remove);
+    const tools = document.createElement('div');
+    tools.className = 'link-tools';
+    tools.append(
+      toolButton('edit', '✎', t('editLink', link.name), () => openForm(index)),
+      toolButton('remove', '×', t('removeLink', link.name), () => void changeGroups(withLinks(groups, active, links().filter((_, i) => i !== index)))),
+    );
+    wrap.append(a, tools);
     return wrap;
+  }
+  /** The place of the shortcut being edited; null for a new one. */
+  let editing: number | null = null;
+  function openForm(index: number | null): void {
+    form.reset();
+    $('link-error').hidden = true;
+    editing = index;
+    const link = index === null ? undefined : links()[index];
+    nameInput.value = link?.name ?? '';
+    urlInput.value = link?.url ?? '';
+    iconInput.value = link?.icon ?? '';
+    form.hidden = false;
+    nameInput.focus();
+    form.scrollIntoView({ block: 'nearest' });
   }
   function closeForm(): void {
     form.hidden = true;
     form.reset();
+    editing = null;
     $('link-error').hidden = true;
   }
+  function refuse(key: string): void {
+    $('link-error').textContent = t(key);
+    $('link-error').hidden = false;
+  }
   function draw(): void {
-    const nodes = links.map(item);
-    if (links.length < MAX_LINKS) {
+    const nodes = links().map(item);
+    if (links().length < MAX_LINKS) {
       const add = document.createElement('button');
       add.type = 'button';
       add.id = 'add-link';
       add.className = 'add';
       add.append(tile('+'), label(t('addLink')));
-      add.addEventListener('click', () => {
-        form.hidden = false;
-        nameInput.focus();
-      });
+      add.addEventListener('click', () => openForm(null));
       nodes.push(add);
     }
     $('links').replaceChildren(...nodes);
   }
   $('link-cancel').addEventListener('click', closeForm);
-  form.addEventListener('submit', async (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     const link = linkFrom(nameInput.value, urlInput.value);
-    $('link-error').hidden = link !== null;
-    if (link === null) return;
-    links = await setLinks(addLink(links, link));
+    if (link === null) return refuse('linkInvalid');
+    const icon = cleanIcon(iconInput.value);
+    if (icon === '' && iconInput.value.trim() !== '') return refuse('iconInvalid');
+    const next = icon === '' ? link : { ...link, icon };
+    const list = editing === null ? [...links(), next] : links().map((old, i) => (i === editing ? next : old));
     closeForm();
-    draw();
+    void changeGroups(withLinks(groups, active, list));
+  });
+  // A picture from the computer is made small, so it fits inside the settings.
+  const iconFile = $<HTMLInputElement>('link-icon-input');
+  $('link-icon-file').addEventListener('click', () => iconFile.click());
+  iconFile.addEventListener('change', async () => {
+    const file = iconFile.files?.[0];
+    iconFile.value = '';
+    if (file === undefined) return;
+    const address = URL.createObjectURL(file);
+    const img = await load(address);
+    URL.revokeObjectURL(address);
+    for (const side of [96, 64, 48]) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = side;
+      const context = canvas.getContext('2d');
+      if (img === null || context === null || img.naturalWidth === 0) break;
+      const scale = Math.min(side / img.naturalWidth, side / img.naturalHeight);
+      const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
+      context.drawImage(img, (side - w) / 2, (side - h) / 2, w, h);
+      const small = canvas.toDataURL('image/webp', 0.85);
+      if (small.length > MAX_OWN_ICON) continue;
+      iconInput.value = small;
+      $('link-error').hidden = true;
+      return;
+    }
+    refuse('iconInvalid');
+  });
+
+  // ── Groups ────────────────────────────────────────────────────────────────
+  function drawGroups(): void {
+    $('groups').hidden = groups.length < 2 || !config.show.links;
+    $('groups').replaceChildren(
+      ...groups.map((group, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = groupName(group);
+        button.setAttribute('aria-pressed', String(index === active));
+        button.addEventListener('click', async () => {
+          closeForm();
+          active = index;
+          await setActive(index);
+          draw();
+          drawGroups();
+        });
+        dropOn(button, (from) => changeGroups(moveLink(groups, { group: active, index: from }, { group: index })));
+        return button;
+      }),
+    );
+  }
+  function fillGroups(): void {
+    $('group-list').replaceChildren(
+      ...groups.map((group, index) => {
+        const row = document.createElement('div');
+        row.className = 'inline';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 20;
+        input.value = group.name;
+        input.placeholder = groupName(group);
+        input.setAttribute('aria-label', t('groupName'));
+        input.addEventListener('change', () => void changeGroups(groups.map((g, i) => (i === index ? { ...g, name: input.value } : g))));
+        row.append(input);
+        if (groups.length > 1) {
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'text-button';
+          remove.textContent = t('groupRemove');
+          const calm = (): void => {
+            remove.dataset.armed = 'false';
+            remove.textContent = t('groupRemove');
+          };
+          remove.addEventListener('blur', calm);
+          remove.addEventListener('click', async () => {
+            // With shortcuts inside, the first click asks and the second one does it.
+            if (group.links.length !== 0 && remove.dataset.armed !== 'true') {
+              remove.dataset.armed = 'true';
+              remove.textContent = t('groupRemoveSure');
+              return;
+            }
+            await changeGroups(groups.filter((_, i) => i !== index), active > index ? active - 1 : active);
+            fillGroups();
+          });
+          row.append(remove);
+        }
+        return row;
+      }),
+    );
+    $('group-add').hidden = groups.length >= MAX_GROUPS;
+  }
+  $('group-add').addEventListener('click', async () => {
+    await changeGroups([...groups, { name: t('groupNew', String(groups.length + 1)), links: [] }], groups.length);
+    fillGroups();
+    const inputs = $('group-list').querySelectorAll('input');
+    inputs[inputs.length - 1]?.select();
   });
 
   // ── Customising ───────────────────────────────────────────────────────────
@@ -252,7 +446,7 @@ async function start(): Promise<void> {
     $('panel').hidden = !open;
     customize.setAttribute('aria-expanded', String(open));
   });
-  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['file-title', 'fileTitle'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote']] as const) {
+  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['textColor-label', 'textColorLabel'], ['textColor-auto', 'automatic'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote']] as const) {
     $(id).textContent = t(key);
   }
   const PART_LABEL: Record<(typeof PARTS)[number], string> = { greeting: 'partGreeting', clock: 'partClock', date: 'partDate', weather: 'partWeather', links: 'partLinks' };
@@ -263,6 +457,22 @@ async function start(): Promise<void> {
   }
   const nameField = $<HTMLInputElement>('name');
   nameField.addEventListener('change', () => void change({ ...config, name: nameField.value }));
+
+  for (const key of ['iconSize', 'gap'] as const) {
+    const input = $<HTMLInputElement>(key);
+    [input.min, input.max] = [String(SIZES[key][0]), String(SIZES[key][1])];
+    input.addEventListener('input', () => look({ ...config, [key]: Number(input.value) }));
+    input.addEventListener('change', () => void change({ ...config, [key]: Number(input.value) }));
+  }
+  for (const key of ['textColor', 'shadowColor'] as const) {
+    const input = $<HTMLInputElement>(key);
+    input.addEventListener('input', () => look({ ...config, [key]: input.value }));
+    input.addEventListener('change', () => void change({ ...config, [key]: input.value }).then(fill));
+  }
+  $('textColor-auto').addEventListener('click', () => void change({ ...config, textColor: '' }).then(fill));
+  const syncSwitch = $<HTMLInputElement>('sync');
+  syncSwitch.checked = await getSync();
+  syncSwitch.addEventListener('change', () => void setSync(syncSwitch.checked));
 
   const city = $<HTMLInputElement>('city');
   city.placeholder = t('cityPlaceholder');
@@ -290,6 +500,15 @@ async function start(): Promise<void> {
     for (const part of PARTS) $<HTMLInputElement>(`show-${part}`).checked = config.show[part];
     nameField.value = config.name;
     city.value = config.place?.name ?? '';
+    for (const key of ['iconSize', 'gap'] as const) $<HTMLInputElement>(key).value = String(config[key]);
+    // A colour input cannot be empty: on automatic it shows the colour in use.
+    $<HTMLInputElement>('textColor').value = config.textColor === '' ? (config.background === 'daily' ? '#ffffff' : '#0c2a33') : config.textColor;
+    $('textColor-auto').hidden = config.textColor === '';
+    $<HTMLInputElement>('shadowColor').value = config.shadowColor;
+    $('shadowColor-field').hidden = config.shadow === 'none';
+    const SHADOW_LABEL: Record<Shadow, string> = { none: 'shadowNone', soft: 'shadowSoft', strong: 'shadowStrong' };
+    $('shadow').replaceChildren(segmented<Shadow>(SHADOWS.map((value) => ({ value, label: t(SHADOW_LABEL[value]) })), config.shadow, (shadow) => void change({ ...config, shadow }).then(fill)));
+    fillGroups();
     $('unit').replaceChildren(
       segmented<Unit>([{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }], config.unit, (unit) => {
         void change({ ...config, unit }).then(fill);
@@ -302,9 +521,80 @@ async function start(): Promise<void> {
     );
   }
 
-  // A file with everything, to keep or to move; a file from Bonjourr brings its shortcuts.
+  // ── Everything as text ────────────────────────────────────────────────────
+  // One JSON with the whole page: edited in place, copied, pasted, or kept in a file.
+  const json = $<HTMLTextAreaElement>('json');
+  json.setAttribute('aria-label', t('jsonLabel'));
+  const asText = (): string => JSON.stringify(exportData(config, groups), null, 2);
+  const say = (text: string, bad = false): void => {
+    $('file-status').textContent = text;
+    $('file-status').dataset.kind = bad ? 'bad' : '';
+  };
+  /** Shows the settings as they are, unless the person is writing. */
+  function fillJson(): void {
+    if (document.activeElement !== json) json.value = asText();
+  }
+  async function take(brought: Brought): Promise<void> {
+    closeForm();
+    if (brought.config !== null) config = await setConfig(brought.config);
+    if (brought.groups !== null) await changeGroups(brought.groups);
+    else if (brought.links !== null) await changeGroups(withLinks(groups, active, brought.links));
+    apply();
+    fill();
+    fillJson();
+  }
+  let writing: ReturnType<typeof setTimeout> | undefined;
+  async function applyText(): Promise<void> {
+    clearTimeout(writing);
+    const brought = importData(json.value);
+    if (brought === null) {
+      const line = brokenLine(json.value);
+      return say(line === 0 ? t('jsonNotFrii') : t('jsonBroken', String(line)), true);
+    }
+    await take(brought);
+    say(brought.dropped === 0 ? t('jsonSaved') : t('jsonDropped', String(brought.dropped)), brought.dropped !== 0);
+  }
+  json.addEventListener('input', () => {
+    clearTimeout(writing);
+    writing = setTimeout(() => void applyText(), 700);
+  });
+  // Leaving the text applies what was still waiting, and tidies it up when it was understood.
+  json.addEventListener('blur', () => {
+    if (json.value !== asText()) void applyText();
+  });
+
+  const openTab = (tab: 'settings' | 'json'): void => {
+    $('panel').dataset.tab = tab;
+    $('tab-settings').hidden = tab !== 'settings';
+    $('tab-json').hidden = tab !== 'json';
+    if (tab === 'json') {
+      say('');
+      json.value = asText();
+    }
+  };
+  $('panel-tabs').append(segmented([{ value: 'settings', label: t('tabSettings') }, { value: 'json', label: t('tabJson') }], 'settings', openTab));
+
+  $('copy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(json.value);
+    say(t('copied'));
+  });
+  $('paste').addEventListener('click', async () => {
+    let text = '';
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      // Not allowed to read the clipboard: the keyboard still can.
+    }
+    if (text === '') {
+      json.focus();
+      json.select();
+      return say(t('pasteHere'));
+    }
+    json.value = text;
+    await applyText();
+  });
   $('export').addEventListener('click', () => {
-    const file = new Blob([JSON.stringify(exportData(config, links), null, 2)], { type: 'application/json' });
+    const file = new Blob([asText()], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file);
     a.download = 'frii-tools-new-tab.json';
@@ -318,15 +608,26 @@ async function start(): Promise<void> {
     fileInput.value = '';
     if (file === undefined) return;
     const brought = file.size > 1_000_000 ? null : importData(await file.text());
-    if (brought === null) {
-      $('file-status').textContent = t('importFailed');
-      return;
-    }
-    links = await setLinks(brought.links);
-    if (brought.config !== null) await change(brought.config);
-    draw();
-    fill();
-    $('file-status').textContent = t('importDone', String(links.length));
+    if (brought === null) return say(t('importFailed'), true);
+    await take(brought);
+    say(t('importDone', String((brought.groups === null ? brought.links : allLinks(brought.groups))?.length ?? 0)));
+  });
+
+  // A change from another tab or another computer shows here at once.
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !(CONFIG_KEY in changes || GROUPS_KEY in changes)) return;
+    void (async () => {
+      const [nextConfig, nextGroups] = [await getConfig(), await getGroups()];
+      if (stable([nextConfig, nextGroups]) === stable([config, groups])) return;
+      config = nextConfig;
+      groups = nextGroups;
+      active = Math.min(active, groups.length - 1);
+      closeForm();
+      draw();
+      apply();
+      fill();
+      fillJson();
+    })();
   });
 
   fill();

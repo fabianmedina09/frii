@@ -2,7 +2,7 @@
 //   pnpm preview              pictures of each window, in local/preview/<lang>/
 //   pnpm preview --open       a window with both extensions loaded, to try them by hand
 // Both use a profile of their own, empty and deleted at the end: your Chrome is not touched.
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,6 +73,17 @@ async function pictures(lang) {
     await tab.locator('#customize').click();
     await tab.waitForTimeout(300);
     await tab.screenshot({ path: join(out, 'newtab-settings.png') });
+    await tab.setViewportSize({ width: 1280, height: 1500 });
+    await tab.screenshot({ path: join(out, 'newtab-settings-all.png') });
+    await tab.setViewportSize({ width: 1280, height: 800 });
+    await tab.locator('#panel-tabs [data-value="json"]').click();
+    // With a configuration of yours in local/, the page is also shown with it.
+    const own = join(root, 'local/frii-tools-new-tab.json');
+    if (existsSync(own)) await tab.locator('#import-file').setInputFiles(own);
+    await tab.waitForTimeout(3500);
+    await tab.screenshot({ path: join(out, 'newtab-json.png') });
+    await tab.locator('#customize').click();
+    await tab.screenshot({ path: join(out, 'newtab-own.png') });
   });
   console.log(out);
 }
@@ -81,7 +92,10 @@ if (process.argv.includes('--open')) {
   await withBoth({ headless: false, viewport: null }, async (context, { frii, tools }) => {
     // Pinned icons cannot be set from here: each window opens as a tab too.
     for (const { origin } of [frii, tools]) await (await context.newPage()).goto(`${origin}/popup.html`);
-    await tools.worker.evaluate(() => chrome.storage.local.set({ newtab: true }));
+    // With a configuration of yours in local/, the page opens with it.
+    const own = join(root, 'local/frii-tools-new-tab.json');
+    const { config, groups } = existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : {};
+    await tools.worker.evaluate((mine) => chrome.storage.local.set({ newtab: true, ...mine }), { ...(config && { newtabConfig: config }), ...(groups && { groups }) });
     await (await context.newPage()).goto(`${tools.origin}/newtab.html`);
     console.log('Close the window to finish.');
     await new Promise((resolve) => context.once('close', resolve));
