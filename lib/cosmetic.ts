@@ -28,6 +28,8 @@ export interface CosmeticIndex {
   high: string[];
   specific: Map<string, string[]>;
   except: Map<string, string[]>;
+  /** Hostnames where the lists switch generic rules off; only site rules apply there. */
+  noGeneric: Set<string>;
 }
 
 /** Hostname forms a filter may be written for: each parent domain, and "name.*" entities. */
@@ -43,8 +45,19 @@ export function hostForms(hostname: string): string[] {
   return forms;
 }
 
+/** False where a list says generic rules must not run: the site and its subdomains. */
+export function allowsGeneric(index: CosmeticIndex, hostname: string): boolean {
+  return !hostForms(hostname).some((form) => index.noGeneric.has(form));
+}
+
 /** Selectors to hide for this page: site rules on the first request, plus generic rules for the keys. */
-export function selectorsFor(index: CosmeticIndex, hostname: string, keys: string[], first: boolean): string[] {
+export function selectorsFor(
+  index: CosmeticIndex,
+  hostname: string,
+  keys: string[],
+  first: boolean,
+  generic = allowsGeneric(index, hostname),
+): string[] {
   const forms = hostForms(hostname);
   const excluded = new Set<string>();
   for (const form of forms) for (const s of index.except.get(form) ?? []) excluded.add(s);
@@ -53,10 +66,10 @@ export function selectorsFor(index: CosmeticIndex, hostname: string, keys: strin
     for (const s of list ?? []) if (!excluded.has(s)) out.add(s);
   };
   if (first) {
-    add(index.high);
+    if (generic) add(index.high);
     for (const form of forms) add(index.specific.get(form));
   }
-  for (const key of keys) add(index.generic.get(key));
+  if (generic) for (const key of keys) add(index.generic.get(key));
   return [...out];
 }
 
@@ -64,9 +77,13 @@ export function selectorsFor(index: CosmeticIndex, hostname: string, keys: strin
 export const toCss = (selectors: string[]): string =>
   selectors.map((s) => `${s}{display:none!important}`).join('\n');
 
-/** Selectors from several tables together; each table applies its own exceptions. */
+/**
+ * Selectors from several tables together; each table applies its own exceptions.
+ * A site where one table switches generic rules off gets none from any of them.
+ */
 export function selectorsForAll(indexes: CosmeticIndex[], hostname: string, keys: string[], first: boolean): string[] {
-  return [...new Set(indexes.flatMap((index) => selectorsFor(index, hostname, keys, first)))];
+  const generic = indexes.every((index) => allowsGeneric(index, hostname));
+  return [...new Set(indexes.flatMap((index) => selectorsFor(index, hostname, keys, first, generic)))];
 }
 
 const loaded = new Map<string, Promise<CosmeticIndex>>();
@@ -81,6 +98,7 @@ export function loadIndex(file = 'cosmetic'): Promise<CosmeticIndex> {
         high: raw.high as string[],
         specific: new Map(Object.entries(raw.specific as Record<string, string[]>)),
         except: new Map(Object.entries(raw.except as Record<string, string[]>)),
+        noGeneric: new Set((raw.noGeneric as string[] | undefined) ?? []),
       }));
     loaded.set(file, index);
   }
