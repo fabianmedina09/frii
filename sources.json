@@ -13,11 +13,12 @@
     {
       "repo": "uBlockOrigin/uAssets",
       "branch": "master",
-      "commit": "9ba9e217f0739fb77cb589604a5fd46e324be79b",
-      "date": "2026-12-22T22:24:58Z",
+      "commit": "162f2b07facc1ce7197790d8167a4622c251d979",
+      "date": "2026-12-29T23:55:46Z",
       "scriptlets": true,
       "files": [
         "filters/filters.txt",
+        "filters/filters-general.txt",
         "filters/privacy.txt",
         "filters/quick-fixes.txt"
       ],
@@ -48,8 +49,8 @@
     {
       "repo": "easylist/easylist",
       "branch": "master",
-      "commit": "d78c70037354d817c44734deff8e8847ae8688b6",
-      "date": "2026-12-23T03:22:52Z",
+      "commit": "ff451c57631ce6f1833814d1bb4adc7b3b4e3410",
+      "date": "2026-12-30T00:04:51Z",
       "files": [
         "easylist/easylist_specific_hide.txt"
       ],
@@ -174,6 +175,22 @@
           "fanboy-addon/fanboy_social_thirdparty.txt"
         ]
       }
+    },
+    {
+      "repo": "easylist/easylistspanish",
+      "branch": "master",
+      "commit": "1d790defbf841bccfc22c7538bd3dc5022bf79ef",
+      "date": "2026-12-28T16:10:22Z",
+      "files": [],
+      "network": [],
+      "scoped": [
+        {
+          "file": "easylistspanish/easylistspanish_specific_hide.txt",
+          "hosts": [
+            "jkanime.net"
+          ]
+        }
+      ]
     }
   ],
   "hosts": [
@@ -185,7 +202,9 @@
     "youtubekids.com",
     "www.youtubekids.com",
     "youtube-nocookie.com",
-    "www.youtube-nocookie.com"
+    "www.youtube-nocookie.com",
+    "jkanime.net",
+    "www.jkanime.net"
   ],
   "technologies": {
     "repo": "enthec/webappanalyzer",

@@ -1,52 +1,55 @@
 {
-  "rules": 17740,
-  "blockRules": 14374,
+  "rules": 18077,
+  "blockRules": 14706,
+  "regexRules": 246,
   "dropped": {
-    "error": 2746,
-    "action": 389,
-    "regex": 270,
-    "condition": 275,
-    "blocksPages": 66
+    "error": 2680,
+    "action": 388,
+    "regex": 1,
+    "condition": 267,
+    "blocksPages": 78
   },
-  "sha256": "e6731c15bb01d2fe65b50f13ad698b20d8d6331218cc66dbc059952c07f03332",
+  "sha256": "683d6f5b33491e2938be135a4f872654580b37eaf5db46a5222fba8835b9f7f2",
   "cosmetic": {
     "generic": 13359,
     "high": 490,
-    "specificHosts": 10488,
-    "exceptHosts": 943,
+    "specificHosts": 10506,
+    "exceptHosts": 953,
     "skipped": {
-      "procedural": 1094,
+      "procedural": 1092,
       "unsafe": 0
     },
-    "sha256": "0f31b8a9d1828b61267713b08a8be078e0933737a637667dc25a2ba7552fe964"
+    "sha256": "4dabc998b61ca5773b50028c582c30d3990486d253a310ff205ce8275c92eb1b"
   },
   "optional": {
     "cookies": {
-      "rules": 1880,
-      "blockRules": 1394,
+      "rules": 1882,
+      "blockRules": 1395,
+      "regexRules": 1,
       "dropped": {
-        "error": 2021,
+        "error": 2022,
         "action": 0,
-        "regex": 1,
+        "regex": 0,
         "condition": 0,
         "blocksPages": 0
       },
-      "sha256": "e4efd3820a294b77f6ee1a752586aa4f68c133f471e90631e6bb4e0841125946",
+      "sha256": "a079076749cf8da322ea8d3e39c864b01d3af52f278a7efaf03f9103a417008a",
       "cosmetic": {
         "generic": 15108,
         "high": 168,
-        "specificHosts": 20146,
-        "exceptHosts": 768,
+        "specificHosts": 20196,
+        "exceptHosts": 769,
         "skipped": {
           "procedural": 127,
           "unsafe": 0
         },
-        "sha256": "3ef8428a0da25d6bca47b3128c77efae2a664d5475754e24c6a0ccb4d582191f"
+        "sha256": "81535625e5d51a88df3f98b0475bf5b2ccca9d0db2b29db031cc6d2b8a084116"
       }
     },
     "annoyances": {
-      "rules": 1553,
-      "blockRules": 1415,
+      "rules": 1555,
+      "blockRules": 1417,
+      "regexRules": 0,
       "dropped": {
         "error": 168,
         "action": 16,
@@ -54,17 +57,17 @@
         "condition": 1,
         "blocksPages": 0
       },
-      "sha256": "982ab872c18fb78f76e9f8c6c9df3fbfea198f150a313019721e1aa96c3fa824",
+      "sha256": "f18b5f35c8a2aeb47d3c90cfacd91eaabb9619ea8633a65e758c3912268fc745",
       "cosmetic": {
         "generic": 11865,
         "high": 166,
-        "specificHosts": 11372,
+        "specificHosts": 11381,
         "exceptHosts": 192,
         "skipped": {
-          "procedural": 773,
+          "procedural": 774,
           "unsafe": 0
         },
-        "sha256": "3f9f8ededb77c761bc1da860c26021f688c98f0d02df95ba012dfa37dc04111a"
+        "sha256": "1afd8c87ef03a3225e3b458c30706a5f03f19ab087444cef78ac8df2f974baf9"
       }
     }
   }

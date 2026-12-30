@@ -3,6 +3,7 @@
 const ACTIONS = new Set(['block', 'allow', 'allowAllRequests']);
 const CONDITION_KEYS = new Set([
   'urlFilter',
+  'regexFilter',
   'isUrlFilterCaseSensitive',
   'requestDomains',
   'excludedRequestDomains',
@@ -13,16 +14,21 @@ const CONDITION_KEYS = new Set([
   'requestMethods',
   'excludedRequestMethods',
   'domainType',
+  'responseHeaders',
+  'excludedResponseHeaders',
 ]);
 const RESOURCE_TYPES = new Set([
   'main_frame', 'sub_frame', 'stylesheet', 'script', 'image', 'font', 'object',
   'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'webtransport', 'other',
 ]);
 
+/** RE2, the browsers' engine, repeats at most 1000 times. One rule over it and the whole extension fails to load. */
+const repeatsTooMuch = (regex) => [...regex.matchAll(/\{(\d+)(?:,(\d*))?\}/g)].some(([, min, max]) => Number(min) > 1000 || Number(max ?? 0) > 1000);
+
 /**
- * Keeps plain block/allow rules and drops everything else: rules the converter rejected,
- * regular expressions (browsers cap and re-validate them), and any action that would
- * change a request or a response (redirect, header or parameter rewriting).
+ * Keeps block/allow rules and drops everything else: rules the converter rejected (among
+ * them the regular expressions a browser cannot run) and any action that would change a
+ * request or a response (redirect, header or parameter rewriting).
  */
 export function toShippedRules(converted) {
   const dropped = { error: 0, action: 0, regex: 0, condition: 0, blocksPages: 0 };
@@ -32,7 +38,7 @@ export function toShippedRules(converted) {
     const type = rule.action?.type;
     if (!ACTIONS.has(type)) { dropped.action++; continue; }
     const source = rule.condition ?? {};
-    if (source.regexFilter !== undefined) { dropped.regex++; continue; }
+    if (source.regexFilter !== undefined && repeatsTooMuch(source.regexFilter)) { dropped.regex++; continue; }
 
     const condition = {};
     let ok = true;
@@ -70,5 +76,13 @@ export function toShippedRules(converted) {
   rules.sort((a, b) => Number(a.action.type !== 'block') - Number(b.action.type !== 'block'));
   const ordered = rules.map((rule, i) => ({ id: i + 1, ...rule }));
   const blockRules = ordered.filter((r) => r.action.type === 'block').length;
-  return { rules: ordered, blockRules, dropped };
+  const regexRules = ordered.filter((r) => r.condition.regexFilter !== undefined).length;
+  return { rules: ordered, blockRules, regexRules, dropped };
 }
+
+/**
+ * The rules for a browser that cannot look at response headers (Firefox). Those that do are
+ * left out whole: read without that condition, they would block far more than they should.
+ */
+export const withoutHeaderRules = (rules) =>
+  rules.filter(({ condition }) => condition.responseHeaders === undefined && condition.excludedResponseHeaders === undefined);

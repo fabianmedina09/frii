@@ -5,6 +5,7 @@ describe('isCovered', () => {
   it('accepts covered sites and their subdomains', () => {
     expect(isCovered('https://www.youtube.com/watch?v=1')).toBe(true);
     expect(isCovered('https://music.youtube.com/')).toBe(true);
+    expect(isCovered('https://jkanime.net/')).toBe(true);
   });
   it('rejects other sites, lookalikes and non-web addresses', () => {
     expect(isCovered('https://example.com/')).toBe(false);

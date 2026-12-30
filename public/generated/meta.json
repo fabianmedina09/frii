@@ -1,16 +1,21 @@
 {
   "filters": {
-    "date": "2026-12-23T03:22:52Z",
+    "date": "2026-12-30T00:04:51Z",
     "sources": [
       {
         "repo": "uBlockOrigin/uAssets",
-        "commit": "9ba9e217f0739fb77cb589604a5fd46e324be79b",
-        "date": "2026-12-22T22:24:58Z"
+        "commit": "162f2b07facc1ce7197790d8167a4622c251d979",
+        "date": "2026-12-29T23:55:46Z"
       },
       {
         "repo": "easylist/easylist",
-        "commit": "d78c70037354d817c44734deff8e8847ae8688b6",
-        "date": "2026-12-23T03:22:52Z"
+        "commit": "ff451c57631ce6f1833814d1bb4adc7b3b4e3410",
+        "date": "2026-12-30T00:04:51Z"
+      },
+      {
+        "repo": "easylist/easylistspanish",
+        "commit": "1d790defbf841bccfc22c7538bd3dc5022bf79ef",
+        "date": "2026-12-28T16:10:22Z"
       }
     ]
   },
@@ -20,11 +25,11 @@
     "commit": "832faa22c8a42c1b580b396c7c6e4d822cc7edbd"
   },
   "counts": {
-    "scriptlets": 35,
+    "scriptlets": 40,
     "selectors": 0,
-    "scopedSelectors": 20,
+    "scopedSelectors": 19,
     "skippedProcedural": 1,
-    "skippedRegexDomain": 2,
+    "skippedRegexDomain": 3,
     "skippedUnsafeSelector": 0,
     "skippedUntrustedScriptlet": 0
   }

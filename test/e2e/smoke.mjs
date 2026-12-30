@@ -78,6 +78,18 @@ try {
   check('a known ad request is blocked on any site', (await outcome(adRequest)) > 0);
   check('an ordinary request is not blocked', (await outcome({ url: 'https://example.com/app.js', type: 'script', initiator: 'https://example.com' })) === 0);
 
+  // A badly written regular expression keeps the extension from loading; one too big is only skipped.
+  const regex = await worker.evaluate(async () => {
+    const files = chrome.runtime.getManifest().declarative_net_request.rule_resources.map((r) => r.path);
+    const rules = (await Promise.all(files.map(async (f) => (await fetch(chrome.runtime.getURL(f))).json()))).flat().filter((r) => r.condition.regexFilter);
+    const answers = await Promise.all(rules.map((r) => chrome.declarativeNetRequest.isRegexSupported({ regex: r.condition.regexFilter, isCaseSensitive: r.condition.isUrlFilterCaseSensitive === true })));
+    return { total: rules.length, skipped: answers.filter((a) => !a.isSupported).map((a) => a.reason) };
+  });
+  check('the browser runs the regular expressions', regex.total - regex.skipped.length > 100 && regex.skipped.every((reason) => reason === 'memoryLimitExceeded'), JSON.stringify({ total: regex.total, skipped: regex.skipped.length, reasons: [...new Set(regex.skipped)] }));
+  const rotating = { url: 'https://ui.madeupdomain.com/rcH87lwBrdMvW/128512', type: 'script', initiator: 'https://jkanime.net' };
+  check('an ad script on a throwaway domain is blocked by its shape', (await outcome({ ...rotating, responseHeaders: { 'access-control-allow-headers': ['content-type'] } })) > 0);
+  check('and a script that only looks alike is not', (await outcome({ ...rotating, responseHeaders: { 'x-other': ['1'] } })) === 0);
+
   await context.route('https://example.org/**', (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -195,6 +207,23 @@ try {
     .then(() => true, () => false);
   check('and Frii keeps working on the others', stillHidden);
   await other.close();
+
+  await context.route('https://jkanime.net/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><title>anime</title><iframe id="fake" style="position: fixed; z-index: 2147483647"></iframe><p id="text">text</p>',
+    }),
+  );
+  const anime = await context.newPage();
+  await anime.goto('https://jkanime.net/', { waitUntil: 'load' });
+  const fakeHidden = await anime
+    .waitForFunction(() => getComputedStyle(document.getElementById('fake')).display === 'none', null, { timeout: 5000 })
+    .then(() => true, () => false);
+  const opened = await anime.evaluate(() => window.open('https://example.org/ad')?.closed ?? null);
+  await anime.waitForTimeout(300);
+  check('JKAnime: the floating box is hidden, the page stays, and no window opens', fakeHidden && (await anime.locator('#text').isVisible()) && !context.pages().some((p) => p.url().includes('/ad')), JSON.stringify({ fakeHidden, opened }));
+  await anime.close();
+
   const own = pageErrors.filter((e) => e.includes(extensionId));
   check('no errors thrown from the extension', own.length === 0, own.join(' | '));
 

@@ -238,6 +238,21 @@ export function cleanConfig(value: unknown): Config {
   };
 }
 
+/**
+ * What two computers had chosen before they met: a choice always beats the usual value, whichever
+ * computer made it, and between two different choices the shared one stays.
+ */
+export function mergeConfig(shared: unknown, local: unknown): Config {
+  const [ours, mine] = [cleanConfig(shared), cleanConfig(local)];
+  const pick = <T>(a: T, b: T, usual: T): T => (JSON.stringify(a) === JSON.stringify(usual) ? b : a);
+  const out = { ...ours } as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(ours), ...Object.keys(mine)]) as Set<keyof Config>) {
+    out[key] = pick<unknown>(ours[key], mine[key], DEFAULT_CONFIG[key]);
+  }
+  out.show = Object.fromEntries(PARTS.map((part) => [part, pick(ours.show[part], mine.show[part], DEFAULT_CONFIG.show[part])]));
+  return cleanConfig(out);
+}
+
 /** "Buenos días" or "Buenos días, Ana". */
 export const greetingText = (greeting: string, name: string): string => (name === '' ? greeting : `${greeting}, ${name}`);
 
@@ -317,6 +332,8 @@ export function brokenLine(text: string): number {
 
 // ── Weather, from Open-Meteo: for the city of the time zone until another is chosen ──
 export const WEATHER_KEY = 'weatherCache';
+/** The city found from the time zone. It stays in each computer: nobody chose it, so it is not a setting to share. */
+export const AUTO_PLACE_KEY = 'autoPlace';
 export const WEATHER_MAX_AGE = 30 * 60 * 1000;
 
 export const geocodeUrl = (city: string, lang: string, count = 1): string =>

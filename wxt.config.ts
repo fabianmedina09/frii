@@ -1,6 +1,18 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig } from 'wxt';
+import { withoutHeaderRules } from './scripts/lib/network-rules.mjs';
 
 export default defineConfig({
+  hooks: {
+    'build:done': (wxt) => {
+      if (wxt.config.browser !== 'firefox') return;
+      for (const name of ['network', 'network-cookies', 'network-annoyances']) {
+        const file = join(wxt.config.outDir, `generated/${name}.json`);
+        writeFileSync(file, JSON.stringify(withoutHeaderRules(JSON.parse(readFileSync(file, 'utf8')))));
+      }
+    },
+  },
   manifest: ({ browser }) => ({
     name: 'Frii',
     description: '__MSG_extDescription__',
@@ -29,7 +41,8 @@ export default defineConfig({
             },
           },
         }
-      : {}),
+      : // First version whose network rules can look at response headers; an older one would ignore that part.
+        { minimum_chrome_version: '128' }),
   }),
   vite: () => ({
     // uBlock Origin scriptlets read this free identifier; Frii has no logger channel.

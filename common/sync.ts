@@ -119,6 +119,9 @@ async function push(state: State, key: string, value: unknown, items: Record<str
   }
 }
 
+/** What this file itself just wrote here, so its own echo is not taken for a change of the person. */
+const written = new Map<string, string>();
+
 /** Brings some keys to the same value here and in the shared copy. `mine` are keys just changed here. */
 export async function reconcile(merges: Record<string, Merge>, keys: string[], mine: string[] = []): Promise<void> {
   if (!(await getSync())) return;
@@ -135,6 +138,7 @@ export async function reconcile(merges: Record<string, Merge>, keys: string[], m
       const theirs = (shared as Shared).value;
       const next = step === 'merge' ? (merges[key]?.(theirs, local) ?? theirs) : theirs;
       if (!state.known.includes(key)) state.known.push(key);
+      written.set(key, stable(next));
       await browser.storage.local.set({ [key]: next });
       if (stable(next) !== stable(theirs)) await push(state, key, next, items);
     }
@@ -159,7 +163,13 @@ export function keepInSync(merges: Record<string, Merge>, prepare: () => Promise
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local') {
       if (SYNC_KEY in changes) all();
-      const mine = keys.filter((key) => key in changes);
+      const mine = keys.filter((key) => {
+        const change = changes[key];
+        if (change === undefined) return false;
+        const echo = written.get(key) === stable(change.newValue);
+        written.delete(key);
+        return !echo;
+      });
       if (mine.length !== 0) next(() => reconcile(merges, mine, mine));
     }
     if (area === 'sync') {
