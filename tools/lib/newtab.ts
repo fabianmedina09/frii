@@ -1,6 +1,8 @@
 // The new tab page of Frii Tools: off until chosen. Pure functions for its greeting, its
 // clock and the quick links the person saves; nothing here reads the network.
 
+import { cleanBlocks, type Block } from './blocks';
+
 export const NEWTAB_KEY = 'newtab';
 /** The single list of earlier versions; now each group has its own. */
 export const LINKS_KEY = 'links';
@@ -262,9 +264,10 @@ export interface Saved {
   version: 2;
   config: Config;
   groups: Group[];
+  blocks?: Block[];
 }
 
-export const exportData = (config: Config, groups: Group[]): Saved => ({ frii: 'newtab', version: 2, config: cleanConfig(config), groups: cleanGroups(groups) });
+export const exportData = (config: Config, groups: Group[], blocks?: Block[]): Saved => ({ frii: 'newtab', version: 2, config: cleanConfig(config), groups: cleanGroups(groups), ...(blocks && { blocks: cleanBlocks(blocks) }) });
 
 /** The shortcuts inside a file exported by Bonjourr: its entries named "links…", in their order. */
 export function bonjourrLinks(data: Record<string, unknown>): Link[] {
@@ -284,7 +287,9 @@ export interface Brought {
   groups: Group[] | null;
   /** One list, from an earlier version or from Bonjourr: it goes to the open group. */
   links: Link[] | null;
-  /** Shortcuts left out: without a web address, or over the limit. */
+  /** Absent when the text says nothing about them. */
+  blocks?: Block[];
+  /** Shortcuts and blocks left out: without a web address or code, or over the limit. */
   dropped: number;
 }
 const sizeOf = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
@@ -304,16 +309,19 @@ export function importData(text: string): Brought | null {
     return links.length === 0 ? null : { config: null, groups: null, links, dropped: 0 };
   }
   const config = typeof raw.config === 'object' && raw.config !== null ? cleanConfig(raw.config) : null;
+  const blocks = Array.isArray(raw.blocks) ? cleanBlocks(raw.blocks) : undefined;
+  const lost = sizeOf(raw.blocks) - (blocks?.length ?? 0);
+  const extra = blocks && { blocks };
   if (Array.isArray(raw.groups)) {
     const groups = cleanGroups(raw.groups);
     const written = raw.groups.reduce((sum: number, group: { links?: unknown } | null) => sum + sizeOf(group?.links), 0);
-    return { config, groups, links: null, dropped: written - allLinks(groups).length };
+    return { config, groups, links: null, dropped: written - allLinks(groups).length + lost, ...extra };
   }
   if (Array.isArray(raw.links)) {
     const links = cleanLinks(raw.links);
-    return { config, groups: null, links, dropped: raw.links.length - links.length };
+    return { config, groups: null, links, dropped: raw.links.length - links.length + lost, ...extra };
   }
-  return config === null ? null : { config, groups: null, links: null, dropped: 0 };
+  return config === null && blocks === undefined ? null : { config, groups: null, links: null, dropped: lost, ...extra };
 }
 
 /** The line where a JSON text stops making sense, or 0 when it is well written. */

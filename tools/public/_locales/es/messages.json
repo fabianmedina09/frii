@@ -282,7 +282,7 @@
     "message": "Falta \"frii\": \"newtab\". Nada cambió."
   },
   "jsonDropped": {
-    "message": "Guardado. Accesos sin dirección web o sobre el límite: $1"
+    "message": "Guardado. Accesos sin dirección web, o accesos y bloques sobre el límite: $1"
   },
   "copy": {
     "message": "Copiar"
@@ -300,7 +300,7 @@
     "message": "Entre tus computadores"
   },
   "syncNote": {
-    "message": "Lleva tus ajustes, colores, accesos y esta página a tus otros equipos. Usa la cuenta con la que entraste al navegador, si tienes activa su sincronización."
+    "message": "Lleva tus ajustes, colores, accesos, bloques y esta página a tus otros equipos. Usa la cuenta con la que entraste al navegador, si tienes activa su sincronización."
   },
   "syncPopup": {
     "message": "Sincronizar mis equipos"
@@ -319,5 +319,80 @@
   },
   "tabIconNote": {
     "message": "Una dirección https, un emoji o una imagen de tu equipo."
+  },
+  "groupPersonal": {
+    "message": "Personal"
+  },
+  "groupWork": {
+    "message": "Trabajo"
+  },
+  "blocksTitle": {
+    "message": "Bloques"
+  },
+  "blocksNote": {
+    "message": "Agrega lo que quieras con HTML, CSS y JavaScript: un texto, un GIF, un personaje que pasea. Corren aislados: no ven tus accesos ni tus pestañas. Si cargan imágenes de un sitio, ese sitio recibe la consulta."
+  },
+  "blockAdd": {
+    "message": "Agregar bloque"
+  },
+  "blockGuide": {
+    "message": "Copiar guía para Claude"
+  },
+  "blockGuideCopied": {
+    "message": "Guía copiada. Pégala en Claude, escribe qué quieres y pega aquí su respuesta con \"Agregar bloque\"."
+  },
+  "blockExamples": {
+    "message": "Ejemplos listos:"
+  },
+  "exampleBike": {
+    "message": "Paseo en bicicleta"
+  },
+  "exampleNote": {
+    "message": "Nota en la esquina"
+  },
+  "blockCode": {
+    "message": "Código (pega aquí el bloque)"
+  },
+  "blockPlace": {
+    "message": "Lugar"
+  },
+  "blockWidth": {
+    "message": "Ancho (px)"
+  },
+  "blockHeight": {
+    "message": "Alto (px)"
+  },
+  "blockClick": {
+    "message": "Recibe clics"
+  },
+  "blockUnnamed": {
+    "message": "Bloque sin nombre"
+  },
+  "blockEdit": {
+    "message": "Editar"
+  },
+  "blockTooLong": {
+    "message": "Sobran $1 caracteres entre todos los bloques. Usa imágenes con dirección https en vez de incluirlas."
+  },
+  "placeBottom": {
+    "message": "Franja de abajo"
+  },
+  "placeTop": {
+    "message": "Franja de arriba"
+  },
+  "placeBottomLeft": {
+    "message": "Abajo a la izquierda"
+  },
+  "placeBottomRight": {
+    "message": "Abajo a la derecha"
+  },
+  "placeTopLeft": {
+    "message": "Arriba a la izquierda"
+  },
+  "placeTopRight": {
+    "message": "Arriba a la derecha"
+  },
+  "placeFull": {
+    "message": "Toda la página, detrás"
   }
 }

@@ -5,7 +5,6 @@ Ideas anotadas para más adelante. Nada de esto está en construcción; cada una
 ## Frii y Frii Tools
 
 - **Publicación en las tiendas** de Chrome y de Firefox.
-- **Página de nueva pestaña.** Falta decidir si va como extensión aparte o dentro de Frii Tools.
 
 ## Frii
 

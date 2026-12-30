@@ -22,6 +22,7 @@ Frii Tools reúne herramientas pequeñas para quien construye la web. Son libres
 • Tecnologías de la página: muestra con qué está hecha la página abierta (framework, gestor de contenido, servidor, analítica), con su versión cuando se puede saber.
 • Velocidad de video: cambia la velocidad de cualquier video desde la ventana o con dos teclas que tú eliges.
 • Nueva pestaña opcional: saludo, reloj, clima, foto del día y tus accesos rápidos en grupos, como Personal y Trabajo. Cambias colores, tamaños y logos, o editas todo como un JSON. Viene apagada y se enciende en Ajustes.
+• Bloques a tu gusto: agrega a la nueva pestaña un texto, un GIF o un personaje animado con HTML, CSS y JavaScript. Trae ejemplos y una guía para pedírselos a una IA. Cada bloque corre aislado, sin ver tus datos.
 • Los mismos ajustes en tus otros equipos, con la sincronización de tu navegador.
 
 Cada herramienta se pliega, se reordena y se oculta. En español y en inglés.
@@ -40,6 +41,7 @@ Frii Tools gathers small tools for people who build the web. They are free, open
 • Page technologies: shows what the open page is built with (framework, CMS, server, analytics), with the version when it can be known.
 • Video speed: change the speed of any video from the window or with two keys you choose.
 • Optional new tab page: greeting, clock, weather, photo of the day and your shortcuts in groups, such as Personal and Work. Change colours, sizes and logos, or edit everything as one JSON. It comes switched off and is turned on in Settings.
+• Blocks of your own: add a text, a GIF or an animated character to the new tab page with HTML, CSS and JavaScript. It comes with examples and a guide to ask an AI for them. Each block runs apart, without seeing your data.
 • The same settings on your other computers, with your browser's own sync.
 
 Each tool folds, reorders and hides. In Spanish and English.
@@ -67,7 +69,7 @@ Frii Tools is a toolbox for inspecting and working with the web page in front of
 | `favicon` | `Shows the logo of each shortcut on the optional new tab page from the browser's own favicon store.` |
 | Acceso a sitios (`http://*/*`, `https://*/*`) | `The video speed keys must work on any page that has a video, without a prompt on each site. The content script listens only for the two chosen keys and shows the speed; it reads nothing else and sends nothing.` |
 
-**Código remoto:** No, no uso código remoto.
+**Código remoto:** No, no uso código remoto. Los bloques de la nueva pestaña los escribe o pega la persona y corren en una página `sandbox` del manifiesto, sin acceso a las API de la extensión y sin cargar scripts de fuera. Es el caso que [los requisitos de Manifest V3](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements) dejan exento.
 
 **Uso de datos:** marcar solo "Ubicación" (la nueva pestaña envía al servicio del clima la ciudad de la zona horaria o la que se escriba). Marcar las tres certificaciones.
 

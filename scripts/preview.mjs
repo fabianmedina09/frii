@@ -84,6 +84,17 @@ async function pictures(lang) {
     await tab.screenshot({ path: join(out, 'newtab-json.png') });
     await tab.locator('#customize').click();
     await tab.screenshot({ path: join(out, 'newtab-own.png') });
+    // The examples of blocks, on the page and in the settings.
+    await tab.locator('#customize').click();
+    await tab.locator('#panel-tabs [data-value="settings"]').click();
+    for (const i of [0, 1]) await tab.locator('#block-examples button').nth(i).click();
+    await tab.locator('#blocks-title').scrollIntoViewIfNeeded();
+    await tab.waitForTimeout(4000);
+    await tab.screenshot({ path: join(out, 'newtab-blocks-settings.png') });
+    await tab.locator('#customize').click();
+    await tab.waitForTimeout(1500);
+    await tab.screenshot({ path: join(out, 'newtab-blocks.png') });
+    await tools.worker.evaluate(() => chrome.storage.local.set({ blocks: [] }));
     // Each style that comes ready.
     await tab.locator('#customize').click();
     await tab.locator('#panel-tabs [data-value="settings"]').click();
@@ -102,8 +113,8 @@ if (process.argv.includes('--open')) {
     for (const { origin } of [frii, tools]) await (await context.newPage()).goto(`${origin}/popup.html`);
     // With a configuration of yours in local/, the page opens with it.
     const own = join(root, 'local/frii-tools-new-tab.json');
-    const { config, groups } = existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : {};
-    await tools.worker.evaluate((mine) => chrome.storage.local.set({ newtab: true, ...mine }), { ...(config && { newtabConfig: config }), ...(groups && { groups }) });
+    const { config, groups, blocks } = existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : {};
+    await tools.worker.evaluate((mine) => chrome.storage.local.set({ newtab: true, ...mine }), { ...(config && { newtabConfig: config }), ...(groups && { groups }), ...(blocks && { blocks }) });
     await (await context.newPage()).goto(`${tools.origin}/newtab.html`);
     console.log('Close the window to finish.');
     await new Promise((resolve) => context.once('close', resolve));

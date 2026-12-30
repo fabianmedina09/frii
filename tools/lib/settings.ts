@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { BLOCKS_KEY, cleanBlocks, type Block } from './blocks';
 import { HISTORY_KEY, addToHistory, cleanHistory, removeFromHistory } from './color';
 import { LAYOUT_KEY, cleanLayout, type Layout } from './layout';
 import { ACTIVE_KEY, CONFIG_KEY, GROUPS_KEY, LINKS_KEY, NEWTAB_KEY, OLD_ICONS_KEY, cleanConfig, cleanGroups, cleanLinks, type Config, type Group } from './newtab';
@@ -49,10 +50,14 @@ export async function setNewTab(on: boolean): Promise<void> {
   await browser.storage.local.set({ [NEWTAB_KEY]: on });
 }
 
-/** The groups of shortcuts; the single list of earlier versions counts as the first group. */
-export async function getGroups(): Promise<Group[]> {
+/**
+ * The groups of shortcuts; the single list of earlier versions counts as the first group.
+ * `usual` are the ones shown until the person saves something. They are not stored: a new
+ * computer would send them over what the others have.
+ */
+export async function getGroups(usual: Group[] = []): Promise<Group[]> {
   const stored = await browser.storage.local.get([GROUPS_KEY, LINKS_KEY]);
-  return cleanGroups(stored[GROUPS_KEY] ?? [{ name: '', links: cleanLinks(stored[LINKS_KEY]) }]);
+  return cleanGroups(stored[GROUPS_KEY] ?? (stored[LINKS_KEY] === undefined ? usual : [{ name: '', links: cleanLinks(stored[LINKS_KEY]) }]));
 }
 
 export async function setGroups(groups: Group[]): Promise<Group[]> {
@@ -78,6 +83,16 @@ export async function getActive(): Promise<number> {
 
 export async function setActive(index: number): Promise<void> {
   await browser.storage.local.set({ [ACTIVE_KEY]: index });
+}
+
+export async function getBlocks(): Promise<Block[]> {
+  return cleanBlocks((await browser.storage.local.get(BLOCKS_KEY))[BLOCKS_KEY]);
+}
+
+export async function setBlocks(blocks: Block[]): Promise<Block[]> {
+  const next = cleanBlocks(blocks);
+  await browser.storage.local.set({ [BLOCKS_KEY]: next });
+  return next;
 }
 
 export async function getSpeedKeys(): Promise<SpeedKeys> {

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body data-ready="false">
+    <div id="blocks"></div>
     <button id="customize" class="icon-button customize" type="button" aria-expanded="false" aria-controls="panel">⚙</button>
     <main>
       <p id="greeting" class="greeting"></p>
@@ -90,6 +91,32 @@
         <p id="tabIcon-error" class="error" role="status"></p>
         <p id="tabIcon-note" class="hint"></p>
         <button id="tabIcon-reset" class="text-button" type="button"></button>
+      </section>
+      <section>
+        <h3 id="blocks-title"></h3>
+        <p id="blocks-note" class="hint"></p>
+        <div id="block-list" class="group-list"></div>
+        <div id="block-actions" class="block-actions">
+          <button id="block-add" class="text-button" type="button"></button>
+          <button id="block-guide" class="text-button" type="button"></button>
+        </div>
+        <p id="block-examples-title" class="hint"></p>
+        <div id="block-examples" class="block-actions"></div>
+        <p id="block-status" class="hint" role="status"></p>
+        <form id="block-form" class="block-form" hidden>
+          <label class="stack"><span id="block-code-label"></span><textarea id="block-code" spellcheck="false" autocomplete="off" required></textarea></label>
+          <label class="stack"><span id="block-name-label"></span><input id="block-name" type="text" maxlength="40" /></label>
+          <label class="field"><span id="block-place-label"></span><select id="block-place"></select></label>
+          <label id="block-width-field" class="field"><span id="block-width-label"></span><input id="block-width" type="number" /></label>
+          <label id="block-height-field" class="field"><span id="block-height-label"></span><input id="block-height" type="number" /></label>
+          <label class="row"><span id="block-click-label"></span><span class="switch"><input type="checkbox" id="block-click" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+          <p id="block-error" class="error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button id="block-copy" class="text-button" type="button"></button>
+            <button id="block-cancel" class="text-button" type="button"></button>
+            <button id="block-save" class="primary" type="submit"></button>
+          </div>
+        </form>
       </section>
       <section>
         <h3 id="sync-title"></h3>

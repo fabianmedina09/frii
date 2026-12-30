@@ -1,0 +1,88 @@
+<!-- frii-block
+name: Paseo en bicicleta
+place: bottom
+height: 130
+click: no
+-->
+<style>
+  #rider { position: absolute; left: 0; bottom: 4px; height: 122px; will-change: transform; }
+  .line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #scarf { animation: wave .7s ease-in-out infinite alternate; transform-origin: 104px 84px; }
+  #hair { animation: wave 1.1s ease-in-out infinite alternate; transform-origin: 112px 40px; }
+  #eye { animation: blink 4s infinite; transform-origin: 128px 57px; }
+  @keyframes wave { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+  @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.1); } }
+  @media (prefers-reduced-motion: reduce) { #scarf, #hair, #eye { animation: none; } }
+</style>
+<svg id="rider" viewBox="0 0 220 200" aria-hidden="true">
+  <ellipse cx="110" cy="193" rx="92" ry="5" fill="#000" opacity=".22"/>
+  <!-- far leg -->
+  <path id="leg-b" class="line" stroke="#1b2550" stroke-width="13"/><path id="shoe-b" class="line" stroke="#b93a3a" stroke-width="10"/>
+  <!-- wheels -->
+  <g stroke="#20242e" fill="none">
+    <g id="wheel-a"><circle cx="52" cy="160" r="31" stroke-width="5"/><path d="M52 131V189M23 160H81M31.5 139.5L72.5 180.5M72.5 139.5L31.5 180.5" stroke="#c9d2de" stroke-width="1.5"/></g>
+    <g id="wheel-b"><circle cx="172" cy="160" r="31" stroke-width="5"/><path d="M172 131V189M143 160H201M151.5 139.5L192.5 180.5M192.5 139.5L151.5 180.5" stroke="#c9d2de" stroke-width="1.5"/></g>
+  </g>
+  <!-- frame, saddle, handlebar and basket -->
+  <path class="line" stroke="#ff7a59" stroke-width="6" d="M52 160L82 118L108 160H52M82 118H156L108 160M172 160L153 104"/>
+  <path class="line" stroke="#20242e" stroke-width="6" d="M82 118L79 110M68 108H92M153 104L144 98"/>
+  <path d="M160 100H192L187 124H165Z" fill="#c98d4b" stroke="#8a5a28" stroke-width="2"/><path d="M162 108H190M164 116H188M171 100L172 124M181 100L180 124" stroke="#8a5a28" stroke-width="1.5"/>
+  <circle cx="171" cy="95" r="7" fill="#ff9eb5"/><circle cx="182" cy="94" r="6" fill="#ffd76a"/>
+  <circle cx="108" cy="160" r="9" fill="#20242e"/>
+  <!-- near leg -->
+  <path id="leg-a" class="line" stroke="#27346e" stroke-width="14"/><path id="shoe-a" class="line" stroke="#e8504f" stroke-width="11"/>
+  <!-- scarf -->
+  <g id="scarf"><path d="M106 80C84 74 70 88 48 78C56 90 48 94 40 98C64 104 82 94 106 92Z" fill="#e8504f"/><path d="M100 86C84 84 72 94 56 92" class="line" stroke="#b93a3a" stroke-width="2"/></g>
+  <!-- body and arm -->
+  <path d="M74 112C72 94 88 80 106 80C118 80 122 88 118 98L108 114Z" fill="#f7f8fc" stroke="#c4cbe0" stroke-width="1.5"/>
+  <path d="M73 106H112L107 117H75Z" fill="#27346e"/>
+  <path class="line" stroke="#e3e7f3" stroke-width="11" d="M106 92L124 106"/><path class="line" stroke="#ffd9c2" stroke-width="8" d="M124 106L145 99"/>
+  <path d="M96 82C106 76 120 78 126 84C120 92 104 92 96 88Z" fill="#e8504f"/>
+  <!-- head -->
+  <path d="M84 48C82 20 104 10 122 14C142 18 146 38 143 56C141 72 130 80 118 80C100 80 86 70 84 48Z" fill="#ffe3cf"/>
+  <g id="hair" fill="#3f4fb5">
+    <path d="M144 46C138 44 134 38 132 32C130 40 124 44 117 46C119 41 119 37 118 33C112 44 106 48 101 50C104 60 100 70 92 76C94 70 92 68 88 68C82 72 74 74 66 72C74 68 74 62 72 58C68 58 62 56 58 52C68 52 70 44 70 38C66 34 62 32 56 32C66 24 74 24 80 24C80 16 78 12 74 6C88 6 94 8 98 10C104 4 112 2 120 2C116 6 116 8 118 8C138 8 148 24 144 46Z"/>
+    <path d="M84 26C94 14 108 12 122 14C110 17 100 22 94 32C91 28 88 26 84 26Z" fill="#7385e6"/>
+  </g>
+  <path d="M100 56C95 54 93 62 97 66C99 68 102 67 103 65Z" fill="#ffd0b5"/>
+  <g id="eye"><ellipse cx="128" cy="57" rx="5.5" ry="8" fill="#23285c"/><ellipse cx="128.5" cy="60" rx="3.5" ry="4" fill="#5f7bff"/><circle cx="130" cy="53.5" r="2.2" fill="#fff"/><path d="M121 51C124 47 131 47 135 50" class="line" stroke="#23285c" stroke-width="2.4"/></g>
+  <path d="M121 43C125 41 130 41 133 43" class="line" stroke="#2f3c91" stroke-width="2"/>
+  <ellipse cx="119" cy="68" rx="5" ry="2.6" fill="#ff9d9d" opacity=".7"/>
+  <path d="M129 70C131 73 135 73 137 70" class="line" stroke="#b5523f" stroke-width="2"/>
+</svg>
+<script>
+  const SPEED = 110; // píxeles por segundo
+  const $ = (id) => document.getElementById(id);
+  const rider = $('rider');
+  const hip = [88, 112], crank = [108, 160], bone = 37;
+  // La rodilla sale de la cadera y del pedal: así la pierna siempre llega.
+  function leg(name, turn) {
+    const foot = [crank[0] + 13 * Math.cos(turn), crank[1] - 5 + 13 * Math.sin(turn)];
+    const [dx, dy] = [foot[0] - hip[0], foot[1] - hip[1]];
+    const far = Math.hypot(dx, dy), up = Math.sqrt(Math.max(0, bone * bone - (far * far) / 4));
+    const knee = [hip[0] + dx / 2 + (dy / far) * up, hip[1] + dy / 2 - (dx / far) * up];
+    $('leg-' + name).setAttribute('d', `M${hip}L${knee}L${foot}`);
+    $('shoe-' + name).setAttribute('d', `M${foot[0] - 2} ${foot[1] + 4}h11`);
+  }
+  let x = -140, way = 1, before;
+  function draw(ridden) {
+    const turn = ridden / 27;
+    $('wheel-a').setAttribute('transform', `rotate(${turn * 57.3} 52 160)`);
+    $('wheel-b').setAttribute('transform', `rotate(${turn * 57.3} 172 160)`);
+    leg('a', turn * 0.6);
+    leg('b', turn * 0.6 + Math.PI);
+    rider.style.transform = `translate(${x}px, ${Math.sin(turn * 1.2) * 1.2}px) scaleX(${way})`;
+  }
+  let ridden = 0;
+  function step(now) {
+    const move = Math.min(now - (before ?? now), 60) / 1000 * SPEED;
+    before = now;
+    ridden += move;
+    x += move * way;
+    if (x > innerWidth + 20) way = -1;
+    if (x < -160) way = 1;
+    draw(ridden);
+    requestAnimationFrame(step);
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { x = 40; draw(8); } else requestAnimationFrame(step);
+</script>

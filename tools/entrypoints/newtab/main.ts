@@ -8,7 +8,10 @@ import {
   siteIconPath, siteIconUrl, standInLogo, siteOf, skyFor, weatherKeyFor, weatherText, wears, withLinks, zoneCity,
   type Announced, type Background, type Brought, type Config, type Group, type Link, type Place, type Shadow, type Unit,
 } from '../../lib/newtab';
-import { getActive, getConfig, getGroups, getNewTab, setActive, setConfig, setGroups } from '../../lib/settings';
+import { BLOCKS_KEY, BLOCK_SIZES, MAX_BLOCKS, MAX_CODE, PLACES, blockGuide, blockPage, cleanBlock, cleanBlocks, codeSize, readBlock, writeBlock, type Block, type BlockPlace } from '../../lib/blocks';
+import { getActive, getBlocks, getConfig, getGroups, getNewTab, setActive, setBlocks, setConfig, setGroups } from '../../lib/settings';
+import bike from '../../blocks/anime-bike.html?raw';
+import note from '../../blocks/corner-note.html?raw';
 import { tileHue } from '../../lib/tech';
 
 // The new tab page: a greeting, a clock, the weather and the person's own shortcuts, each one
@@ -29,7 +32,10 @@ async function start(): Promise<void> {
   let autoPlace: Place | null = null;
   /** The city in use: the one chosen, none when it was removed, or the one of the time zone. */
   const placeNow = (): Place | null => (config.place === undefined ? autoPlace : config.place);
-  let groups = await getGroups();
+  /** What a new person starts with; empty until something is added. */
+  const usualGroups = (): Group[] => [{ name: t('groupPersonal'), links: [] }, { name: t('groupWork'), links: [] }];
+  let groups = await getGroups(usualGroups());
+  let blocks = await getBlocks();
   let active = Math.min(await getActive(), groups.length - 1);
   const links = (): Link[] => groups[active]?.links ?? [];
   const groupName = (group: Group): string => (group.name === '' ? t('groupFirst') : group.name);
@@ -78,6 +84,7 @@ async function start(): Promise<void> {
     if (!config.show.links) $('link-form').hidden = true;
     look(config);
     drawGroups();
+    drawBlocks();
     const photo = config.background === 'daily';
     document.body.dataset.photo = String(photo);
     document.body.style.backgroundImage = photo ? `url("${photoUrl(new Date())}")` : '';
@@ -532,6 +539,179 @@ async function start(): Promise<void> {
     inputs[inputs.length - 1]?.select();
   });
 
+  // ── Blocks ────────────────────────────────────────────────────────────────
+  // What the person pasted runs in a page apart (block.html), with no way back to this one:
+  // nothing it says is listened to.
+  const frames = new Map<string, HTMLIFrameElement>();
+  function drawBlocks(): void {
+    const ink = getComputedStyle(document.body).getPropertyValue('--ink').trim();
+    const wanted = new Map(blocks.filter((block) => block.on).map((block) => [stable([block, ink]), block]));
+    // The ones that did not change are left alone, so their animation goes on.
+    for (const [key, frame] of frames) {
+      if (wanted.has(key)) continue;
+      frame.remove();
+      frames.delete(key);
+    }
+    for (const [key, block] of wanted) {
+      if (frames.has(key)) continue;
+      const frame = document.createElement('iframe');
+      frame.className = 'block';
+      frame.title = block.name === '' ? t('blockUnnamed') : block.name;
+      frame.dataset.place = block.place;
+      frame.dataset.click = String(block.click);
+      if (!block.click) {
+        frame.tabIndex = -1;
+        frame.setAttribute('aria-hidden', 'true');
+      }
+      frame.style.setProperty('--w', `${block.width}px`);
+      frame.style.setProperty('--h', `${block.height}px`);
+      frame.addEventListener('load', () => frame.contentWindow?.postMessage({ page: blockPage(block.code, ink) }, '*'), { once: true });
+      frame.src = browser.runtime.getURL('/block.html' as Parameters<typeof browser.runtime.getURL>[0]);
+      frames.set(key, frame);
+      $('blocks').append(frame);
+    }
+  }
+  async function changeBlocks(next: Block[]): Promise<void> {
+    blocks = cleanBlocks(next);
+    await save(setBlocks(blocks));
+    drawBlocks();
+    fillBlocks();
+    fillJson();
+  }
+
+  const blockForm = $<HTMLFormElement>('block-form');
+  const blockCode = $<HTMLTextAreaElement>('block-code');
+  const blockName = $<HTMLInputElement>('block-name');
+  const blockPlace = $<HTMLSelectElement>('block-place');
+  const blockSize = { width: $<HTMLInputElement>('block-width'), height: $<HTMLInputElement>('block-height') };
+  const blockClick = $<HTMLInputElement>('block-click');
+  for (const [id, key] of [['blocks-title', 'blocksTitle'], ['blocks-note', 'blocksNote'], ['block-add', 'blockAdd'], ['block-guide', 'blockGuide'], ['block-examples-title', 'blockExamples'], ['block-code-label', 'blockCode'], ['block-name-label', 'linkName'], ['block-place-label', 'blockPlace'], ['block-width-label', 'blockWidth'], ['block-height-label', 'blockHeight'], ['block-click-label', 'blockClick'], ['block-copy', 'copy'], ['block-cancel', 'cancel'], ['block-save', 'save']] as const) {
+    $(id).textContent = t(key);
+  }
+  blockCode.placeholder = '<style>…</style>\n<div>…</div>\n<script>…</script>';
+  const PLACE_LABEL: Record<BlockPlace, string> = { bottom: 'placeBottom', top: 'placeTop', 'bottom-left': 'placeBottomLeft', 'bottom-right': 'placeBottomRight', 'top-left': 'placeTopLeft', 'top-right': 'placeTopRight', full: 'placeFull' };
+  blockPlace.append(...PLACES.map((place) => new Option(t(PLACE_LABEL[place]), place)));
+  for (const key of ['width', 'height'] as const) [blockSize[key].min, blockSize[key].max] = [String(BLOCK_SIZES[key][0]), String(BLOCK_SIZES[key][1])];
+  /** Only the sizes that place uses. */
+  function showSizes(): void {
+    $('block-width-field').hidden = ['bottom', 'top', 'full'].includes(blockPlace.value);
+    $('block-height-field').hidden = blockPlace.value === 'full';
+  }
+  blockPlace.addEventListener('change', showSizes);
+  function fillBlockForm(block: Partial<Block>): void {
+    if (block.code !== undefined) blockCode.value = block.code;
+    if (block.name !== undefined) blockName.value = block.name;
+    if (block.place !== undefined) blockPlace.value = block.place;
+    for (const key of ['width', 'height'] as const) if (block[key] !== undefined) blockSize[key].value = String(block[key]);
+    if (block.click !== undefined) blockClick.checked = block.click;
+    showSizes();
+  }
+  /** The place of the block being edited; null for a new one. */
+  let editingBlock: number | null = null;
+  function openBlock(index: number | null): void {
+    editingBlock = index;
+    blockForm.reset();
+    $('block-error').hidden = true;
+    $('block-status').textContent = '';
+    fillBlockForm(blocks[index ?? -1] ?? { place: 'bottom-right', width: BLOCK_SIZES.width[2], height: BLOCK_SIZES.height[2] });
+    blockForm.hidden = false;
+    blockCode.focus();
+    blockForm.scrollIntoView({ block: 'nearest' });
+  }
+  const written = (): Block | null => cleanBlock({ name: blockName.value, on: editingBlock === null || blocks[editingBlock]?.on, place: blockPlace.value, width: blockSize.width.value, height: blockSize.height.value, click: blockClick.checked, code: readBlock(blockCode.value).code });
+  const closeBlock = (): void => {
+    blockForm.hidden = true;
+    editingBlock = null;
+  };
+  // A pasted block says in its first comment where it goes: the fields fill themselves.
+  blockCode.addEventListener('input', () => {
+    const { code, header } = readBlock(blockCode.value);
+    if (header !== null) fillBlockForm({ ...header, code });
+  });
+  $('block-add').addEventListener('click', () => openBlock(null));
+  $('block-cancel').addEventListener('click', closeBlock);
+  $('block-copy').addEventListener('click', async () => {
+    const block = written();
+    if (block === null) return;
+    await navigator.clipboard.writeText(writeBlock(block));
+    $('block-status').textContent = t('copied');
+  });
+  $('block-guide').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(blockGuide(lang));
+    $('block-status').textContent = t('blockGuideCopied');
+  });
+  blockForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const block = written();
+    if (block === null) return;
+    const next = editingBlock === null ? [...blocks, block] : blocks.map((old, i) => (i === editingBlock ? block : old));
+    if (codeSize(next) > MAX_CODE) {
+      $('block-error').textContent = t('blockTooLong', String(codeSize(next) - MAX_CODE));
+      $('block-error').hidden = false;
+      return;
+    }
+    closeBlock();
+    void changeBlocks(next);
+  });
+  for (const [key, text] of [['exampleBike', bike], ['exampleNote', note]] as const) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'text-button';
+    button.textContent = t(key);
+    button.addEventListener('click', () => {
+      const { code, header } = readBlock(text);
+      openBlock(null);
+      fillBlockForm({ ...header, code, name: t(key) });
+      // Added at once, to see it; its code opens with "Edit".
+      blockForm.requestSubmit();
+    });
+    $('block-examples').append(button);
+  }
+  function fillBlocks(): void {
+    $('block-list').hidden = blocks.length === 0;
+    $('block-list').replaceChildren(
+      ...blocks.map((block, index) => {
+        const name = block.name === '' ? t('blockUnnamed') : block.name;
+        const row = document.createElement('div');
+        row.className = 'block-row';
+        const toggle = document.createElement('label');
+        toggle.className = 'switch';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.setAttribute('role', 'switch');
+        input.setAttribute('aria-label', name);
+        input.checked = block.on;
+        input.addEventListener('change', () => void changeBlocks(blocks.map((b, i) => (i === index ? { ...b, on: input.checked } : b))));
+        const track = document.createElement('span');
+        track.className = 'track';
+        toggle.append(input, track);
+        const text = document.createElement('span');
+        text.className = 'block-name';
+        text.textContent = text.title = name;
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'text-button';
+        edit.textContent = t('blockEdit');
+        edit.addEventListener('click', () => openBlock(index));
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'text-button';
+        remove.textContent = t('groupRemove');
+        remove.addEventListener('blur', () => (remove.textContent = t('groupRemove')));
+        remove.addEventListener('click', () => {
+          // The code may be nowhere else: the first click asks and the second one does it.
+          if (remove.textContent !== t('groupRemoveSure')) return void (remove.textContent = t('groupRemoveSure'));
+          closeBlock();
+          void changeBlocks(blocks.filter((_, i) => i !== index));
+        });
+        row.append(text, edit, remove, toggle);
+        return row;
+      }),
+    );
+    const full = blocks.length >= MAX_BLOCKS;
+    $('block-add').hidden = $('block-examples').hidden = $('block-examples-title').hidden = full;
+  }
+
   // ── Customising ───────────────────────────────────────────────────────────
   const customize = $<HTMLButtonElement>('customize');
   customize.title = t('customize');
@@ -654,6 +834,7 @@ async function start(): Promise<void> {
     const SHADOW_LABEL: Record<Shadow, string> = { none: 'shadowNone', soft: 'shadowSoft', strong: 'shadowStrong' };
     $('shadow').replaceChildren(segmented<Shadow>(SHADOWS.map((value) => ({ value, label: t(SHADOW_LABEL[value]) })), config.shadow, (shadow) => void change({ ...config, shadow }).then(fill)));
     fillGroups();
+    fillBlocks();
     $('unit').replaceChildren(
       segmented<Unit>([{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }], config.unit, (unit) => {
         void change({ ...config, unit }).then(fill);
@@ -670,7 +851,7 @@ async function start(): Promise<void> {
   // One JSON with the whole page: edited in place, copied, pasted, or kept in a file.
   const json = $<HTMLTextAreaElement>('json');
   json.setAttribute('aria-label', t('jsonLabel'));
-  const asText = (): string => JSON.stringify(exportData(config, groups), null, 2);
+  const asText = (): string => JSON.stringify(exportData(config, groups, blocks), null, 2);
   const say = (text: string, bad = false): void => {
     $('file-status').textContent = text;
     $('file-status').dataset.kind = bad ? 'bad' : '';
@@ -684,6 +865,10 @@ async function start(): Promise<void> {
     if (brought.config !== null) config = await setConfig(brought.config);
     if (brought.groups !== null) await changeGroups(brought.groups);
     else if (brought.links !== null) await changeGroups(withLinks(groups, active, brought.links));
+    if (brought.blocks !== undefined) {
+      closeBlock();
+      await changeBlocks(brought.blocks);
+    }
     apply();
     fill();
     fillJson();
@@ -760,10 +945,13 @@ async function start(): Promise<void> {
 
   // A change from another tab or another computer shows here at once.
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !(CONFIG_KEY in changes || GROUPS_KEY in changes)) return;
+    if (area !== 'local' || !(CONFIG_KEY in changes || GROUPS_KEY in changes || BLOCKS_KEY in changes)) return;
     void (async () => {
-      const [nextConfig, nextGroups] = [await getConfig(), await getGroups()];
-      if (saving > 0 || stable([nextConfig, nextGroups]) === stable([config, groups])) return;
+      const [nextConfig, nextGroups, nextBlocks] = [await getConfig(), await getGroups(usualGroups()), await getBlocks()];
+      if (saving > 0 || stable([nextConfig, nextGroups, nextBlocks]) === stable([config, groups, blocks])) return;
+      // A block half written here is not lost to a change from elsewhere, unless the list itself moved.
+      if (stable(nextBlocks) !== stable(blocks) && editingBlock !== null) closeBlock();
+      blocks = nextBlocks;
       config = nextConfig;
       groups = nextGroups;
       active = Math.min(active, groups.length - 1);

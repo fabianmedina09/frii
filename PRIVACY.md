@@ -1,8 +1,8 @@
 # Política de privacidad · Privacy policy
 
-Vale para las dos extensiones de este repositorio: **Frii** y **Frii Tools**. Última actualización: 2026-12-29.
+Vale para las dos extensiones de este repositorio: **Frii** y **Frii Tools**. Última actualización: 2026-12-30.
 
-*It covers both extensions in this repository: **Frii** and **Frii Tools**. Last updated: 2026-12-29. English follows the Spanish text.*
+*It covers both extensions in this repository: **Frii** and **Frii Tools**. Last updated: 2026-12-30. English follows the Spanish text.*
 
 ## En corto
 
@@ -13,7 +13,7 @@ Ninguna de las dos recoge ni vende datos tuyos, y nada llega a quien hace estas 
 Usa la sincronización que ya trae el navegador (en Chrome, la de tu cuenta de Google). Viene encendida y solo funciona si entraste al navegador con tu cuenta y tienes activa su sincronización.
 
 - **Frii comparte:** los sitios en pausa, las listas opcionales y el idioma.
-- **Frii Tools comparte:** las herramientas que ves y su orden, las teclas, el idioma, los colores guardados y la nueva pestaña (tu nombre, la ciudad, los accesos rápidos con sus grupos y el estilo).
+- **Frii Tools comparte:** las herramientas que ves y su orden, las teclas, el idioma, los colores guardados y la nueva pestaña (tu nombre, la ciudad, los accesos rápidos con sus grupos, los bloques y el estilo).
 - **No se comparten:** los conteos de bloqueados, si Frii está encendida, los logos que se piden a los sitios ni el clima.
 - Además se guarda una marca al azar por equipo, para saber cuál hizo el último cambio. No te identifica.
 
@@ -29,7 +29,7 @@ Se apaga en Ajustes de cada extensión. Desde ahí ese equipo deja de enviar y r
 
 ## Frii Tools
 
-**Qué guarda:** qué herramientas ves y en qué orden, las teclas de velocidad, el idioma, los colores que guardaste y, si usas la nueva pestaña, tu nombre para el saludo, la ciudad del clima, tus accesos rápidos y sus logos.
+**Qué guarda:** qué herramientas ves y en qué orden, las teclas de velocidad, el idioma, los colores que guardaste y, si usas la nueva pestaña, tu nombre para el saludo, la ciudad del clima, tus accesos rápidos y sus logos, y los bloques que agregaste.
 
 **Qué lee de las páginas:** al abrir la ventana con la sección de tecnologías a la vista, lee de la pestaña abierta las señales que dicen con qué está hecha (etiquetas, scripts y cabeceras) y las compara en tu equipo. Las teclas de velocidad solo escuchan las dos teclas elegidas. Nada de esto se envía.
 
@@ -39,6 +39,7 @@ Se apaga en Ajustes de cada extensión. Desde ahí ese equipo deja de enviar y r
 | :-- | :-- | :-- |
 | Clima de la nueva pestaña | [Open-Meteo](https://open-meteo.com) | La ciudad de la zona horaria de tu equipo, o la que escribas, y luego sus coordenadas |
 | Foto del día de la nueva pestaña | [Picsum](https://picsum.photos) | La fecha del día |
+| Bloque agregado por ti, si muestra imágenes, audio o tipografías de un sitio | El sitio que diga el bloque | La consulta de ese archivo. El bloque no puede leer ni enviar tus datos |
 | Logo de un acceso rápido | El sitio de ese acceso, o donde publica su logo (Google y Crunchyroll lo tienen en otra dirección) | Una consulta a su página de inicio y a su logo, sin cookies. Se guarda; si no hubo uno bueno, se intenta de nuevo más adelante |
 | Logo propio puesto con una dirección | El sitio de esa imagen | Una consulta a la imagen, una vez, sin cookies |
 | Tecnologías de la página | El sitio que estás viendo | Una consulta más a la misma dirección, para leer sus cabeceras |
@@ -68,7 +69,7 @@ Neither extension collects or sells your data, and nothing reaches the people wh
 It uses the sync the browser already has (in Chrome, the one of your Google account). It comes switched on, and only works if you signed in to the browser and its sync is on.
 
 - **Frii shares:** paused sites, optional lists and language.
-- **Frii Tools shares:** the tools you see and their order, the keys, the language, saved colours and the new tab page (your name, the city, the shortcuts with their groups, and the style).
+- **Frii Tools shares:** the tools you see and their order, the keys, the language, saved colours and the new tab page (your name, the city, the shortcuts with their groups, the blocks and the style).
 - **Not shared:** blocked counts, whether Frii is on, the logos asked of sites, and the weather.
 - A random mark per computer is kept too, to know which one made the last change. It does not identify you.
 
@@ -84,7 +85,7 @@ It is switched off in the settings of each extension. From then on that computer
 
 ## Frii Tools
 
-**What it keeps:** which tools you see and their order, the speed keys, the language, the colours you saved and, if you use the new tab page, your name for the greeting, the weather city, your shortcuts and their logos.
+**What it keeps:** which tools you see and their order, the speed keys, the language, the colours you saved and, if you use the new tab page, your name for the greeting, the weather city, your shortcuts and their logos, and the blocks you added.
 
 **What it reads from pages:** when you open the window with the technologies section showing, it reads from the open tab the signals that tell what it is built with (tags, scripts and headers) and compares them on your computer. The speed keys only listen for the two chosen keys. None of this is sent.
 
@@ -94,6 +95,7 @@ It is switched off in the settings of each extension. From then on that computer
 | :-- | :-- | :-- |
 | Weather on the new tab page | [Open-Meteo](https://open-meteo.com) | The city of your computer's time zone, or the one you type, and then its coordinates |
 | Photo of the day on the new tab page | [Picsum](https://picsum.photos) | The day's date |
+| A block you added, if it shows pictures, sound or fonts from a site | The site the block names | The request for that file. The block cannot read or send your data |
 | Logo of a shortcut | That shortcut's site, or where it publishes its logo (Google and Crunchyroll keep it at another address) | One request for its home page and its logo, without cookies. It is kept; if there was no good one, it is tried again later |
 | Your own logo set by address | The site of that picture | One request for the picture, once, without cookies |
 | Technologies of the page | The site you are viewing | One more request to the same address, to read its headers |
