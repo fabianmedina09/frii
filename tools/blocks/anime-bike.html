@@ -6,7 +6,7 @@ click: no
 -->
 <style>
   /* Nova, mensajera espacial: a la ida frena, guiña y levanta el pulgar; a la vuelta enciende el propulsor. */
-  #rider { position: absolute; left: 0; bottom: 0; height: 80px; overflow: visible; transform-origin: 50% 100%; will-change: transform; }
+  #rider { position: absolute; left: 0; bottom: 0; height: 86px; overflow: visible; transform-origin: 50% 100%; will-change: transform; }
   .line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .soft { transition: opacity .18s, transform .35s cubic-bezier(.3, 1.7, .5, 1); }
   #tail { animation: wave .9s ease-in-out infinite alternate; transform-origin: 100px 34px; }
@@ -31,7 +31,7 @@ click: no
   @keyframes fade { from { opacity: 1; } to { opacity: 0; translate: 0 -14px; scale: .2; rotate: 90deg; } }
   @media (prefers-reduced-motion: reduce) { #rider * { animation: none; } }
 </style>
-<svg id="rider" viewBox="0 0 240 206" aria-hidden="true">
+<svg id="rider" viewBox="0 -32 240 238" aria-hidden="true">
   <defs>
     <linearGradient id="hair" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#f0603f"/><stop offset=".6" stop-color="#ff8f56"/><stop offset="1" stop-color="#ffd07a"/></linearGradient>
     <linearGradient id="suit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#e6dccb"/></linearGradient>
@@ -54,7 +54,7 @@ click: no
   <g id="planet"><circle cx="188" cy="100" r="11" fill="#8f7bff"/><path d="M180 94C186 97 193 96 197 93M178 102C186 106 194 105 199 101" class="line" stroke="#c5baff" stroke-width="2"/><ellipse cx="188" cy="100" rx="19" ry="4.5" class="line" stroke="#ffd77a" stroke-width="2.4" transform="rotate(-16 188 100)"/></g>
   <path d="M168 108H208L202 132H174Z" fill="#f2b766" stroke="#a56a2c" stroke-width="2"/><path d="M171 116H206M173 124H204M181 108L184 132M195 108L192 132" stroke="#a56a2c" stroke-width="1.4"/>
   <!-- pelo largo al viento -->
-  <g fill="url(#hair)"><path id="tail" d="M104 24C74 8 48 24 40 52C35 70 20 78 6 74C16 94 46 92 60 74C70 60 82 54 102 52Z"/><path id="tail-2" d="M100 40C80 40 66 54 62 72C58 88 46 96 34 98C52 108 74 98 82 80C86 70 92 62 104 60Z" opacity=".9"/></g>
+  <g transform="translate(114 88) scale(1.27) translate(-114 -86)"><g fill="url(#hair)"><path id="tail" d="M104 24C74 8 48 24 40 52C35 70 20 78 6 74C16 94 46 92 60 74C70 60 82 54 102 52Z"/><path id="tail-2" d="M100 40C80 40 66 54 62 72C58 88 46 96 34 98C52 108 74 98 82 80C86 70 92 62 104 60Z" opacity=".9"/></g></g>
   <!-- propulsor -->
   <g id="fire" class="soft"><path d="M62 116C58 132 66 140 72 154C78 140 86 132 82 116Z" fill="#ff8a3c"/><path d="M67 116C65 126 69 132 72 140C75 132 79 126 77 116Z" fill="#fff0b3"/></g>
   <rect x="60" y="82" width="24" height="36" rx="10" fill="#c9d3e2" stroke="#8593ab" stroke-width="2"/><path d="M62 96H82" stroke="#ff7a45" stroke-width="4"/>
@@ -67,7 +67,7 @@ click: no
   <!-- brazo al manillar -->
   <g id="arm" class="soft"><path class="line" stroke="#b9ab94" stroke-width="14" d="M113 98L130 111L142 109"/><path class="line" stroke="#fff6e6" stroke-width="11.5" d="M113 98L130 111L142 109"/><path class="line" stroke="#ff7a45" stroke-width="11.5" stroke-linecap="butt" d="M139 110L144 109"/><circle cx="150" cy="107" r="6" fill="#ffdcc6"/></g>
   <!-- cabeza -->
-  <g id="head">
+  <g transform="translate(114 88) scale(1.27) translate(-114 -86)"><g id="head">
     <ellipse cx="115" cy="86" rx="16" ry="6" fill="#ff7a45"/>
     <path d="M97 46C96 24 114 14 131 15C151 17 160 34 157 54C154 72 142 83 128 83C109 83 98 68 97 46Z" fill="#ffe6d6"/>
     <g id="eyes">
@@ -85,18 +85,19 @@ click: no
     <circle cx="101" cy="58" r="8.5" fill="#2f3a66"/><circle cx="101" cy="58" r="4.5" fill="#5fd8c0"/><path d="M103 66C106 76 114 79 122 77" class="line" stroke="#2f3a66" stroke-width="2.2"/><circle cx="123" cy="77" r="2.4" fill="#5fd8c0"/>
     <path d="M103 27l3 6.5 7 .9-5.200 4.800 1.400 7-6.200-3.500-6.200 3.5 1.400-7-5.200-4.800 7-.9z" fill="#ffd34d" stroke="#d99a1c" stroke-width="1.2" stroke-linejoin="round"/>
   </g>
+  </g>
   <!-- brazo con el pulgar arriba -->
   <g id="arm-up" class="soft">
-    <path class="line" stroke="#b9ab94" stroke-width="14" d="M114 98L142 108L164 88"/><path class="line" stroke="#fff6e6" stroke-width="11.5" d="M114 98L142 108L164 88"/><path stroke="#ff7a45" stroke-width="12" d="M161 91L165 87"/>
-    <g fill="#ffdcc6" stroke="#d99a80" stroke-width="1.5" stroke-linejoin="round"><path d="M166 74C166 66 168 62 169 56C170 51 177 52 177 58C177 63 176 66 175 69H186C191 69 192 74 189 76C192 78 191 82 188 83C190 85 189 89 186 89C186 92 184 94 181 94H171C166 92 164 86 166 74Z"/><path d="M178 76H189M178 83H188M178 89H186" fill="none"/></g>
+    <path class="line" stroke="#b9ab94" stroke-width="14" d="M114 98L146 113L172 102"/><path class="line" stroke="#fff6e6" stroke-width="11.5" d="M114 98L146 113L172 102"/><path stroke="#ff7a45" stroke-width="12" d="M167 104L172 102"/>
+    <g transform="translate(180 99) scale(.66) translate(-176 -88)" fill="#ffdcc6" stroke="#d99a80" stroke-width="1.8" stroke-linejoin="round"><path d="M166 74C166 66 168 62 169 56C170 51 177 52 177 58C177 63 176 66 175 69H186C191 69 192 74 189 76C192 78 191 82 188 83C190 85 189 89 186 89C186 92 184 94 181 94H171C166 92 164 86 166 74Z"/><path d="M178 76H189M178 83H188M178 89H186" fill="none"/></g>
   </g>
-  <path id="spark" class="soft" d="M192 28L196 42L210 46L196 50L192 64L188 50L174 46L188 42ZM214 22L216 29L223 31L216 33L214 40L212 33L205 31L212 29Z" fill="#fff3b8"/>
+  <g transform="translate(8 14)"><path id="spark" class="soft" d="M192 28L196 42L210 46L196 50L192 64L188 50L174 46L188 42ZM214 22L216 29L223 31L216 33L214 40L212 33L205 31L212 29Z" fill="#fff3b8"/></g>
 </svg>
 <script>
   const SPEED = 62; // píxeles por segundo
   const $ = (id) => document.getElementById(id);
   const rider = $('rider');
-  const hip = [94, 123], crank = [116, 170], bone = 36, WIDE = 94;
+  const hip = [94, 123], crank = [116, 170], bone = 36, WIDE = 87;
   // La rodilla sale de la cadera y del pedal: así la pierna siempre llega.
   function leg(name, turn) {
     const foot = [crank[0] + 13 * Math.cos(turn), crank[1] - 5 + 13 * Math.sin(turn)];
@@ -108,7 +109,7 @@ click: no
   }
   let x = -WIDE, way = 1, speed = SPEED, ridden = 0, size = 1, tilt = 0, before, act = '', until = 0, done = false, lastStar = 0;
   function draw() {
-    const turn = ridden / 11.7;
+    const turn = ridden / 10.8;
     for (const [id, cx] of [['wheel-a', 56], ['wheel-b', 180]]) $(id).setAttribute('transform', `rotate(${turn * 57.3} ${cx} 170)`);
     leg('a', turn * 0.6);
     leg('b', turn * 0.6 + Math.PI);
