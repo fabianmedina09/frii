@@ -11,6 +11,7 @@
   </head>
   <body data-ready="false">
     <div id="blocks"></div>
+    <a id="credit" class="credit" target="_blank" rel="noreferrer" hidden></a>
     <button id="customize" class="icon-button customize" type="button" aria-expanded="false" aria-controls="panel">⚙</button>
     <main>
       <p id="greeting" class="greeting"></p>
@@ -48,6 +49,7 @@
       </section>
       <section>
         <label class="stack"><span id="name-label"></span><input id="name" type="text" maxlength="30" /></label>
+        <p id="name-note" class="hint"></p>
       </section>
       <section>
         <h3 id="groups-title"></h3>
@@ -82,6 +84,7 @@
       <section>
         <h3 id="background-title"></h3>
         <div class="field"><span id="background-label"></span><span id="background"></span></div>
+        <label id="photoFrom-field" class="field"><span id="photoFrom-label"></span><select id="photoFrom"></select></label>
         <p id="background-note" class="hint"></p>
       </section>
       <section>
@@ -100,8 +103,6 @@
           <button id="block-add" class="text-button" type="button"></button>
           <button id="block-guide" class="text-button" type="button"></button>
         </div>
-        <p id="block-examples-title" class="hint"></p>
-        <div id="block-examples" class="block-actions"></div>
         <p id="block-status" class="hint" role="status"></p>
         <form id="block-form" class="block-form" hidden>
           <label class="stack"><span id="block-code-label"></span><textarea id="block-code" spellcheck="false" autocomplete="off" required></textarea></label>
@@ -136,6 +137,7 @@
           <input id="import-file" type="file" accept="application/json,.json" hidden />
         </div>
       </section>
+      <p id="version" class="version"></p>
     </aside>
     <script type="module" src="./main.ts"></script>
   </body>

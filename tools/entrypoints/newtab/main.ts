@@ -4,10 +4,11 @@ import { segmented } from '../../../common/ui';
 import { getSync, setSync, stable } from '../../../common/sync';
 import {
   AUTO_PLACE_KEY, MAX_ANNOUNCED, BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, askAgain, bestLogos, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanPlace,
-  cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, isPublicHost, keptLogo, knownLogo, linkFrom, manifestLogos, moveLink, noLogo, parsePlace, placeInZone, parseWeather, photoUrl,
+  cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, isPublicHost, keptLogo, knownLogo, linkFrom, manifestLogos, moveLink, noLogo, parsePlace, placeInZone, parseWeather,
   siteIconPath, siteIconUrl, standInLogo, siteOf, skyFor, weatherKeyFor, weatherText, wears, withLinks, zoneCity,
   type Announced, type Background, type Brought, type Config, type Group, type Link, type Place, type Shadow, type Unit,
 } from '../../lib/newtab';
+import { PHOTO_KEY, PHOTO_SOURCES, cleanPhotoFrom, commonsUrl, dayKey, keptPhoto, parseCommons, photoOf, type Photo, type PhotoFrom } from '../../lib/photos';
 import { BLOCKS_KEY, BLOCK_SIZES, MAX_BLOCKS, MAX_CODE, PLACES, blockGuide, blockPage, cleanBlock, cleanBlocks, codeSize, readBlock, writeBlock, type Block, type BlockPlace } from '../../lib/blocks';
 import { getActive, getBlocks, getConfig, getGroups, getNewTab, setActive, setBlocks, setConfig, setGroups } from '../../lib/settings';
 import bike from '../../blocks/anime-bike.html?raw';
@@ -43,7 +44,7 @@ async function start(): Promise<void> {
   // ── What shows ────────────────────────────────────────────────────────────
   const tick = (): void => {
     const now = new Date();
-    $('greeting').textContent = greetingText(t(greetingKey(now.getHours())), config.name);
+    $('greeting').textContent = greetingText(t(greetingKey(now.getHours())), config.name ?? t('nameUsual'));
     $('clock').textContent = clockText(now, lang);
     $('date').textContent = dateText(now, lang);
   };
@@ -68,6 +69,44 @@ async function start(): Promise<void> {
     $('weather-text').textContent = weatherText(weather, place);
   }
 
+  /** The picture of Commons, asked once a day; null when there is none or no connection. */
+  async function commonsPhoto(today: Date): Promise<Photo | null> {
+    const kept = keptPhoto((await browser.storage.local.get(PHOTO_KEY))[PHOTO_KEY], today);
+    if (kept !== null) return kept;
+    try {
+      const found = parseCommons(await (await fetch(commonsUrl(today))).json());
+      if (found !== null) await browser.storage.local.set({ [PHOTO_KEY]: { ...found, day: dayKey(today) } });
+      return found;
+    } catch {
+      return null;
+    }
+  }
+  const loads = (url: string): Promise<boolean> =>
+    new Promise((done) => {
+      const picture = new Image();
+      picture.onload = () => done(true);
+      picture.onerror = () => done(false);
+      picture.src = url;
+    });
+  /** What is on the page now, so another change does not ask for it again. */
+  let photoShown = '';
+  async function showPhoto(): Promise<void> {
+    const today = new Date();
+    const from = config.photoFrom;
+    const wanted = config.background === 'daily' ? `${from} ${dayKey(today)}` : '';
+    if (wanted === photoShown) return;
+    photoShown = wanted;
+    let photo: Photo | null = wanted === '' ? null : from === 'commons' ? await commonsPhoto(today) : photoOf(from, today);
+    // When the chosen site does not answer, the usual photo takes its place.
+    if (wanted !== '' && from !== 'picsum' && (photo === null || !(await loads(photo.url)))) photo = photoOf('picsum', today);
+    if (photoShown !== wanted) return; // another choice was made meanwhile
+    document.body.style.backgroundImage = photo === null ? '' : `url("${photo.url}")`;
+    const credit = $<HTMLAnchorElement>('credit');
+    credit.hidden = photo === null || photo.credit === '';
+    credit.textContent = photo?.credit ?? '';
+    credit.href = photo?.link || '#';
+  }
+
   /** Colours and sizes, which can also be tried while a control moves. */
   function look(as: Config): void {
     const { style, dataset } = document.body;
@@ -85,9 +124,8 @@ async function start(): Promise<void> {
     look(config);
     drawGroups();
     drawBlocks();
-    const photo = config.background === 'daily';
-    document.body.dataset.photo = String(photo);
-    document.body.style.backgroundImage = photo ? `url("${photoUrl(new Date())}")` : '';
+    document.body.dataset.photo = String(config.background === 'daily');
+    void showPhoto();
     tick();
     void showWeather();
     void showTabIcon();
@@ -585,7 +623,7 @@ async function start(): Promise<void> {
   const blockPlace = $<HTMLSelectElement>('block-place');
   const blockSize = { width: $<HTMLInputElement>('block-width'), height: $<HTMLInputElement>('block-height') };
   const blockClick = $<HTMLInputElement>('block-click');
-  for (const [id, key] of [['blocks-title', 'blocksTitle'], ['blocks-note', 'blocksNote'], ['block-add', 'blockAdd'], ['block-guide', 'blockGuide'], ['block-examples-title', 'blockExamples'], ['block-code-label', 'blockCode'], ['block-name-label', 'linkName'], ['block-place-label', 'blockPlace'], ['block-width-label', 'blockWidth'], ['block-height-label', 'blockHeight'], ['block-click-label', 'blockClick'], ['block-copy', 'copy'], ['block-cancel', 'cancel'], ['block-save', 'save']] as const) {
+  for (const [id, key] of [['blocks-title', 'blocksTitle'], ['blocks-note', 'blocksNote'], ['block-add', 'blockAdd'], ['block-guide', 'blockGuide'], ['block-code-label', 'blockCode'], ['block-name-label', 'linkName'], ['block-place-label', 'blockPlace'], ['block-width-label', 'blockWidth'], ['block-height-label', 'blockHeight'], ['block-click-label', 'blockClick'], ['block-copy', 'copy'], ['block-cancel', 'cancel'], ['block-save', 'save']] as const) {
     $(id).textContent = t(key);
   }
   blockCode.placeholder = '<style>…</style>\n<div>…</div>\n<script>…</script>';
@@ -653,22 +691,13 @@ async function start(): Promise<void> {
     closeBlock();
     void changeBlocks(next);
   });
-  for (const [key, text] of [['exampleBike', bike], ['exampleNote', note]] as const) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'text-button';
-    button.textContent = t(key);
-    button.addEventListener('click', () => {
-      const { code, header } = readBlock(text);
-      openBlock(null);
-      fillBlockForm({ ...header, code, name: t(key) });
-      // Added at once, to see it; its code opens with "Edit".
-      blockForm.requestSubmit();
-    });
-    $('block-examples').append(button);
-  }
+  /** The ones that come to try. They are only offered: nothing runs until the person switches it on. */
+  const examples = ([['exampleBike', bike], ['exampleNote', note]] as const).flatMap(([key, text]) => {
+    const { code, header } = readBlock(text);
+    const block = cleanBlock({ ...header, code, name: t(key) });
+    return block === null ? [] : [block];
+  });
   function fillBlocks(): void {
-    $('block-list').hidden = blocks.length === 0;
     $('block-list').replaceChildren(
       ...blocks.map((block, index) => {
         const name = block.name === '' ? t('blockUnnamed') : block.name;
@@ -707,9 +736,38 @@ async function start(): Promise<void> {
         row.append(text, edit, remove, toggle);
         return row;
       }),
+      // An example is one more of the list, switched off; switched on, it becomes a block of the person.
+      ...examples
+        .filter((example) => blocks.length < MAX_BLOCKS && !blocks.some(({ code }) => code === example.code))
+        .map((example) => {
+          const row = document.createElement('label');
+          row.className = 'block-row';
+          row.dataset.example = '';
+          const text = document.createElement('span');
+          text.className = 'block-name';
+          text.textContent = example.name;
+          const tag = document.createElement('span');
+          tag.className = 'hint';
+          tag.textContent = t('blockExample');
+          const toggle = document.createElement('span');
+          toggle.className = 'switch';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.setAttribute('role', 'switch');
+          input.setAttribute('aria-label', `${example.name} (${t('blockExample')})`);
+          input.addEventListener('change', () => {
+            if (codeSize([...blocks, example]) <= MAX_CODE) return void changeBlocks([...blocks, example]);
+            input.checked = false;
+            $('block-status').textContent = t('blockTooLong', String(codeSize([...blocks, example]) - MAX_CODE));
+          });
+          const track = document.createElement('span');
+          track.className = 'track';
+          toggle.append(input, track);
+          row.append(text, tag, toggle);
+          return row;
+        }),
     );
-    const full = blocks.length >= MAX_BLOCKS;
-    $('block-add').hidden = $('block-examples').hidden = $('block-examples-title').hidden = full;
+    $('block-add').hidden = blocks.length >= MAX_BLOCKS;
   }
 
   // ── Customising ───────────────────────────────────────────────────────────
@@ -721,7 +779,7 @@ async function start(): Promise<void> {
     $('panel').hidden = !open;
     customize.setAttribute('aria-expanded', String(open));
   });
-  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['logoSize-label', 'logoSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['styles-note', 'stylesNote'], ['tabIcon-title', 'tabIconTitle'], ['tabIcon-file', 'chooseImage'], ['tabIcon-reset', 'tabIconReset'], ['tabIcon-note', 'tabIconNote'], ['textColor-label', 'textColorLabel'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote']] as const) {
+  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['name-note', 'nameNote'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['logoSize-label', 'logoSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['styles-note', 'stylesNote'], ['tabIcon-title', 'tabIconTitle'], ['tabIcon-file', 'chooseImage'], ['tabIcon-reset', 'tabIconReset'], ['tabIcon-note', 'tabIconNote'], ['textColor-label', 'textColorLabel'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote'], ['photoFrom-label', 'photoFrom']] as const) {
     $(id).textContent = t(key);
   }
   const PART_LABEL: Record<(typeof PARTS)[number], string> = { greeting: 'partGreeting', clock: 'partClock', date: 'partDate', weather: 'partWeather', links: 'partLinks' };
@@ -730,6 +788,11 @@ async function start(): Promise<void> {
     const input = $<HTMLInputElement>(`show-${part}`);
     input.addEventListener('change', () => void change({ ...config, show: { ...config.show, [part]: input.checked } }));
   }
+  $('version').textContent = `Frii Tools ${browser.runtime.getManifest().version}`;
+  const PHOTO_LABEL: Record<PhotoFrom, string> = { picsum: 'photoPicsum', commons: 'photoCommons', earth: 'photoEarth', space: 'photoSpace' };
+  const photoFrom = $<HTMLSelectElement>('photoFrom');
+  photoFrom.append(...PHOTO_SOURCES.map((source) => new Option(t(PHOTO_LABEL[source]), source)));
+  photoFrom.addEventListener('change', () => void change({ ...config, photoFrom: cleanPhotoFrom(photoFrom.value) }));
   const nameField = $<HTMLInputElement>('name');
   nameField.addEventListener('change', () => void change({ ...config, name: nameField.value }));
 
@@ -820,7 +883,7 @@ async function start(): Promise<void> {
   };
   function fill(): void {
     for (const part of PARTS) $<HTMLInputElement>(`show-${part}`).checked = config.show[part];
-    show(nameField, config.name);
+    show(nameField, config.name ?? t('nameUsual'));
     show(city, placeNow()?.name ?? '');
     for (const key of ['iconSize', 'logoSize', 'gap'] as const) $<HTMLInputElement>(key).value = String(config[key]);
     // A colour input cannot be empty: on automatic it shows the colour in use.
@@ -845,6 +908,8 @@ async function start(): Promise<void> {
         void change({ ...config, background }).then(fill);
       }),
     );
+    $('photoFrom-field').hidden = $('background-note').hidden = config.background === 'none';
+    photoFrom.value = config.photoFrom;
   }
 
   // ── Everything as text ────────────────────────────────────────────────────

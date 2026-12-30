@@ -145,3 +145,13 @@ main { position: relative; z-index: 1; }
 .block-form select, .block-form input[type='number'] { height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: inherit; }
 .block-form input[type='number'] { width: 96px; }
 .block-form :is(textarea, select, input):focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.block-row { min-height: 34px; }
+label.block-row { cursor: pointer; }
+.block-row .hint { min-height: 0; }
+#name-note { margin-top: 6px; }
+.version { padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); text-align: center; }
+/* Who made the photo, where the licence asks for it. */
+.credit { position: fixed; left: 12px; bottom: 8px; z-index: 1; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); text-decoration: none; }
+.credit:hover { text-decoration: underline; }
+.credit[hidden], #photoFrom-field[hidden] { display: none; }
+#photoFrom { height: 36px; max-width: 190px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: inherit; }

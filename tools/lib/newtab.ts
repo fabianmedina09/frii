@@ -1,6 +1,7 @@
 // The new tab page of Frii Tools: off until chosen. Pure functions for its greeting, its
 // clock and the quick links the person saves; nothing here reads the network.
 
+import { cleanPhotoFrom, type PhotoFrom } from './photos';
 import { cleanBlocks, type Block } from './blocks';
 
 export const NEWTAB_KEY = 'newtab';
@@ -154,12 +155,14 @@ export const DEFAULT_STYLES: readonly Style[] = [
 export interface Config {
   /** Which parts of the page show. */
   show: Record<Part, boolean>;
-  /** Said after the greeting; empty for none. */
-  name: string;
+  /** Said after the greeting: empty when the person wants none, absent (a word for anyone is said) until they choose. */
+  name?: string;
   unit: Unit;
   /** Where the weather is for: null when the person removed it, absent until a first city is found. */
   place?: Place | null;
   background: Background;
+  /** The site the photo of the day comes from. */
+  photoFrom: PhotoFrom;
   /** Colour of the greeting, the clock, the date and the names; empty to follow the background. */
   textColor: string;
   shadow: Shadow;
@@ -178,9 +181,9 @@ export interface Config {
 
 export const DEFAULT_CONFIG: Config = {
   show: { greeting: true, clock: true, date: true, weather: true, links: true },
-  name: '',
   unit: 'c',
   background: 'daily',
+  photoFrom: 'picsum',
   textColor: '',
   shadow: 'soft',
   shadowColor: '#000000',
@@ -227,10 +230,11 @@ export function cleanConfig(value: unknown): Config {
   const place = cleanPlace(raw.place);
   return {
     show,
-    name: typeof raw.name === 'string' ? raw.name.trim().slice(0, 30) : '',
+    ...(typeof raw.name === 'string' ? { name: raw.name.trim().slice(0, 30) } : {}),
     unit: raw.unit === 'f' ? 'f' : 'c',
     ...(raw.place === null || place !== null ? { place } : {}),
     background: raw.background === 'none' ? 'none' : 'daily',
+    photoFrom: cleanPhotoFrom(raw.photoFrom),
     ...cleanLook(raw),
     styles: cleanStyles(raw.styles),
     tabIcon: cleanIcon(raw.tabIcon),
@@ -251,6 +255,8 @@ export function mergeConfig(shared: unknown, local: unknown): Config {
   for (const key of new Set([...Object.keys(ours), ...Object.keys(mine)]) as Set<keyof Config>) {
     out[key] = pick<unknown>(ours[key], mine[key], DEFAULT_CONFIG[key]);
   }
+  // An empty name may come from a version that wrote it without asking: a written one always wins.
+  out.name = ours.name || mine.name || (ours.name ?? mine.name);
   out.show = Object.fromEntries(PARTS.map((part) => [part, pick(ours.show[part], mine.show[part], DEFAULT_CONFIG.show[part])]));
   return cleanConfig(out);
 }
@@ -571,11 +577,4 @@ export function freshWeather(cache: unknown, place: Place, unit: Unit, now: numb
   const raw = cache as Partial<WeatherCache> | null;
   if (raw?.key !== weatherKeyFor(place, unit) || !inRange(raw.at, now - WEATHER_MAX_AGE, now)) return null;
   return parseWeather({ current: { temperature_2m: raw.temp, weather_code: raw.code } });
-}
-
-// ── Background: one photo a day, from Picsum, unless switched off ───────────
-/** The same photo all day: the day is the seed. */
-export function photoUrl(date: Date): string {
-  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  return `https://picsum.photos/seed/frii-${day}/1920/1080`;
 }

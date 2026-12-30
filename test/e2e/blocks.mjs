@@ -43,13 +43,19 @@ try {
   check('a new person finds two groups ready, and nothing is saved for it', (await groups()).join() === 'Personal,Trabajo' && (await stored(worker)).groups === undefined, (await groups()).join());
 
   await page.locator('#customize').click();
-  await page.locator('#block-examples button').first().click();
+  check('the greeting starts with a word for anyone, and the version is at the foot', (await page.locator('#greeting').textContent()).endsWith(', leyenda') && /^Frii Tools \d+\.\d+\.\d+$/.test(await page.locator('#version').textContent()), await page.locator('#version').textContent());
+  await page.locator('#name').fill('');
+  await page.locator('#name').blur();
+  check('and stays alone when the word is erased', await until(async () => !(await page.locator('#greeting').textContent()).includes(',')) && (await stored(worker)).newtabConfig.name === '');
+  const offered = page.locator('[data-example]');
+  check('the examples are listed, and none runs until it is switched on', (await offered.count()) === 2 && (await offered.locator('input:checked').count()) === 0 && (await page.locator('iframe.block').count()) === 0 && (await stored(worker)).blocks === undefined);
+  await offered.first().locator('.switch').click();
   const bike = page.frameLocator('iframe.block').first();
   await bike.locator('#rider').waitFor({ timeout: 5000 }).catch(() => {});
   const where = () => bike.locator('#rider').evaluate((el) => el.style.transform);
   const first = await where();
   await page.waitForTimeout(400);
-  check('an example is added with one click, and it moves', first !== '' && first !== (await where()), first);
+  check('one is switched on with one click, and it moves', first !== '' && first !== (await where()), first);
   const box = await page.locator('iframe.block').boundingBox();
   check('it takes the strip at the bottom, beside the open panel', box.height === 80 && box.y === 720 && box.width === 1280 - 340, JSON.stringify(box));
 
@@ -72,7 +78,7 @@ try {
   check('a block sees neither the extension, nor the page, nor the network', seen === '{"chrome":true,"parent":true,"store":true,"fetch":true}' && !outside.some((url) => url.includes('evil')), seen);
   check('and it may show a picture from the internet', outside.includes('https://pictures.example.org/a.gif'));
   await inside.locator('#b').click();
-  check('it takes clicks when asked to', (await inside.locator('#b').textContent()) === '1');
+  check('it takes clicks when asked to', await until(async () => (await inside.locator('#b').textContent()) === '1'));
   const through = await page.evaluate(() => document.elementFromPoint(400, 700)?.className);
   check('and lets them through when not', through !== 'block', String(through));
 
@@ -87,7 +93,7 @@ try {
   const alive = await Promise.race([page.evaluate(() => true), new Promise((r) => setTimeout(() => r(false), 4000))]);
   check('a block that hangs does not hang the page', alive === true);
   if (!alive) throw new Error('The page does not answer: the rest cannot be checked.');
-  const row = page.locator('#block-list .block-row');
+  const row = page.locator('#block-list .block-row:not([data-example])');
   await row.locator('.switch').click();
   await until(async () => (await page.locator('iframe.block').count()) === 0);
   check('and it can be switched off right there', (await page.locator('iframe.block').count()) === 0 && (await stored(worker)).blocks[0].on === false);

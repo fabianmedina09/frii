@@ -167,6 +167,21 @@ try {
   await own.locator('#city-save').click();
   await own.waitForFunction(() => document.getElementById('weather-text').textContent.endsWith('Lisboa'), null, { timeout: 5000 }).catch(() => {});
   check('parts can be hidden, the greeting takes a name and the weather follows the city typed', (await own.locator('#date').isHidden()) && ((await own.locator('#greeting').textContent()) ?? '').endsWith(', Ana') && (await own.locator('#weather-text').textContent()) === '18° · Lisboa' && ((await own.locator('#sky-path').getAttribute('d')) ?? '').length > 20, `${await own.locator('#greeting').textContent()} | ${await own.locator('#weather').textContent()}`);
+  const photoIs = (text) => own.waitForFunction((text) => document.body.style.backgroundImage.includes(text), text, { timeout: 5000 }).then(() => true, () => false);
+  let nasa = true;
+  await context.route(/wikimedia\.org|nasa\.gov/, (route) => {
+    const url = route.request().url();
+    if (url.includes('api.php')) return route.fulfill({ json: { query: { pages: [{ imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/day.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Day.jpg', extmetadata: { Artist: { value: '<b>Ana</b>' }, LicenseShortName: { value: 'CC BY 4.0' } } }] }] } } });
+    if (url.includes('nasa.gov') && !nasa) return route.abort();
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' });
+  });
+  await own.locator('#photoFrom').selectOption('commons');
+  check('the photo can come from Commons, with its author and licence', (await photoIs('thumb.wikimedia.org/day.jpg')) && (await own.locator('#credit').textContent()) === 'Ana · CC BY 4.0 · Wikimedia Commons' && (await own.locator('#credit').isVisible()), await own.locator('#credit').textContent());
+  await own.locator('#photoFrom').selectOption('earth');
+  check('or from NASA', (await photoIs('images-assets.nasa.gov')) && (await own.locator('#credit').textContent()) === 'NASA');
+  nasa = false;
+  await own.locator('#photoFrom').selectOption('space');
+  check('and the usual one shows when the chosen site does not answer', (await photoIs('picsum.photos')) && (await own.locator('#credit').isHidden()));
   await own.locator('#city').fill('');
   await own.locator('#city-save').click();
   await own.locator('#background button[data-value="none"]').click();

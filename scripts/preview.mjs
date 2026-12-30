@@ -84,10 +84,23 @@ async function pictures(lang) {
     await tab.screenshot({ path: join(out, 'newtab-json.png') });
     await tab.locator('#customize').click();
     await tab.screenshot({ path: join(out, 'newtab-own.png') });
+    // Each source of the photo of the day.
+    for (const from of ['commons', 'earth', 'space']) {
+      await tab.locator('#customize').click();
+      await tab.locator('#panel-tabs [data-value="settings"]').click();
+      await tab.locator('#photoFrom').selectOption(from);
+      await tab.locator('#credit').waitFor({ state: 'visible', timeout: 15_000 }).catch(() => console.warn(`No photo from ${from}.`));
+      await tab.locator('#customize').click();
+      await tab.waitForTimeout(500);
+      await tab.screenshot({ path: join(out, `newtab-photo-${from}.png`) });
+    }
     // The examples of blocks, on the page and in the settings.
     await tab.locator('#customize').click();
     await tab.locator('#panel-tabs [data-value="settings"]').click();
-    for (const i of [0, 1]) await tab.locator('#block-examples button').nth(i).click();
+    await tab.locator('#blocks-title').scrollIntoViewIfNeeded();
+    await tab.waitForTimeout(300);
+    await tab.screenshot({ path: join(out, 'newtab-blocks-off.png') });
+    for (let i = 0; i < 2; i++) await tab.locator('[data-example] .switch').first().click();
     await tab.locator('#blocks-title').scrollIntoViewIfNeeded();
     await tab.waitForTimeout(4000);
     await tab.screenshot({ path: join(out, 'newtab-blocks-settings.png') });

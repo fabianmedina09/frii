@@ -141,7 +141,7 @@
     "message": "Accesos rápidos"
   },
   "nameLabel": {
-    "message": "Tu nombre, para el saludo"
+    "message": "A quién saluda"
   },
   "unitLabel": {
     "message": "Unidad"
@@ -171,7 +171,7 @@
     "message": "Foto del día"
   },
   "backgroundNote": {
-    "message": "La foto viene de Picsum. Solo se pide mientras esté elegida la foto del día."
+    "message": "Cambia cada día. Solo se le pide a la fuente elegida; si no responde, sale la de Picsum."
   },
   "exportFile": {
     "message": "Exportar"
@@ -341,9 +341,6 @@
   "blockGuideCopied": {
     "message": "Guía copiada. Pégala en Claude, escribe qué quieres y pega aquí su respuesta con \"Agregar bloque\"."
   },
-  "blockExamples": {
-    "message": "Ejemplos listos:"
-  },
   "exampleBike": {
     "message": "Paseo en bicicleta"
   },
@@ -394,5 +391,29 @@
   },
   "placeFull": {
     "message": "Toda la página, detrás"
+  },
+  "nameUsual": {
+    "message": "leyenda"
+  },
+  "nameNote": {
+    "message": "Cámbialo por tu nombre o por lo que quieras. Vacío, queda solo el saludo."
+  },
+  "blockExample": {
+    "message": "Ejemplo"
+  },
+  "photoFrom": {
+    "message": "Fuente de la foto"
+  },
+  "photoPicsum": {
+    "message": "Paisajes (Picsum)"
+  },
+  "photoCommons": {
+    "message": "Wikimedia Commons"
+  },
+  "photoEarth": {
+    "message": "La Tierra (NASA)"
+  },
+  "photoSpace": {
+    "message": "El espacio (NASA)"
   }
 }

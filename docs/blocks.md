@@ -5,7 +5,7 @@ Un bloque es un pedazo de HTML, CSS y JavaScript que agregas a la nueva pestaña
 ## Agregar uno
 
 1. En la nueva pestaña, pulsa ⚙ y baja hasta "Bloques".
-2. Prueba un ejemplo con un clic, o pulsa "Agregar bloque" y pega el código.
+2. Enciende uno o varios ejemplos de la lista (vienen apagados), o pulsa "Agregar bloque" y pega el código.
 3. Pulsa "Guardar". Con "Editar" lo cambias, y con el interruptor lo apagas sin borrarlo.
 
 ## Pedírselo a Claude

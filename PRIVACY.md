@@ -38,7 +38,7 @@ Se apaga en Ajustes de cada extensión. Desde ahí ese equipo deja de enviar y r
 | Función | Servicio | Qué recibe |
 | :-- | :-- | :-- |
 | Clima de la nueva pestaña | [Open-Meteo](https://open-meteo.com) | La ciudad de la zona horaria de tu equipo, o la que escribas, y luego sus coordenadas |
-| Foto del día de la nueva pestaña | [Picsum](https://picsum.photos) | La fecha del día |
+| Foto del día de la nueva pestaña | La fuente que elijas: [Picsum](https://picsum.photos) (la de entrada, y la de reserva si otra no responde), [Wikimedia Commons](https://commons.wikimedia.org) o [NASA](https://images.nasa.gov) | La fecha del día o el nombre de la foto |
 | Bloque agregado por ti, si muestra imágenes, audio o tipografías de un sitio | El sitio que diga el bloque | La consulta de ese archivo. El bloque no puede leer ni enviar tus datos |
 | Logo de un acceso rápido | El sitio de ese acceso, o donde publica su logo (Google y Crunchyroll lo tienen en otra dirección) | Una consulta a su página de inicio y a su logo, sin cookies. Se guarda; si no hubo uno bueno, se intenta de nuevo más adelante |
 | Logo propio puesto con una dirección | El sitio de esa imagen | Una consulta a la imagen, una vez, sin cookies |
@@ -94,7 +94,7 @@ It is switched off in the settings of each extension. From then on that computer
 | Feature | Service | What it receives |
 | :-- | :-- | :-- |
 | Weather on the new tab page | [Open-Meteo](https://open-meteo.com) | The city of your computer's time zone, or the one you type, and then its coordinates |
-| Photo of the day on the new tab page | [Picsum](https://picsum.photos) | The day's date |
+| Photo of the day on the new tab page | The source you choose: [Picsum](https://picsum.photos) (the usual one, and the spare if another does not answer), [Wikimedia Commons](https://commons.wikimedia.org) or [NASA](https://images.nasa.gov) | The day's date or the name of the photo |
 | A block you added, if it shows pictures, sound or fonts from a site | The site the block names | The request for that file. The block cannot read or send your data |
 | Logo of a shortcut | That shortcut's site, or where it publishes its logo (Google and Crunchyroll keep it at another address) | One request for its home page and its logo, without cookies. It is kept; if there was no good one, it is tried again later |
 | Your own logo set by address | The site of that picture | One request for the picture, once, without cookies |
