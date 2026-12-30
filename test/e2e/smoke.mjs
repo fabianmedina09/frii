@@ -24,7 +24,8 @@ const fixtureHtml = `<!doctype html><html><head><title>fixture</title>
 <script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
 </head><body><div id="player"></div>
 <div id="contents"><ytd-rich-item-renderer id="feed-ad"><ytd-ad-slot-renderer>ad</ytd-ad-slot-renderer></ytd-rich-item-renderer>
-<ytd-rich-item-renderer id="feed-video">video</ytd-rich-item-renderer></div></body></html>`;
+<ytd-rich-item-renderer id="feed-video">video</ytd-rich-item-renderer></div>
+<div id="AD_160">a generic rule would hide this</div></body></html>`;
 const profile = mkdtempSync(join(tmpdir(), 'frii-e2e-'));
 
 const probe = async () => {
@@ -35,6 +36,7 @@ const probe = async () => {
   return {
     feedAdShown: shown('feed-ad'),
     feedVideoShown: shown('feed-video'),
+    genericShown: shown('AD_160'),
     fetchHasAds: fetched.adPlacements !== undefined || fetched.adSlots !== undefined,
     fetchKeepsVideo: fetched.videoDetails?.videoId === 'fixture',
     keepsVideo: initial?.videoDetails?.videoId === 'fixture',
@@ -117,6 +119,8 @@ try {
   check('initial player response carries no ad fields', on.hasInitialResponse && !on.initialHasAds && on.keepsVideo);
   check('fetched player response carries no ad fields', !on.fetchHasAds && on.fetchKeepsVideo);
   check('sponsored card in the feed is hidden, videos stay', !on.feedAdShown && on.feedVideoShown);
+  // The lists switch generic rules off on this site ("generichide"): it watches for hidden elements.
+  check('generic hiding rules stay off where the lists say so', on.genericShown);
   // The counter scans once the page is idle; give it a moment to report.
   const counted = await worker.evaluate(async () => {
     for (let i = 0; i < 50; i++) {

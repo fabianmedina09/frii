@@ -15,11 +15,12 @@
     "high": 490,
     "specificHosts": 10506,
     "exceptHosts": 953,
+    "noGenericHosts": 1190,
     "skipped": {
       "procedural": 1092,
       "unsafe": 0
     },
-    "sha256": "4dabc998b61ca5773b50028c582c30d3990486d253a310ff205ce8275c92eb1b"
+    "sha256": "58b49eae3ef5b31ae4bc77cf503a8e14ee9c03cece70b1396b3b667e76739150"
   },
   "optional": {
     "cookies": {
@@ -39,11 +40,12 @@
         "high": 168,
         "specificHosts": 20196,
         "exceptHosts": 769,
+        "noGenericHosts": 2,
         "skipped": {
           "procedural": 127,
           "unsafe": 0
         },
-        "sha256": "81535625e5d51a88df3f98b0475bf5b2ccca9d0db2b29db031cc6d2b8a084116"
+        "sha256": "ca439d7136401e3db53bac0b3c8ce949e31c895064b74b0e0897918695f9e93d"
       }
     },
     "annoyances": {
@@ -63,11 +65,12 @@
         "high": 166,
         "specificHosts": 11381,
         "exceptHosts": 192,
+        "noGenericHosts": 85,
         "skipped": {
           "procedural": 774,
           "unsafe": 0
         },
-        "sha256": "1afd8c87ef03a3225e3b458c30706a5f03f19ab087444cef78ac8df2f974baf9"
+        "sha256": "ae258fbd5e7a1a6b24d134b4b9117c36fee7a0e39526417726f920900c841f79"
       }
     }
   }

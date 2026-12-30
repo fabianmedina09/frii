@@ -48,6 +48,7 @@ describe('selectorsForAll', () => {
     high: [],
     specific: new Map(),
     except: new Map(except),
+    noGeneric: new Set(),
   });
   it('joins the tables without repeating a selector', () => {
     const ads = index([['.ad', ['.ad']]]);
