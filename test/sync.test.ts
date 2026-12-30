@@ -9,7 +9,8 @@ vi.mock('wxt/browser', () => {
     set: async (items: Data) => {
       if (name === 'cloud' && (world.full || Object.entries(items).some(([k, v]) => k.length + Buffer.byteLength(JSON.stringify(v)) > LIMIT))) throw new Error('quota');
       Object.assign(world[name], structuredClone(items));
-      for (const tell of world.listeners.changed) tell(items, name === 'here' ? 'local' : 'sync');
+      const changes = Object.fromEntries(Object.entries(structuredClone(items)).map(([k, newValue]) => [k, { newValue }]));
+      for (const tell of world.listeners.changed) tell(changes, name === 'here' ? 'local' : 'sync');
     },
     remove: async (keys: string | string[]) => void [keys].flat().forEach((k) => delete world[name][k]),
   });
@@ -152,5 +153,25 @@ describe('the background', () => {
     expect(world.here.sites).toEqual(['b']);
     expect(unpack('sites', world.cloud)?.by).toBe('other');
     expect(world.here[STATE_KEY]).toMatchObject({ known: ['sites'], pending: [] });
+  });
+  it('does not take what it just received for a change made here', async () => {
+    keepInSync(merges);
+    const { browser } = await import('wxt/browser');
+    world.here = { lang: 'es', [STATE_KEY]: { me: 'me', known: ['lang'], pending: [] } };
+    // Two changes from another computer, the second one while the first is being written here.
+    const theirs = (value: string) => pack('lang', { by: 'other', first: false, value }, value);
+    let second = true;
+    world.listeners.changed.unshift((changes, area) => {
+      if (area !== 'local' || !('lang' in changes) || !second) return;
+      second = false;
+      Object.assign(world.cloud, theirs('pt'));
+    });
+    await browser.storage.sync.set(theirs('en'));
+    await settle();
+    expect(unpack('lang', world.cloud)).toMatchObject({ by: 'other', value: 'pt' });
+    // A real change here is still sent.
+    await browser.storage.local.set({ lang: 'fr' });
+    await settle();
+    expect(unpack('lang', world.cloud)).toMatchObject({ by: 'me', value: 'fr' });
   });
 });

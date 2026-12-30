@@ -14,7 +14,7 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
   DEFAULT_STYLES, MAX_STYLES, cleanStyles, wears, keptLogo, standInLogo, MAX_ANNOUNCED, isPublicHost, askAgain, bestLogos, knownLogo, logoKey, manifestLogos, noLogo, DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
-  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, photoUrl, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
+  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeConfig, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, photoUrl, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
 } from '../tools/lib/newtab';
 import { getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
@@ -284,6 +284,16 @@ describe('new tab page', () => {
     expect((await setConfig({ ...DEFAULT_CONFIG, name: 'Ana', unit: 'f' })).name).toBe('Ana');
     expect((await getConfig()).unit).toBe('f');
     await setConfig(DEFAULT_CONFIG);
+  });
+  it('joins the choices of two computers: a choice beats the usual value, whoever arrives first', () => {
+    const place = { name: 'Bogotá', lat: 4.61, lon: -74.08 };
+    const mine = { ...DEFAULT_CONFIG, name: 'Ana', iconSize: 64, show: { ...DEFAULT_CONFIG.show, date: false } };
+    // A computer just installed sent its usual values first: the greeting is not lost.
+    expect(mergeConfig({ ...DEFAULT_CONFIG, place }, mine)).toEqual({ ...mine, place });
+    expect(mergeConfig(mine, { ...DEFAULT_CONFIG, place })).toEqual({ ...mine, place });
+    // Between two choices, the shared one stays; a city removed on purpose stays removed.
+    expect(mergeConfig({ ...mine, name: 'Eva', place: null }, { ...mine, place })).toEqual({ ...mine, name: 'Eva', place: null });
+    expect(mergeConfig(undefined, mine)).toEqual(mine);
   });
   it('saves everything to a file and reads it back, and takes the shortcuts of a Bonjourr file', () => {
     const groups = [{ name: 'Home', links: [A] }, { name: 'Work', links: [] }];

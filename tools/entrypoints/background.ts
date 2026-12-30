@@ -2,7 +2,7 @@ import { LANG_KEY } from '../../common/i18n';
 import { keepInSync } from '../../common/sync';
 import { HISTORY_KEY, cleanHistory } from '../lib/color';
 import { LAYOUT_KEY } from '../lib/layout';
-import { CONFIG_KEY, GROUPS_KEY, NEWTAB_KEY, mergeGroups } from '../lib/newtab';
+import { CONFIG_KEY, GROUPS_KEY, NEWTAB_KEY, mergeConfig, mergeGroups } from '../lib/newtab';
 import { getTools, moveOldLinks } from '../lib/settings';
 import { KEYS_KEY } from '../lib/speed';
 import { PAGE_ORIGINS, SCRIPT_IDS, TOOLS_KEY, scriptsFor } from '../lib/tools';
@@ -30,7 +30,7 @@ const syncSoon = (): void => {
 };
 
 export default defineBackground(() => {
-  // Shared between the person's computers; the weather, the logos and the open group stay in each one.
+  // Shared between the person's computers; the weather, the city of the time zone, the logos and the open group stay in each one.
   keepInSync(
     {
       [LANG_KEY]: null,
@@ -38,7 +38,7 @@ export default defineBackground(() => {
       [LAYOUT_KEY]: null,
       [KEYS_KEY]: null,
       [NEWTAB_KEY]: null,
-      [CONFIG_KEY]: null,
+      [CONFIG_KEY]: mergeConfig,
       [GROUPS_KEY]: mergeGroups,
       [HISTORY_KEY]: (shared, local) => cleanHistory([...cleanHistory(shared), ...cleanHistory(local)]),
     },

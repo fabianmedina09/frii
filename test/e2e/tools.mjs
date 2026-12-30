@@ -157,6 +157,8 @@ try {
   await own.locator('body[data-ready="true"]').waitFor({ timeout: 5000 }).catch(() => {});
   await own.locator('#weather').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   check('switched on in the settings, it starts with the clock, the photo of the day and the weather of the time zone\'s city, and no search box', /\d:\d\d/.test((await own.locator('#clock').textContent()) ?? '') && (await own.locator('input[type="search"]').count()) === 0 && (await own.evaluate(() => document.body.style.backgroundImage.includes('picsum.photos/seed/frii-'))) && (await own.locator('#weather-text').textContent()) === '18° · Bogotá', `${await own.locator('#weather').textContent()} ${own.url()}`);
+  const nothingSaved = await worker.evaluate(async () => (await chrome.storage.local.get('newtabConfig')).newtabConfig === undefined);
+  check('opening it saves no settings, so a new computer cannot overwrite the others', nothingSaved);
   await own.locator('#customize').click();
   await own.locator('label:has(#show-date)').click();
   await own.locator('#name').fill('Ana');

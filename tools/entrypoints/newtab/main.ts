@@ -3,10 +3,10 @@ import { loadTranslator } from '../../../common/i18n';
 import { segmented } from '../../../common/ui';
 import { getSync, setSync, stable } from '../../../common/sync';
 import {
-  MAX_ANNOUNCED, BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, askAgain, bestLogos, brokenLine, cleanConfig, cleanGroups, cleanIcon,
+  AUTO_PLACE_KEY, MAX_ANNOUNCED, BROWSER_NEWTAB, CONFIG_KEY, GROUPS_KEY, ICONS_KEY, MAX_GROUPS, MAX_ICON_BYTES, MAX_LINKS, MAX_OWN_ICON, PARTS, SHADOWS, SIZES, SKY_PATH, UNKNOWN_SITE, WEATHER_KEY, allLinks, askAgain, bestLogos, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanPlace,
   cleanIcons, clockText, dateText, exportData, forecastUrl, freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, isPublicHost, keptLogo, knownLogo, linkFrom, manifestLogos, moveLink, noLogo, parsePlace, placeInZone, parseWeather, photoUrl,
   siteIconPath, siteIconUrl, standInLogo, siteOf, skyFor, weatherKeyFor, weatherText, wears, withLinks, zoneCity,
-  type Announced, type Background, type Brought, type Config, type Group, type Link, type Shadow, type Unit,
+  type Announced, type Background, type Brought, type Config, type Group, type Link, type Place, type Shadow, type Unit,
 } from '../../lib/newtab';
 import { getActive, getConfig, getGroups, getNewTab, setActive, setConfig, setGroups } from '../../lib/settings';
 import { tileHue } from '../../lib/tech';
@@ -26,6 +26,9 @@ async function start(): Promise<void> {
   document.documentElement.lang = lang;
   document.title = t('newTabPage');
   let config = await getConfig();
+  let autoPlace: Place | null = null;
+  /** The city in use: the one chosen, none when it was removed, or the one of the time zone. */
+  const placeNow = (): Place | null => (config.place === undefined ? autoPlace : config.place);
   let groups = await getGroups();
   let active = Math.min(await getActive(), groups.length - 1);
   const links = (): Link[] => groups[active]?.links ?? [];
@@ -40,7 +43,7 @@ async function start(): Promise<void> {
   };
 
   async function showWeather(): Promise<void> {
-    const place = config.place ?? null;
+    const place = placeNow();
     $('weather').hidden = !config.show.weather || place === null;
     if (!config.show.weather || place === null) return;
     const kept = (await browser.storage.local.get(WEATHER_KEY))[WEATHER_KEY];
@@ -105,22 +108,27 @@ async function start(): Promise<void> {
     fillJson();
   }
 
-  /** The first city, from the computer's time zone; asked once, and never over a choice of the person. */
+  /** The first city, from the computer's time zone; asked once per zone, and never over a choice of the person. */
   async function firstCity(): Promise<void> {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const named = zoneCity(zone);
     if (config.place !== undefined || !config.show.weather || named === '') return;
-    let place;
-    try {
-      const response = await fetch(geocodeUrl(named, lang, 10));
-      if (!response.ok) return;
-      place = placeInZone(await response.json(), zone);
-    } catch {
-      return; // offline: the next new tab tries again
+    const kept = (await browser.storage.local.get(AUTO_PLACE_KEY))[AUTO_PLACE_KEY] as { zone?: unknown; place?: unknown } | undefined;
+    if (kept?.zone === zone) autoPlace = cleanPlace(kept.place);
+    else {
+      try {
+        const response = await fetch(geocodeUrl(named, lang, 10));
+        if (!response.ok) return;
+        autoPlace = placeInZone(await response.json(), zone);
+      } catch {
+        return; // offline: the next new tab tries again
+      }
+      // Not part of the settings: saving them here would send this computer's usual values over
+      // what the person chose in another one, before that had time to arrive.
+      await browser.storage.local.set({ [AUTO_PLACE_KEY]: { zone, place: autoPlace } });
     }
-    if (config.place !== undefined) return;
-    await change({ ...config, place });
-    if (city.value === '') city.value = place?.name ?? '';
+    void showWeather();
+    fill();
   }
 
   // ── Shortcuts ─────────────────────────────────────────────────────────────
@@ -633,7 +641,7 @@ async function start(): Promise<void> {
   function fill(): void {
     for (const part of PARTS) $<HTMLInputElement>(`show-${part}`).checked = config.show[part];
     show(nameField, config.name);
-    show(city, config.place?.name ?? '');
+    show(city, placeNow()?.name ?? '');
     for (const key of ['iconSize', 'logoSize', 'gap'] as const) $<HTMLInputElement>(key).value = String(config[key]);
     // A colour input cannot be empty: on automatic it shows the colour in use.
     $<HTMLInputElement>('textColor').value = config.textColor === '' ? (config.background === 'daily' ? '#ffffff' : '#0c2a33') : config.textColor;
