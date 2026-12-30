@@ -66,7 +66,7 @@ pnpm test:e2e        # carga la extensión en Chromium contra una página de pru
 
 Para probarla en Chrome: `chrome://extensions`, activar "Modo de desarrollador", "Cargar descomprimida" y elegir `.output/chrome-mv3`. En Firefox: `about:debugging`, "Este Firefox", "Cargar complemento temporal" y elegir `.output/firefox-mv3/manifest.json`.
 
-Hoy cubre solo YouTube. `sources.json` fija por commit el motor y las listas de filtros. Lo generado (`generated/` y `public/generated/`) está versionado: actualizar los filtros es siempre un pull request con su diferencia a la vista, porque esos filtros deciden qué código corre en la página.
+Los scripts de página corren solo en YouTube y JKAnime. `sources.json` fija por commit el motor y las listas de filtros. Lo generado (`generated/` y `public/generated/`) está versionado: actualizar los filtros es siempre un pull request con su diferencia a la vista, porque esos filtros deciden qué código corre en la página.
 
 ## Contribuir
 
@@ -86,9 +86,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.
 
 ## Qué hace hoy
 
-- **En cualquier sitio:** bloquea las peticiones de anuncios y rastreadores con reglas de red (`declarativeNetRequest`), generadas desde EasyList y las listas de uBlock Origin con el conversor del propio uBlock Origin. Solo se empaquetan reglas que bloquean o permiten una petición; ninguna puede redirigir ni reescribir.
+- **En cualquier sitio:** bloquea las peticiones de anuncios y rastreadores con reglas de red (`declarativeNetRequest`), generadas desde EasyList y las listas de uBlock Origin con el conversor del propio uBlock Origin. Incluye las que reconocen un anuncio por la forma de su dirección, para las redes que cambian de dominio cada pocos días. Solo se empaquetan reglas que bloquean o permiten una petición; ninguna puede redirigir ni reescribir.
 - **En cualquier sitio:** oculta los anuncios que quedan dentro de la página. La extensión solo mira qué ids y clases usa la página para elegir las reglas que aplican; no lee su contenido ni lo envía a ningún lado.
 - **En YouTube:** además quita los anuncios del reproductor.
+- **En JKAnime:** además frena las ventanas emergentes y el recuadro falso de "¿Eres mayor de 18 años?".
 - **Avisos de cookies y otras molestias** (boletines, avisos de notificaciones, botones de redes): se ocultan desde la instalación, y cada lista se apaga con su interruptor. Ocultar un aviso de cookies no acepta ni rechaza nada: el sitio queda como si no hubieras respondido.
 - **Pausa por sitio:** en un sitio en pausa Frii no bloquea, no oculta y no corre nada.
 
@@ -99,7 +100,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.
 | `declarativeNetRequest` | Bloquear peticiones de anuncios en cualquier sitio. No da acceso al contenido de las páginas. |
 | `declarativeNetRequestFeedback` | Contar cuántas peticiones se bloquearon. |
 | `activeTab` | Mostrar en la ventana el sitio de la pestaña actual, solo al hacer clic en el ícono. |
-| `scripting` y acceso a los sitios web | Ocultar los anuncios dentro de las páginas y, en YouTube, quitarlos del reproductor. |
+| `scripting` y acceso a los sitios web | Ocultar los anuncios dentro de las páginas y, en YouTube y JKAnime, frenar los del reproductor y las ventanas emergentes. |
 | `storage` | Guardar tus ajustes y el contador en tu navegador, y compartir los ajustes con tus otros equipos por la sincronización del navegador. |
 
 ## Pruebas

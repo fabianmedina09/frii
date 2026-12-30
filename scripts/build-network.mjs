@@ -32,7 +32,7 @@ async function build(lists, suffix) {
     env: ['chromium', 'mv3', 'ublock', 'ubol', 'user_stylesheet', 'native_css_has'],
     extensionPaths: [],
   });
-  const { rules, blockRules, dropped } = toShippedRules(converted.network.ruleset);
+  const { rules, blockRules, regexRules, dropped } = toShippedRules(converted.network.ruleset);
   const json = JSON.stringify(rules);
   writeFileSync(join(root, `public/generated/network${suffix}.json`), json);
   const cosmetic = buildCosmeticIndex(converted);
@@ -41,6 +41,7 @@ async function build(lists, suffix) {
   return {
     rules: rules.length,
     blockRules,
+    regexRules,
     dropped,
     sha256: sha256(json),
     cosmetic: { ...cosmetic.counts, sha256: sha256(cosmeticJson) },
@@ -81,5 +82,9 @@ for (const name of OPTIONAL) {
   if (built.rules > OPTIONAL_MAX) throw new Error(`${name}: ${built.rules} rules exceed ${OPTIONAL_MAX}`);
   meta.optional[name] = built;
 }
+// Browsers run at most this many regular expressions per extension, all its lists together.
+const REGEX_MAX = 1000;
+const regexTotal = [meta, ...Object.values(meta.optional)].reduce((sum, list) => sum + list.regexRules, 0);
+if (regexTotal > REGEX_MAX) throw new Error(`${regexTotal} regular expressions exceed ${REGEX_MAX}`);
 writeFileSync(join(root, 'public/generated/network-meta.json'), JSON.stringify(meta, null, 2) + '\n');
 console.log('network', JSON.stringify(meta, null, 1));
