@@ -393,7 +393,7 @@
     "message": "Toda la página, detrás"
   },
   "nameUsual": {
-    "message": "leyenda"
+    "message": "astronauta"
   },
   "nameNote": {
     "message": "Cámbialo por tu nombre o por lo que quieras. Vacío, queda solo el saludo."
@@ -415,5 +415,44 @@
   },
   "photoSpace": {
     "message": "El espacio (NASA)"
+  },
+  "partAccount": {
+    "message": "Cuenta de Google"
+  },
+  "accountTitle": {
+    "message": "Cuenta de Google"
+  },
+  "accountSwitch": {
+    "message": "Cambiar de cuenta"
+  },
+  "accountAdd": {
+    "message": "Agregar otra cuenta"
+  },
+  "accountManage": {
+    "message": "Administrar tu cuenta"
+  },
+  "avatarTitle": {
+    "message": "Tu foto"
+  },
+  "avatarNote": {
+    "message": "Va en el botón de la cuenta de Google. La extensión no lee tu cuenta: pon aquí la imagen que quieras, su dirección https o un emoji."
+  },
+  "avatarReset": {
+    "message": "Quitar la foto"
+  },
+  "homeAdd": {
+    "message": "Añadir a mi inicio"
+  },
+  "homeAdded": {
+    "message": "En tu inicio"
+  },
+  "homeRemove": {
+    "message": "Quitar de mi inicio"
+  },
+  "homeGroup": {
+    "message": "Grupo"
+  },
+  "homeFull": {
+    "message": "Ese grupo está lleno. Elige otro."
   }
 }

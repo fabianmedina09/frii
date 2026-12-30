@@ -155,3 +155,17 @@ label.block-row { cursor: pointer; }
 .credit:hover { text-decoration: underline; }
 .credit[hidden], #photoFrom-field[hidden] { display: none; }
 #photoFrom { height: 36px; max-width: 190px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: inherit; }
+/* The Google account button, beside the one that opens the settings. */
+.account { position: fixed; top: 16px; right: 62px; z-index: 2; }
+.account[hidden], .account-menu[hidden] { display: none; }
+.avatar { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: linear-gradient(150deg, var(--glass), var(--glass-deep)); backdrop-filter: blur(16px) saturate(1.7); box-shadow: inset 0 0 0 1px var(--rim); color: var(--ink); font-size: 16px; font-weight: 600; cursor: pointer; }
+.avatar:hover, .avatar[aria-expanded='true'] { box-shadow: 0 0 0 3px var(--edge), inset 0 0 0 1px var(--rim); }
+.avatar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.account-menu { position: absolute; top: 42px; right: 0; display: grid; min-width: 210px; padding: 6px; background: var(--card); color: #0c2a33; }
+.account-menu a { padding: 9px 12px; border-radius: 8px; color: inherit; font-size: 14px; text-decoration: none; }
+.account-menu a:hover, .account-menu a:focus-visible { background: rgb(12 42 51 / 0.08); outline: 0; }
+@media (prefers-color-scheme: dark) { .account-menu { color: #e9f4f3; } .account-menu a:hover, .account-menu a:focus-visible { background: rgb(255 255 255 / 0.1); } }
+body:has(.panel:not([hidden])) .account { right: 356px; }
+body:has(.panel[data-tab='json']:not([hidden])) .account { right: 496px; }
+@media (max-width: 899px) { body:has(.panel:not([hidden])) .account { display: none; } }

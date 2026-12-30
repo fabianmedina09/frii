@@ -12,6 +12,10 @@
   <body data-ready="false">
     <div id="blocks"></div>
     <a id="credit" class="credit" target="_blank" rel="noreferrer" hidden></a>
+    <div id="account" class="account">
+      <button id="account-button" class="avatar" type="button" aria-expanded="false" aria-controls="account-menu"></button>
+      <nav id="account-menu" class="card account-menu" hidden></nav>
+    </div>
     <button id="customize" class="icon-button customize" type="button" aria-expanded="false" aria-controls="panel">⚙</button>
     <main>
       <p id="greeting" class="greeting"></p>
@@ -46,10 +50,19 @@
         <label class="row"><span id="show-date-label"></span><span class="switch"><input type="checkbox" id="show-date" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
         <label class="row"><span id="show-weather-label"></span><span class="switch"><input type="checkbox" id="show-weather" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
         <label class="row"><span id="show-links-label"></span><span class="switch"><input type="checkbox" id="show-links" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <label class="row"><span id="show-account-label"></span><span class="switch"><input type="checkbox" id="show-account" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
       </section>
       <section>
         <label class="stack"><span id="name-label"></span><input id="name" type="text" maxlength="30" /></label>
         <p id="name-note" class="hint"></p>
+      </section>
+      <section>
+        <h3 id="avatar-title"></h3>
+        <div class="inline"><input id="avatar" type="text" /><button id="avatar-file" class="text-button" type="button"></button></div>
+        <input id="avatar-input" type="file" accept="image/*" hidden />
+        <p id="avatar-error" class="error" role="status"></p>
+        <p id="avatar-note" class="hint"></p>
+        <button id="avatar-reset" class="text-button" type="button"></button>
       </section>
       <section>
         <h3 id="groups-title"></h3>

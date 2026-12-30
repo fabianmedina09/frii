@@ -393,7 +393,7 @@
     "message": "Whole page, behind"
   },
   "nameUsual": {
-    "message": "legend"
+    "message": "astronaut"
   },
   "nameNote": {
     "message": "Change it to your name or anything you like. Empty, only the greeting stays."
@@ -415,5 +415,44 @@
   },
   "photoSpace": {
     "message": "Space (NASA)"
+  },
+  "partAccount": {
+    "message": "Google account"
+  },
+  "accountTitle": {
+    "message": "Google account"
+  },
+  "accountSwitch": {
+    "message": "Switch account"
+  },
+  "accountAdd": {
+    "message": "Add another account"
+  },
+  "accountManage": {
+    "message": "Manage your account"
+  },
+  "avatarTitle": {
+    "message": "Your picture"
+  },
+  "avatarNote": {
+    "message": "It goes on the Google account button. The extension does not read your account: set here any picture, its https address or an emoji."
+  },
+  "avatarReset": {
+    "message": "Remove the picture"
+  },
+  "homeAdd": {
+    "message": "Add to my home page"
+  },
+  "homeAdded": {
+    "message": "On your home page"
+  },
+  "homeRemove": {
+    "message": "Take off my home page"
+  },
+  "homeGroup": {
+    "message": "Group"
+  },
+  "homeFull": {
+    "message": "That group is full. Choose another."
   }
 }

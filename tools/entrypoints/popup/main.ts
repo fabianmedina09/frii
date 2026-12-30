@@ -4,7 +4,8 @@ import { getSync, setSync } from '../../../common/sync';
 import { explain, footer, languageControl, reportUrl } from '../../../common/ui';
 import { formats, inkFor } from '../../lib/color';
 import { SECTIONS, moveBefore, toggled, type Layout, type Section } from '../../lib/layout';
-import { forgetColor, getColors, getLayout, getNewTab, getSpeedKeys, getTools, rememberColor, setLayout, setNewTab, setSpeedKeys, setTool } from '../../lib/settings';
+import { forgetColor, getColors, getGroups, getLayout, getNewTab, getSpeedKeys, getTools, rememberColor, setGroups, setLayout, setNewTab, setSpeedKeys, setTool } from '../../lib/settings';
+import { MAX_LINKS, findLink, linkFrom, moveLink, titleName, withLinks, type Group } from '../../lib/newtab';
 import { applyRate, clampRate, keyFrom, nextRate, readRate } from '../../lib/speed';
 import { FIRST_SHOWN, byCategory, cleanLogos, collectGlobals, collectHeaders, collectPage, detect, domQueries, flat, jsChains, logoPath, tileHue, type Db, type Logos } from '../../lib/tech';
 import { PAGE_ORIGINS } from '../../lib/tools';
@@ -26,6 +27,7 @@ settingsToggle.addEventListener('click', () => {
   $('settings').hidden = !open;
   // The settings take the whole window while they are open.
   $('sections').hidden = open;
+  void showHome();
   settingsToggle.setAttribute('aria-expanded', String(open));
 });
 $('sync-label').textContent = t('syncPopup');
@@ -41,6 +43,50 @@ $('language').append(
   }),
 );
 $('visible-title').textContent = t('visibleTools');
+
+// ── The page open now, on the new tab page ──────────────────────────────────
+// Like a bookmark: one click adds it to the group chosen, another takes it off.
+const homeGroup = $<HTMLSelectElement>('home-group');
+const homeButton = $<HTMLButtonElement>('home-add');
+homeGroup.setAttribute('aria-label', t('homeGroup'));
+const page = tabId === undefined ? null : linkFrom(titleName(tab?.title ?? ''), tab?.url ?? '');
+const readGroups = (): Promise<Group[]> => getGroups([{ name: t('groupPersonal'), links: [] }, { name: t('groupWork'), links: [] }]);
+
+async function showHome(): Promise<void> {
+  // Only while the new tab page is on: elsewhere the shortcut would show nowhere.
+  const shown = page !== null && !$('settings').matches(':not([hidden])') && (await getNewTab());
+  $('home').hidden = !shown;
+  if (!shown || page === null) return;
+  const groups = await readGroups();
+  const at = findLink(groups, page.url);
+  const chosen = at?.group ?? Math.max(0, homeGroup.selectedIndex);
+  homeGroup.replaceChildren(...groups.map((group, i) => new Option(group.name === '' ? t('groupFirst') : group.name, String(i))));
+  homeGroup.selectedIndex = Math.min(chosen, groups.length - 1);
+  homeButton.setAttribute('aria-pressed', String(at !== null));
+  $('home-text').textContent = t(at === null ? 'homeAdd' : 'homeAdded');
+  homeButton.title = at === null ? page.name : t('homeRemove');
+  // Said before trying: a full group takes no more.
+  const full = at === null && (groups[homeGroup.selectedIndex]?.links.length ?? 0) >= MAX_LINKS;
+  homeButton.disabled = full;
+  $('home-status').textContent = full ? t('homeFull') : '';
+}
+homeButton.addEventListener('click', async () => {
+  if (page === null) return;
+  // Read again: the page may have changed in another tab.
+  const groups = await readGroups();
+  const at = findLink(groups, page.url);
+  const index = at?.group ?? homeGroup.selectedIndex;
+  const links = groups[index]?.links ?? [];
+  await setGroups(withLinks(groups, index, at === null ? [...links, page] : links.filter((_, i) => i !== at.index)));
+  await showHome();
+});
+homeGroup.addEventListener('change', async () => {
+  const groups = await readGroups();
+  const at = page === null ? null : findLink(groups, page.url);
+  if (at !== null) await setGroups(moveLink(groups, at, { group: homeGroup.selectedIndex }));
+  await showHome();
+});
+await showHome();
 
 // ── Sections: order, folding and which ones show ────────────────────────────
 const TITLES: Record<Section, string> = { color: t('sectionColor'), speed: t('sectionSpeed'), tech: t('sectionTech') };
@@ -281,7 +327,7 @@ $('newtab-title').textContent = t('newTabTitle');
 $('tool-newtab-label').textContent = t('newTabSwitch');
 explain($('tool-newtab-label'), t('tipNewTab'));
 newTabSwitch.checked = await getNewTab();
-newTabSwitch.addEventListener('change', () => void setNewTab(newTabSwitch.checked));
+newTabSwitch.addEventListener('change', () => void setNewTab(newTabSwitch.checked).then(showHome));
 
 // ── Technologies ────────────────────────────────────────────────────────────
 // The page is read only when the button is pressed, and the matching happens here.

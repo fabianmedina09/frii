@@ -21,7 +21,7 @@ Frii Tools reúne herramientas pequeñas para quien construye la web. Son libres
 • Selector de color: toma un color de cualquier parte de la pantalla y lo copia en hexadecimal, RGB o HSL. Guarda hasta 16.
 • Tecnologías de la página: muestra con qué está hecha la página abierta (framework, gestor de contenido, servidor, analítica), con su versión cuando se puede saber.
 • Velocidad de video: cambia la velocidad de cualquier video desde la ventana o con dos teclas que tú eliges.
-• Nueva pestaña opcional: saludo, reloj, clima, foto del día (de Picsum, Wikimedia Commons o NASA) y tus accesos rápidos en grupos, como Personal y Trabajo. Cambias colores, tamaños y logos, o editas todo como un JSON. Viene apagada y se enciende en Ajustes.
+• Nueva pestaña opcional: saludo, reloj, clima, foto del día (de Picsum, Wikimedia Commons o NASA) y tus accesos rápidos en grupos, como Personal y Trabajo. Cambias colores, tamaños y logos, o editas todo como un JSON. Agrega la página que tengas abierta con un clic y cambia de cuenta de Google desde ahí. Viene apagada y se enciende en Ajustes.
 • Bloques a tu gusto: agrega a la nueva pestaña un texto, un GIF o un personaje animado con HTML, CSS y JavaScript. Trae ejemplos y una guía para pedírselos a una IA. Cada bloque corre aislado, sin ver tus datos.
 • Los mismos ajustes en tus otros equipos, con la sincronización de tu navegador.
 

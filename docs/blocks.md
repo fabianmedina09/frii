@@ -18,7 +18,7 @@ Un bloque es un pedazo de HTML, CSS y JavaScript que agregas a la nueva pestaña
 
 | Bloque | Qué hace |
 | :-- | :-- |
-| [anime-bike.html](../tools/blocks/anime-bike.html) | Un personaje de anime pasea en bicicleta por la parte de abajo, de un lado al otro |
+| [anime-bike.html](../tools/blocks/anime-bike.html) | Nova, mensajera espacial, pasea en bicicleta por la parte de abajo. A la ida frena, guiña un ojo y levanta el pulgar; a la vuelta enciende su propulsor |
 | [corner-note.html](../tools/blocks/corner-note.html) | Una nota en la esquina que cambia con la hora, junto a un emoji que puedes cambiar por una imagen o un GIF |
 
 Un GIF en la esquina derecha es así de corto:

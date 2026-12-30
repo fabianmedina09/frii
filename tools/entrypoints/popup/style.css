@@ -68,3 +68,13 @@ a.chip-tech:hover { border-color: var(--teal); }
 .tech-list:empty + .tech-actions .detect { width: 100%; }
 .tech-list:not(:empty) + .tech-actions .detect { margin-left: auto; padding: 4px 0; border: 0; font-size: 12px; font-weight: 600; }
 .detect:disabled { color: var(--muted); cursor: default; }
+
+.home[hidden] { display: none; }
+.home-row { display: flex; gap: 8px; }
+.home-add { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--teal); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.home-add:hover:not(:disabled), .home-add[aria-pressed='true'] { border-color: var(--teal); }
+.home-add:focus-visible, #home-group:focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
+.home-add:disabled { opacity: 0.5; cursor: default; }
+.home-add svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.home-add[aria-pressed='true'] svg { fill: currentColor; }
+#home-group { width: 96px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }

@@ -84,6 +84,13 @@ async function pictures(lang) {
     await tab.screenshot({ path: join(out, 'newtab-json.png') });
     await tab.locator('#customize').click();
     await tab.screenshot({ path: join(out, 'newtab-own.png') });
+    // The account menu, and the window of the extension with the page on, ready to add a site.
+    await tab.locator('#account-button').click();
+    await tab.screenshot({ path: join(out, 'newtab-account.png') });
+    await tab.keyboard.press('Escape');
+    await view.reload();
+    await view.waitForTimeout(1200);
+    await view.screenshot({ path: join(out, 'tools-home.png'), fullPage: true });
     // Each source of the photo of the day.
     for (const from of ['commons', 'earth', 'space']) {
       await tab.locator('#customize').click();

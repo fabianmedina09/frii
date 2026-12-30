@@ -97,6 +97,16 @@ export function cleanGroups(value: unknown): Group[] {
 export const allLinks = (groups: Group[]): Link[] => groups.flatMap((group) => group.links);
 /** The groups with the links of one changed. */
 export const withLinks = (groups: Group[], index: number, links: Link[]): Group[] => groups.map((group, i) => (i === index ? { ...group, links } : group));
+/** Where a page is among the shortcuts, or null. */
+export function findLink(groups: Group[], url: string): { group: number; index: number } | null {
+  for (const [group, { links }] of groups.entries()) {
+    const index = links.findIndex((link) => link.url === url);
+    if (index !== -1) return { group, index };
+  }
+  return null;
+}
+/** The name for a page added from the browser: its title without the count of messages in front. */
+export const titleName = (title: string): string => title.replace(/^\s*\(\d+\+?\)\s*/, '');
 /** Puts a link in the place of another, or at the end; also into another group while it has room. */
 export function moveLink(groups: Group[], from: { group: number; index: number }, to: { group: number; index?: number }): Group[] {
   const link = groups[from.group]?.links[from.index];
@@ -122,7 +132,7 @@ export function mergeGroups(shared: unknown, local: unknown): Group[] {
 
 // ── What the person chooses ─────────────────────────────────────────────────
 export const CONFIG_KEY = 'newtabConfig';
-export const PARTS = ['greeting', 'clock', 'date', 'weather', 'links'] as const;
+export const PARTS = ['greeting', 'clock', 'date', 'weather', 'links', 'account'] as const;
 export type Part = (typeof PARTS)[number];
 export type Unit = 'c' | 'f';
 export type Background = 'none' | 'daily';
@@ -171,6 +181,8 @@ export interface Config {
   styles: Style[];
   /** The icon of the browser tab: a picture, an https address or an emoji; empty for the one of Frii Tools. */
   tabIcon: string;
+  /** The picture of the account button, of the same kinds; empty for the initial of the name. */
+  avatar: string;
   /** The whole icon, glass included. */
   iconSize: number;
   /** The logo inside it, as a percentage of the icon. */
@@ -180,7 +192,7 @@ export interface Config {
 }
 
 export const DEFAULT_CONFIG: Config = {
-  show: { greeting: true, clock: true, date: true, weather: true, links: true },
+  show: { greeting: true, clock: true, date: true, weather: true, links: true, account: true },
   unit: 'c',
   background: 'daily',
   photoFrom: 'picsum',
@@ -189,6 +201,7 @@ export const DEFAULT_CONFIG: Config = {
   shadowColor: '#000000',
   styles: [...DEFAULT_STYLES],
   tabIcon: '',
+  avatar: '',
   iconSize: SIZES.iconSize[2],
   logoSize: SIZES.logoSize[2],
   gap: SIZES.gap[2],
@@ -238,6 +251,7 @@ export function cleanConfig(value: unknown): Config {
     ...cleanLook(raw),
     styles: cleanStyles(raw.styles),
     tabIcon: cleanIcon(raw.tabIcon),
+    avatar: cleanIcon(raw.avatar),
     iconSize: size(raw.iconSize, SIZES.iconSize),
     logoSize: size(raw.logoSize, SIZES.logoSize),
     gap: size(raw.gap, SIZES.gap),

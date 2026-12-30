@@ -15,7 +15,9 @@ import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rg
 import {
   DEFAULT_STYLES, MAX_STYLES, cleanStyles, wears, keptLogo, standInLogo, MAX_ANNOUNCED, isPublicHost, askAgain, bestLogos, knownLogo, logoKey, manifestLogos, noLogo, DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
   freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeConfig, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
+  findLink, titleName,
 } from '../tools/lib/newtab';
+import { ACCOUNT_LINKS, initialOf } from '../tools/lib/account';
 import { NASA, commonsUrl, keptPhoto, parseCommons, photoOf, photoUrl } from '../tools/lib/photos';
 import { getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
@@ -373,6 +375,17 @@ describe('new tab page', () => {
   });
   it('takes an icon for the tab, and only of the kinds allowed', () => {
     expect(['🚀', 'https://a.co/i.png', 'javascript:1', 5].map((tabIcon) => cleanConfig({ tabIcon }).tabIcon)).toEqual(['🚀', 'https://a.co/i.png', '', '']);
+  });
+  it('opens only pages of Google for the account, and shows an initial without a picture', () => {
+    expect(ACCOUNT_LINKS.map(({ url }) => new URL(url).hostname)).toEqual(['accounts.google.com', 'accounts.google.com', 'myaccount.google.com']);
+    expect([' ana', '🚀 x', ''].map(initialOf)).toEqual(['A', '🚀', '']);
+    expect(cleanConfig({ avatar: 'https://a.co/me.png' }).avatar).toBe('https://a.co/me.png');
+    expect(cleanConfig({ avatar: 'javascript:1' }).avatar).toBe('');
+  });
+  it('finds a page among the groups, and names it without its count of messages', () => {
+    const groups = [{ name: 'a', links: [] }, { name: 'b', links: [{ name: 'X', url: 'https://x.co/' }, { name: 'Y', url: 'https://y.co/' }] }];
+    expect([findLink(groups, 'https://y.co/'), findLink(groups, 'https://z.co/')]).toEqual([{ group: 1, index: 1 }, null]);
+    expect(['(3) Inbox', '(99+) Chat', 'Plan (2)'].map(titleName)).toEqual(['Inbox', 'Chat', 'Plan (2)']);
   });
   it('shows the same photo all day', () => {
     expect(photoUrl(new Date(2026, 11, 24, 9))).toBe('https://picsum.photos/seed/frii-2026-12-24/1920/1080');

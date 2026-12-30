@@ -167,6 +167,32 @@ try {
   await own.locator('#city-save').click();
   await own.waitForFunction(() => document.getElementById('weather-text').textContent.endsWith('Lisboa'), null, { timeout: 5000 }).catch(() => {});
   check('parts can be hidden, the greeting takes a name and the weather follows the city typed', (await own.locator('#date').isHidden()) && ((await own.locator('#greeting').textContent()) ?? '').endsWith(', Ana') && (await own.locator('#weather-text').textContent()) === '18° · Lisboa' && ((await own.locator('#sky-path').getAttribute('d')) ?? '').length > 20, `${await own.locator('#greeting').textContent()} | ${await own.locator('#weather').textContent()}`);
+  await own.locator('#account-button').click();
+  const accountLinks = await own.locator('#account-menu a').evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
+  const opened = await own.locator('#account-menu').isVisible();
+  await own.keyboard.press('Escape');
+  check('the account button opens the pages of Google, and Escape closes it', opened && accountLinks.join() === 'accounts.google.com,accounts.google.com,myaccount.google.com' && (await own.locator('#account-menu').isHidden()), accountLinks.join());
+  await own.locator('#avatar').fill('🚀');
+  await own.locator('#avatar').press('Enter');
+  check('it shows the initial of the name, or the picture chosen', await own.waitForFunction(() => document.getElementById('account-button').textContent === '🚀', null, { timeout: 3000 }).then(() => true, () => false));
+  {
+  // The window of the extension, told that a site is the tab in use.
+  const home = await context.newPage();
+  await home.addInitScript(() => { chrome.tabs.query = async () => [{ id: 1, url: 'https://news.example.org/today', title: '(4) News of today' }]; });
+  await home.goto(popup.url());
+  await home.locator('#home-group').waitFor({ timeout: 5000 }).catch(() => {});
+  const inGroups = () => worker.evaluate(async () => JSON.stringify(((await chrome.storage.local.get('groups')).groups ?? []).map((g) => g.links.map((l) => l.name))));
+  const becomes = async (text) => { for (let i = 0; i < 30; i++) { if ((await inGroups()) === text) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+  await home.locator('#home-group').selectOption('1');
+  await home.locator('#home-add').click();
+  const added = await becomes('[[],["News of today"]]');
+  await home.locator('#home-group').selectOption('0');
+  const moved = await becomes('[["News of today"],[]]');
+  await home.locator('#home-add[aria-pressed="true"]').click();
+  const taken = await becomes('[[],[]]');
+  check('the open page is added to a group from the extension, moved to another and taken off', added && moved && taken, `${added} ${moved} ${taken} ${await inGroups()}`);
+  await home.close();
+  }
   const photoIs = (text) => own.waitForFunction((text) => document.body.style.backgroundImage.includes(text), text, { timeout: 5000 }).then(() => true, () => false);
   let nasa = true;
   await context.route(/wikimedia\.org|nasa\.gov/, (route) => {

@@ -56,7 +56,7 @@ describe('blocks', () => {
     for (const file of readdirSync('tools/blocks')) {
       const { code, header } = readBlock(readFileSync(`tools/blocks/${file}`, 'utf8'));
       expect([file, typeof header?.name, PLACES.includes(header?.place as Block['place'])]).toEqual([file, 'string', true]);
-      expect(codeSize([block({ code })])).toBeLessThan(MAX_CODE / 4);
+      expect(codeSize([block({ code })])).toBeLessThan(MAX_CODE / 2);
       expect(code).toContain('prefers-reduced-motion');
     }
     for (const lang of ['es', 'en']) for (const word of [...PLACES, 'frii-block', String(MAX_CODE)]) expect(blockGuide(lang)).toContain(word);

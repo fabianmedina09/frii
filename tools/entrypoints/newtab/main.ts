@@ -8,6 +8,7 @@ import {
   siteIconPath, siteIconUrl, standInLogo, siteOf, skyFor, weatherKeyFor, weatherText, wears, withLinks, zoneCity,
   type Announced, type Background, type Brought, type Config, type Group, type Link, type Place, type Shadow, type Unit,
 } from '../../lib/newtab';
+import { ACCOUNT_LINKS, initialOf } from '../../lib/account';
 import { PHOTO_KEY, PHOTO_SOURCES, cleanPhotoFrom, commonsUrl, dayKey, keptPhoto, parseCommons, photoOf, type Photo, type PhotoFrom } from '../../lib/photos';
 import { BLOCKS_KEY, BLOCK_SIZES, MAX_BLOCKS, MAX_CODE, PLACES, blockGuide, blockPage, cleanBlock, cleanBlocks, codeSize, readBlock, writeBlock, type Block, type BlockPlace } from '../../lib/blocks';
 import { getActive, getBlocks, getConfig, getGroups, getNewTab, setActive, setBlocks, setConfig, setGroups } from '../../lib/settings';
@@ -69,6 +70,23 @@ async function start(): Promise<void> {
     $('weather-text').textContent = weatherText(weather, place);
   }
 
+  function showAvatar(): void {
+    const button = $('account-button');
+    const [name, picture] = [config.name ?? '', config.avatar];
+    $('avatar-title').parentElement!.hidden = !config.show.account;
+    if (/^(https:|data:)/.test(picture)) {
+      if (button.querySelector('img')?.src === picture) return;
+      const img = document.createElement('img');
+      img.alt = '';
+      // Google's own pictures only load when the page asking stays unnamed.
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => (button.textContent = initialOf(name) || '🧑‍🚀'));
+      img.src = picture;
+      return button.replaceChildren(img);
+    }
+    button.textContent = picture || initialOf(name) || '🧑‍🚀';
+  }
+
   /** The picture of Commons, asked once a day; null when there is none or no connection. */
   async function commonsPhoto(today: Date): Promise<Photo | null> {
     const kept = keptPhoto((await browser.storage.local.get(PHOTO_KEY))[PHOTO_KEY], today);
@@ -126,6 +144,7 @@ async function start(): Promise<void> {
     drawBlocks();
     document.body.dataset.photo = String(config.background === 'daily');
     void showPhoto();
+    showAvatar();
     tick();
     void showWeather();
     void showTabIcon();
@@ -779,15 +798,39 @@ async function start(): Promise<void> {
     $('panel').hidden = !open;
     customize.setAttribute('aria-expanded', String(open));
   });
-  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['name-note', 'nameNote'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['logoSize-label', 'logoSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['styles-note', 'stylesNote'], ['tabIcon-title', 'tabIconTitle'], ['tabIcon-file', 'chooseImage'], ['tabIcon-reset', 'tabIconReset'], ['tabIcon-note', 'tabIconNote'], ['textColor-label', 'textColorLabel'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote'], ['photoFrom-label', 'photoFrom']] as const) {
+  for (const [id, key] of [['panel-title', 'customize'], ['show-title', 'showTitle'], ['name-label', 'nameLabel'], ['name-note', 'nameNote'], ['weather-title', 'partWeather'], ['unit-label', 'unitLabel'], ['background-title', 'backgroundTitle'], ['background-label', 'backgroundLabel'], ['groups-title', 'groupsTitle'], ['group-add', 'groupAdd'], ['groups-note', 'groupsNote'], ['icons-title', 'iconsTitle'], ['iconSize-label', 'iconSizeLabel'], ['logoSize-label', 'logoSizeLabel'], ['gap-label', 'gapLabel'], ['text-title', 'textTitle'], ['styles-note', 'stylesNote'], ['tabIcon-title', 'tabIconTitle'], ['tabIcon-file', 'chooseImage'], ['avatar-title', 'avatarTitle'], ['avatar-file', 'chooseImage'], ['avatar-note', 'avatarNote'], ['avatar-reset', 'avatarReset'], ['tabIcon-reset', 'tabIconReset'], ['tabIcon-note', 'tabIconNote'], ['textColor-label', 'textColorLabel'], ['shadow-label', 'shadowLabel'], ['shadowColor-label', 'shadowColorLabel'], ['sync-title', 'syncTitle'], ['sync-label', 'syncLabel'], ['sync-note', 'syncNote'], ['json-note', 'jsonNote'], ['copy', 'copy'], ['paste', 'paste'], ['export', 'exportFile'], ['import', 'importFile'], ['city-save', 'save'], ['weather-note', 'weatherNote'], ['background-note', 'backgroundNote'], ['photoFrom-label', 'photoFrom']] as const) {
     $(id).textContent = t(key);
   }
-  const PART_LABEL: Record<(typeof PARTS)[number], string> = { greeting: 'partGreeting', clock: 'partClock', date: 'partDate', weather: 'partWeather', links: 'partLinks' };
+  const PART_LABEL: Record<(typeof PARTS)[number], string> = { greeting: 'partGreeting', clock: 'partClock', date: 'partDate', weather: 'partWeather', links: 'partLinks', account: 'partAccount' };
   for (const part of PARTS) {
     $(`show-${part}-label`).textContent = t(PART_LABEL[part]);
     const input = $<HTMLInputElement>(`show-${part}`);
     input.addEventListener('change', () => void change({ ...config, show: { ...config.show, [part]: input.checked } }));
   }
+  const account = $('account-button');
+  const accountMenu = $('account-menu');
+  account.title = t('accountTitle');
+  account.setAttribute('aria-label', t('accountTitle'));
+  accountMenu.append(
+    ...ACCOUNT_LINKS.map(({ key, url }) => {
+      const link = document.createElement('a');
+      [link.href, link.textContent] = [url, t(key)];
+      return link;
+    }),
+  );
+  const openAccount = (open: boolean): void => {
+    accountMenu.hidden = !open;
+    account.setAttribute('aria-expanded', String(open));
+  };
+  account.addEventListener('click', () => openAccount(accountMenu.hidden !== false));
+  document.addEventListener('click', (event) => {
+    if (!$('account').contains(event.target as Node)) openAccount(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || accountMenu.hidden) return;
+    openAccount(false);
+    account.focus();
+  });
   $('version').textContent = `Frii Tools ${browser.runtime.getManifest().version}`;
   const PHOTO_LABEL: Record<PhotoFrom, string> = { picsum: 'photoPicsum', commons: 'photoCommons', earth: 'photoEarth', space: 'photoSpace' };
   const photoFrom = $<HTMLSelectElement>('photoFrom');
@@ -816,21 +859,26 @@ async function start(): Promise<void> {
     });
   }
   $<HTMLInputElement>('textColor-code').placeholder = t('automatic');
-  const tabIcon = $<HTMLInputElement>('tabIcon');
-  const tabIconFile = $<HTMLInputElement>('tabIcon-input');
-  tabIcon.placeholder = t('linkIconPlaceholder');
-  tabIcon.setAttribute('aria-label', t('tabIconTitle'));
-  async function changeTabIcon(value: string, asked = value): Promise<void> {
-    const icon = cleanIcon(value);
-    $('tabIcon-error').textContent = icon === '' && asked.trim() !== '' ? t('iconInvalid') : '';
-    if (icon === '' && asked.trim() !== '') return;
-    await change({ ...config, tabIcon: icon });
-    fill();
+  // The pictures the person may set: an address, an emoji or a file.
+  const PICTURES = { tabIcon: 'tabIconTitle', avatar: 'avatarTitle' } as const;
+  for (const key of ['tabIcon', 'avatar'] as const) {
+    const field = $<HTMLInputElement>(key);
+    const file = $<HTMLInputElement>(`${key}-input`);
+    field.placeholder = t('linkIconPlaceholder');
+    field.setAttribute('aria-label', t(PICTURES[key]));
+    const take = async (value: string, asked = value): Promise<void> => {
+      const icon = cleanIcon(value);
+      const wrong = icon === '' && asked.trim() !== '';
+      $(`${key}-error`).textContent = wrong ? t('iconInvalid') : '';
+      if (wrong) return;
+      await change({ ...config, [key]: icon });
+      fill();
+    };
+    field.addEventListener('change', () => void take(field.value));
+    $(`${key}-file`).addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => void take(await shrink(file), 'file'));
+    $(`${key}-reset`).addEventListener('click', () => void take(''));
   }
-  tabIcon.addEventListener('change', () => void changeTabIcon(tabIcon.value));
-  $('tabIcon-file').addEventListener('click', () => tabIconFile.click());
-  tabIconFile.addEventListener('change', async () => void changeTabIcon(await shrink(tabIconFile), 'file'));
-  $('tabIcon-reset').addEventListener('click', () => void changeTabIcon(''));
   /** The looks ready to pick, each one written in its own colours. */
   function fillStyles(): void {
     $('styles').hidden = $('styles-note').hidden = config.styles.length === 0;
@@ -890,8 +938,10 @@ async function start(): Promise<void> {
     $<HTMLInputElement>('textColor').value = config.textColor === '' ? (config.background === 'daily' ? '#ffffff' : '#0c2a33') : config.textColor;
     $<HTMLInputElement>('shadowColor').value = config.shadowColor;
     for (const key of ['textColor', 'shadowColor'] as const) show($<HTMLInputElement>(`${key}-code`), config[key]);
-    show(tabIcon, config.tabIcon);
-    $('tabIcon-reset').hidden = config.tabIcon === '';
+    for (const key of ['tabIcon', 'avatar'] as const) {
+      show($<HTMLInputElement>(key), config[key]);
+      $(`${key}-reset`).hidden = config[key] === '';
+    }
     fillStyles();
     $('shadowColor-field').hidden = config.shadow === 'none';
     const SHADOW_LABEL: Record<Shadow, string> = { none: 'shadowNone', soft: 'shadowSoft', strong: 'shadowStrong' };
