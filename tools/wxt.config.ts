@@ -7,7 +7,7 @@ export default defineConfig({
   zip: { artifactTemplate: 'frii-tools-{{version}}-{{browser}}.zip' },
   manifest: ({ browser }) => ({
     name: 'Frii Tools',
-    version: '0.0.3',
+    version: '0.0.4',
     description: '__MSG_extDescription__',
     default_locale: 'es',
     // activeTab: reading the current tab for the technology list, on a click in the popup only.
