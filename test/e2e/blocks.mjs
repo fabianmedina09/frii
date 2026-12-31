@@ -26,6 +26,8 @@ async function computer() {
     return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' });
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  // The settings fold one at a time; here they all stay open, to reach any of them.
+  await context.addInitScript(() => addEventListener('DOMContentLoaded', () => document.querySelectorAll('.fold').forEach((fold) => { fold.removeAttribute('name'); fold.open = true; })));
   await worker.evaluate(() => chrome.storage.local.set({ newtab: true, lang: 'es' }));
   const page = await context.newPage();
   await page.goto(`chrome-extension://${new URL(worker.url()).host}/newtab.html`);
@@ -86,6 +88,15 @@ try {
   const second = await context.newPage();
   await second.goto(page.url());
   check('a block remembers its count in a new tab, and follows the language', twice && (await says(second, '#n', '2')) && (await says(second, '#goal', 'Goal')), await drinks(second).locator('#say').textContent());
+  await drinks(second).locator('#card').hover();
+  const goals = [];
+  for (let i = 0; i < 6; i++) {
+    const before = await drinks(second).locator('#of').textContent();
+    await drinks(second).locator('#goal').click();
+    await until(async () => (await drinks(second).locator('#of').textContent()) !== before);
+    goals.push(await drinks(second).locator('#of').textContent());
+  }
+  check('the goal goes no further than six bottles', goals.join('') === '/5/6/1/2/3/4', goals.join(''));
   await second.waitForTimeout(400);
   await drinkTo(second, 3);
   check('and the tab that was open sees the change', await says(page, '#n', '3'), `${await drinks(page).locator('#n').textContent()} here, ${await drinks(second).locator('#n').textContent()} there`);

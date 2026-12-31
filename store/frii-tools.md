@@ -67,11 +67,12 @@ Frii Tools is a toolbox for inspecting and working with the web page in front of
 | `scripting` | `Runs the technology check and the video speed control in the current tab when the user opens the popup.` |
 | `activeTab` | `Reads the current tab when the popup opens, to list its technologies and its video speed.` |
 | `favicon` | `Shows the logo of each shortcut on the optional new tab page from the browser's own favicon store.` |
+| `identity` | `Opens Google's own consent window when the user presses "Continue with Google" on the new tab page, to show their name and picture there. Only the openid, email and profile scopes are asked; the result stays on the device.` |
 | Acceso a sitios (`http://*/*`, `https://*/*`) | `The video speed keys must work on any page that has a video, without a prompt on each site. The content script listens only for the two chosen keys and shows the speed; it reads nothing else and sends nothing.` |
 
 **Código remoto:** No, no uso código remoto. Los bloques de la nueva pestaña los escribe o pega la persona y corren en una página `sandbox` del manifiesto, sin acceso a las API de la extensión y sin cargar scripts de fuera. Es el caso que [los requisitos de Manifest V3](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements) dejan exento.
 
-**Uso de datos:** marcar solo "Ubicación" (la nueva pestaña envía al servicio del clima la ciudad de la zona horaria o la que se escriba). Marcar las tres certificaciones.
+**Uso de datos:** marcar "Ubicación" (la nueva pestaña envía al servicio del clima la ciudad de la zona horaria o la que se escriba) e "Información de identificación personal" (nombre, correo y foto de Google, solo si la persona conecta su cuenta). Marcar las tres certificaciones.
 
 ## Distribución
 

@@ -12,7 +12,8 @@ export default defineConfig({
     default_locale: 'es',
     // activeTab: reading the current tab for the technology list, on a click in the popup only.
     // favicon: the new tab page shows each shortcut's logo from the browser's own store.
-    permissions: ['storage', 'scripting', 'activeTab', ...(browser === 'firefox' ? [] : ['favicon'])],
+    // identity: opens Google's consent window when the person asks for their name and picture.
+    permissions: ['storage', 'scripting', 'activeTab', ...(browser === 'firefox' ? [] : ['favicon', 'identity'])],
     // Asked at install: the speed keys and the speed shown over a video work in every page.
     host_permissions: ['http://*/*', 'https://*/*'],
     // The blocks of the new tab page (Chrome only) run what the person pasted in a page apart, with

@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { ACCOUNT_KEY, cleanAccount, type Account } from './account';
 import { BLOCKS_KEY, MEMORY_KEY, cleanBlocks, cleanMemory, type Block, type Memory } from './blocks';
 import { HISTORY_KEY, addToHistory, cleanHistory, removeFromHistory } from './color';
 import { LAYOUT_KEY, cleanLayout, type Layout } from './layout';
@@ -111,6 +112,17 @@ export async function getSpeedKeys(): Promise<SpeedKeys> {
 export async function setSpeedKeys(keys: SpeedKeys): Promise<SpeedKeys> {
   const next = cleanKeys(keys);
   await browser.storage.local.set({ [KEYS_KEY]: next });
+  return next;
+}
+
+/** The Google account of this computer; it is never shared with the others. */
+export async function getAccount(): Promise<Account> {
+  return cleanAccount((await browser.storage.local.get(ACCOUNT_KEY))[ACCOUNT_KEY]);
+}
+
+export async function setAccount(account: Account): Promise<Account> {
+  const next = cleanAccount(account);
+  await browser.storage.local.set({ [ACCOUNT_KEY]: next });
   return next;
 }
 

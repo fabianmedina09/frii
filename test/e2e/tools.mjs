@@ -22,6 +22,8 @@ const context = await chromium.launchPersistentContext(profile, {
 });
 try {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  // The settings fold one at a time; here they all stay open, to reach any of them.
+  await context.addInitScript(() => addEventListener('DOMContentLoaded', () => document.querySelectorAll('.fold').forEach((fold) => { fold.removeAttribute('name'); fold.open = true; })));
   // The background registers the page script right after the install.
   for (let i = 0; i < 50 && (await worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length)) === 0; i++) {
     await new Promise((r) => setTimeout(r, 100));
@@ -32,7 +34,7 @@ try {
     permissions: chrome.runtime.getManifest().permissions,
   }));
   check('a fresh install has the speed keys ready in every page', start.scripts === 1 && start.access, JSON.stringify(start));
-  check('it asks for no more than storage, scripting, the tab in use and the browser\'s site icons', JSON.stringify(start.permissions) === '["storage","scripting","activeTab","favicon"]');
+  check('it asks for no more than storage, scripting, the tab in use, the browser\'s site icons and Google\'s consent window', JSON.stringify(start.permissions) === '["storage","scripting","activeTab","favicon","identity"]');
 
   await context.route('https://example.org/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>v</title><video id="small" style="width:0;height:0"></video><video id="v" style="display:block;width:640px;height:360px"></video><input id="q"><p id="p">text</p>' }),
@@ -159,6 +161,8 @@ try {
   check('switched on in the settings, it starts with the clock, the photo of the day and the weather of the time zone\'s city, and no search box', /\d:\d\d/.test((await own.locator('#clock').textContent()) ?? '') && (await own.locator('input[type="search"]').count()) === 0 && (await own.evaluate(() => document.body.style.backgroundImage.includes('picsum.photos/seed/frii-'))) && (await own.locator('#weather-text').textContent()) === '18° · Bogotá', `${await own.locator('#weather').textContent()} ${own.url()}`);
   const nothingSaved = await worker.evaluate(async () => (await chrome.storage.local.get('newtabConfig')).newtabConfig === undefined);
   check('opening it saves no settings, so a new computer cannot overwrite the others', nothingSaved);
+  const off = await own.evaluate(() => { const { top, height } = document.querySelector('main').getBoundingClientRect(); return (top + height / 2) / innerHeight - 0.5; });
+  check('the clock and the shortcuts sit in the middle of the page', Math.abs(off) < 0.05, `off by ${(off * 100).toFixed(1)}% of the height`);
   await own.locator('#customize').click();
   await own.locator('label:has(#show-date)').click();
   await own.locator('#name').fill('Ana');
@@ -251,7 +255,11 @@ try {
     return route.fulfill({ status: 404, body: '' });
   });
   await own.locator('#customize').click();
+  const layout = () => own.evaluate(() => ['panel', 'account', 'clock'].map((id) => { const { left, width } = document.getElementById(id).getBoundingClientRect(); return [id, left, width]; }).join());
+  const inSettings = await layout();
   await own.locator('#panel-tabs [data-value="json"]').click();
+  const inJson = await layout();
+  check('the panel keeps its width in the JSON tab, and the page behind stays still', inSettings === inJson, `${inSettings} | ${inJson}`);
   const write = async (change) => {
     const text = await own.locator('#json').inputValue();
     await own.locator('#json').fill(typeof change === 'string' ? change : JSON.stringify(change(JSON.parse(text)), null, 2));

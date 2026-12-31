@@ -32,11 +32,14 @@ click: yes
 <script>
   const es = frii.lang === 'es', $ = (id) => document.getElementById(id);
   const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return d.toLocaleDateString('sv'); };
+  // Meta máxima, con botellas de medio litro: 6 son 3 litros al día. Cámbialo si tu botella es de otro tamaño.
+  const MOST = 6;
   let s;
   // Lo guardado puede ser de ayer: la cuenta empieza de cero cada día y la racha sigue si ayer se cumplió.
   function read() {
     try { s = JSON.parse(frii.saved); } catch { s = null; }
     s = { day: day(), n: 0, goal: 4, streak: 0, won: '', ...s };
+    s.goal = Math.min(MOST, s.goal);
     if (s.day !== day()) Object.assign(s, { day: day(), n: 0 });
     if (s.won !== day() && s.won !== day(1)) s.streak = 0;
     show();
@@ -61,13 +64,13 @@ click: yes
   }
   $('add').ariaLabel = $('add').title = es ? 'Sumar una botella' : 'Add a bottle';
   $('goal').textContent = es ? 'Meta' : 'Goal';
-  $('goal').title = es ? 'Cambiar la meta: de 1 a 10' : 'Change the goal: from 1 to 10';
+  $('goal').title = es ? `Cambiar la meta: de 1 a ${MOST} botellas de 500 ml` : `Change the goal: from 1 to ${MOST} bottles of 500 ml`;
   $('less').ariaLabel = es ? 'Quitar una' : 'Take one off';
   $('reset').ariaLabel = $('reset').title = es ? 'Empezar de cero' : 'Start over';
   $('reset').onclick = () => change(0);
   $('add').onclick = () => change(s.n + 1);
   $('less').onclick = () => change(s.n - 1);
-  $('goal').onclick = () => change(s.n, (s.goal % 10) + 1);
+  $('goal').onclick = () => change(s.n, (s.goal % MOST) + 1);
   frii.onchange = read;
   read();
   setInterval(() => s.day !== day() && read(), 30000);

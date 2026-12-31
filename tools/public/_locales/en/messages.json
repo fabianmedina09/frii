@@ -336,10 +336,10 @@
     "message": "Add block"
   },
   "blockGuide": {
-    "message": "Copy guide for Claude"
+    "message": "Copy guide for your AI"
   },
   "blockGuideCopied": {
-    "message": "Guide copied. Paste it in Claude, say what you want, and paste the answer here with \"Add block\"."
+    "message": "Guide copied. Paste it in your AI assistant (Claude, ChatGPT or another), say what you want, and paste the answer here with \"Add block\"."
   },
   "exampleBike": {
     "message": "Nova on her bike"
@@ -414,13 +414,10 @@
     "message": "Space (NASA)"
   },
   "partAccount": {
-    "message": "Google account"
+    "message": "Account"
   },
   "accountTitle": {
     "message": "Google account"
-  },
-  "accountSwitch": {
-    "message": "Switch account"
   },
   "accountAdd": {
     "message": "Add another account"
@@ -432,7 +429,7 @@
     "message": "Your picture"
   },
   "avatarNote": {
-    "message": "It goes on the Google account button. The extension does not read your account: set here any picture, its https address or an emoji."
+    "message": "It goes on the account button. Use a picture, its https address or an emoji. If you connect Google, the one of your account shows."
   },
   "avatarReset": {
     "message": "Remove the picture"
@@ -459,9 +456,45 @@
     "message": "Focus timer"
   },
   "blockIdeas": {
-    "message": "Ideas to ask Claude for"
+    "message": "Ideas to ask your AI for"
   },
   "blockIdeaCopied": {
-    "message": "Copied with the guide. Paste it in Claude, change it as you like and paste its answer here with \"Add block\"."
+    "message": "Copied with the guide. Paste it in your AI assistant, change it as you like and paste its answer here with \"Add block\"."
+  },
+  "googleConnect": {
+    "message": "Continue with Google"
+  },
+  "googleLeave": {
+    "message": "Disconnect"
+  },
+  "googleNote": {
+    "message": "Brings your name, email and picture. They stay in this computer and nobody else gets them."
+  },
+  "googleFailed": {
+    "message": "Google did not send your details. Try again."
+  },
+  "opensLabel": {
+    "message": "Account number"
+  },
+  "opensLinked": {
+    "message": "Open with the connected account"
+  },
+  "opensNote": {
+    "message": "The one Gmail, Calendar, Drive and others open. 0 is the first you signed in with; empty, Google chooses."
+  },
+  "foldAccount": {
+    "message": "Greeting and account"
+  },
+  "foldScene": {
+    "message": "Weather and background"
+  },
+  "foldMore": {
+    "message": "Tab and sync"
+  },
+  "accountOthers": {
+    "message": "Other inboxes"
+  },
+  "googleChange": {
+    "message": "Change"
   }
 }

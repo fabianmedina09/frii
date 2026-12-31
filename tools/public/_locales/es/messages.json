@@ -138,7 +138,7 @@
     "message": "Clima"
   },
   "partLinks": {
-    "message": "Accesos rápidos"
+    "message": "Accesos"
   },
   "nameLabel": {
     "message": "A quién saluda"
@@ -336,10 +336,10 @@
     "message": "Agregar bloque"
   },
   "blockGuide": {
-    "message": "Copiar guía para Claude"
+    "message": "Copiar guía para tu IA"
   },
   "blockGuideCopied": {
-    "message": "Guía copiada. Pégala en Claude, escribe qué quieres y pega aquí su respuesta con \"Agregar bloque\"."
+    "message": "Guía copiada. Pégala en tu asistente de IA (Claude, ChatGPT u otro), escribe qué quieres y pega aquí su respuesta con \"Agregar bloque\"."
   },
   "exampleBike": {
     "message": "Nova en bicicleta"
@@ -414,13 +414,10 @@
     "message": "El espacio (NASA)"
   },
   "partAccount": {
-    "message": "Cuenta de Google"
+    "message": "Cuenta"
   },
   "accountTitle": {
     "message": "Cuenta de Google"
-  },
-  "accountSwitch": {
-    "message": "Cambiar de cuenta"
   },
   "accountAdd": {
     "message": "Agregar otra cuenta"
@@ -432,7 +429,7 @@
     "message": "Tu foto"
   },
   "avatarNote": {
-    "message": "Va en el botón de la cuenta de Google. La extensión no lee tu cuenta: pon aquí la imagen que quieras, su dirección https o un emoji."
+    "message": "Va en el botón de la cuenta. Pon una imagen, su dirección https o un emoji. Si conectas Google, sale la de tu cuenta."
   },
   "avatarReset": {
     "message": "Quitar la foto"
@@ -459,9 +456,45 @@
     "message": "Temporizador"
   },
   "blockIdeas": {
-    "message": "Ideas para pedirle a Claude"
+    "message": "Ideas para pedirle a tu IA"
   },
   "blockIdeaCopied": {
-    "message": "Copiado con la guía. Pégalo en Claude, cámbialo a tu gusto y pega aquí su respuesta con \"Agregar bloque\"."
+    "message": "Copiado con la guía. Pégalo en tu asistente de IA, cámbialo a tu gusto y pega aquí su respuesta con \"Agregar bloque\"."
+  },
+  "googleConnect": {
+    "message": "Continuar con Google"
+  },
+  "googleLeave": {
+    "message": "Desconectar"
+  },
+  "googleNote": {
+    "message": "Trae tu nombre, tu correo y tu foto. Se quedan en este equipo y nadie más los recibe."
+  },
+  "googleFailed": {
+    "message": "Google no devolvió tus datos. Inténtalo de nuevo."
+  },
+  "opensLabel": {
+    "message": "Número de cuenta"
+  },
+  "opensLinked": {
+    "message": "Abrir con la cuenta conectada"
+  },
+  "opensNote": {
+    "message": "La que abren Gmail, Calendar, Drive y otros. 0 es la primera con la que entraste; vacío, elige Google."
+  },
+  "foldAccount": {
+    "message": "Saludo y cuenta"
+  },
+  "foldScene": {
+    "message": "Clima y fondo"
+  },
+  "foldMore": {
+    "message": "Pestaña y sincronización"
+  },
+  "accountOthers": {
+    "message": "Otros correos"
+  },
+  "googleChange": {
+    "message": "Cambiar"
   }
 }
