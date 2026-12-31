@@ -432,7 +432,7 @@
     "message": "Your picture"
   },
   "avatarNote": {
-    "message": "It goes on the Google account button. The extension does not read your account: set here any picture, its https address or an emoji."
+    "message": "It goes on the account button. Use a picture, its https address or an emoji; it replaces the one of Google."
   },
   "avatarReset": {
     "message": "Remove the picture"
@@ -463,5 +463,32 @@
   },
   "blockIdeaCopied": {
     "message": "Copied with the guide. Paste it in your AI assistant, change it as you like and paste its answer here with \"Add block\"."
+  },
+  "googleConnect": {
+    "message": "Continue with Google"
+  },
+  "googleLeave": {
+    "message": "Disconnect"
+  },
+  "googleNote": {
+    "message": "Brings your name, email and picture. They stay in this computer and nobody else gets them."
+  },
+  "googleFailed": {
+    "message": "Google did not send your details. Try again."
+  },
+  "opensLabel": {
+    "message": "Default account"
+  },
+  "opensAuto": {
+    "message": "Google's choice"
+  },
+  "opensLinked": {
+    "message": "The connected account"
+  },
+  "opensNumber": {
+    "message": "Account $1"
+  },
+  "opensNote": {
+    "message": "The one your shortcuts to Gmail, Calendar, Drive and other Google apps open. 0 is the first you signed in with; pick a number you have."
   }
 }

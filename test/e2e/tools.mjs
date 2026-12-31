@@ -32,7 +32,7 @@ try {
     permissions: chrome.runtime.getManifest().permissions,
   }));
   check('a fresh install has the speed keys ready in every page', start.scripts === 1 && start.access, JSON.stringify(start));
-  check('it asks for no more than storage, scripting, the tab in use and the browser\'s site icons', JSON.stringify(start.permissions) === '["storage","scripting","activeTab","favicon"]');
+  check('it asks for no more than storage, scripting, the tab in use, the browser\'s site icons and Google\'s consent window', JSON.stringify(start.permissions) === '["storage","scripting","activeTab","favicon","identity"]');
 
   await context.route('https://example.org/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>v</title><video id="small" style="width:0;height:0"></video><video id="v" style="display:block;width:640px;height:360px"></video><input id="q"><p id="p">text</p>' }),

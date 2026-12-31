@@ -1,0 +1,73 @@
+// The Google account on the new tab page. Google itself is not asked: its answer is made up here.
+//   node test/e2e/account.mjs [folder]    with a folder, it also leaves pictures there
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const extension = join(root, 'tools/.output/chrome-mv3');
+const pictures = process.argv[2];
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
+  if (!ok) failed++;
+};
+const profile = mkdtempSync(join(tmpdir(), 'frii-account-'));
+const context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: true, viewport: { width: 1400, height: 800 }, args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+try {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  await context.route(/open-meteo\.com|picsum\.photos/, (route) => route.abort());
+  await context.route('https://lh3.googleusercontent.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9" fill="#7a5cff"/></svg>' }));
+  await worker.evaluate(() => chrome.storage.local.set({ lang: 'es', newtab: true, groups: [{ name: 'Personal', links: [{ name: 'Gmail', url: 'https://mail.google.com/' }, { name: 'Otro', url: 'https://example.org/' }] }] }));
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${new URL(worker.url()).host}/newtab.html`);
+  await page.locator('body[data-ready="true"]').waitFor();
+  const hrefs = () => page.locator('.link a').evaluateAll((all) => all.map((a) => a.href).join(' '));
+  await page.locator('#customize').click();
+  check('without a choice, the shortcuts stay as they are', (await hrefs()) === 'https://mail.google.com/ https://example.org/', await hrefs());
+  await page.locator('#opens').selectOption('1');
+  await page.waitForFunction(() => document.querySelector('.link a').href.includes('authuser=1'), null, { timeout: 4000 }).catch(() => {});
+  check('a number sends the shortcuts of Google, and only those, to that account', (await hrefs()) === 'https://mail.google.com/?authuser=1 https://example.org/', await hrefs());
+  await page.locator('#opens').selectOption('auto');
+  if (await page.locator('#google-connect').isHidden()) console.log('skip connecting: there is no Google client yet');
+  else {
+    if (pictures) await page.screenshot({ path: join(pictures, 'before.png') });
+    const answerWith = (good) => page.evaluate((good) => {
+      chrome.identity.launchWebAuthFlow = async ({ url }) => {
+        const asked = new URL(url).searchParams;
+        const claims = { iss: 'https://accounts.google.com', aud: asked.get('client_id'), nonce: good ? asked.get('nonce') : 'x', exp: Date.now() / 1000 + 600, name: 'Ana Ruiz', given_name: 'Ana', email: 'ana@example.com', picture: 'https://lh3.googleusercontent.com/a/x' };
+        return `${asked.get('redirect_uri')}#id_token=h.${btoa(JSON.stringify(claims))}.s`;
+      };
+    }, good);
+    await answerWith(false);
+    await page.locator('#google-connect').click();
+    await page.waitForFunction(() => document.getElementById('google-error').textContent !== '', null, { timeout: 4000 }).catch(() => {});
+    check('an answer to another question is refused, and it says so', (await page.locator('#google-error').textContent()) !== '' && (await page.locator('#google-linked').isHidden()));
+    await answerWith(true);
+    await page.locator('#google-connect').click();
+    await page.locator('#google-linked').waitFor({ timeout: 4000 }).catch(() => {});
+    const shown = await page.evaluate(() => ({ picture: document.querySelector('#account-button img')?.src, greeting: document.getElementById('greeting').textContent, who: document.getElementById('google-email').textContent }));
+    check('connected, the page shows the picture and greets by name', shown.picture === 'https://lh3.googleusercontent.com/a/x' && shown.greeting.endsWith(', Ana') && shown.who === 'ana@example.com', JSON.stringify(shown));
+    check('and the shortcuts of Google open that account', (await hrefs()).startsWith('https://mail.google.com/?authuser=ana%40example.com '), await hrefs());
+    await page.waitForTimeout(1500);
+    check('the account is not shared with other computers', !JSON.stringify(await worker.evaluate(() => chrome.storage.sync.get(null))).includes('ana@example.com'));
+    if (pictures) {
+      await page.locator('#account-button').click();
+      await page.screenshot({ path: join(pictures, 'after.png') });
+      await page.keyboard.press('Escape');
+    }
+    await page.locator('#avatar').fill('🚀');
+    await page.locator('#avatar').press('Enter');
+    check('a picture of their own goes first', await page.waitForFunction(() => document.getElementById('account-button').textContent === '🚀', null, { timeout: 4000 }).then(() => true, () => false));
+    await page.locator('#google-leave').click();
+    await page.locator('#google-connect').waitFor({ timeout: 4000 }).catch(() => {});
+    const left = await worker.evaluate(async () => JSON.stringify(await chrome.storage.local.get('googleAccount')));
+    check('disconnecting deletes the details', !left.includes('ana@example.com') && (await hrefs()).startsWith('https://mail.google.com/ '), left);
+  }
+} finally {
+  await context.close().catch(() => {});
+  rmSync(profile, { recursive: true, force: true });
+}
+process.exit(failed === 0 ? 0 : 1);

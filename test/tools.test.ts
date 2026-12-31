@@ -17,9 +17,9 @@ import {
   freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeConfig, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
   findLink, titleName,
 } from '../tools/lib/newtab';
-import { ACCOUNT_LINKS, initialOf } from '../tools/lib/account';
+import { ACCOUNT_LINKS, cleanAccount, forAccount, initialOf, profileFrom, signInUrl, type Account } from '../tools/lib/account';
 import { NASA, commonsUrl, keptPhoto, parseCommons, photoOf, photoUrl } from '../tools/lib/photos';
-import { getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
+import { getAccount, getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setAccount, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
 import { cleanTools, scriptsFor } from '../tools/lib/tools';
 
@@ -381,6 +381,31 @@ describe('new tab page', () => {
     expect([' ana', '🚀 x', ''].map(initialOf)).toEqual(['A', '🚀', '']);
     expect(cleanConfig({ avatar: 'https://a.co/me.png' }).avatar).toBe('https://a.co/me.png');
     expect(cleanConfig({ avatar: 'javascript:1' }).avatar).toBe('');
+  });
+  const ana = { name: 'Ana Ruiz', given: 'Ana', email: 'ana@example.com', picture: 'https://lh3.googleusercontent.com/a/x' };
+  const answer = (claims: object): string => `https://x.chromiumapp.org/#id_token=h.${Buffer.from(JSON.stringify({ iss: 'https://accounts.google.com', aud: 'me', nonce: 'n1', exp: 2000, name: 'Ana Ruiz', given_name: 'Ana', email: ana.email, picture: ana.picture, ...claims })).toString('base64url')}.s`;
+  it('takes the name and the picture only from the answer it asked for', () => {
+    const asked = new URL(signInUrl('me', 'https://x.chromiumapp.org/', 'n1'));
+    expect([asked.hostname, asked.searchParams.get('scope'), asked.searchParams.get('nonce')]).toEqual(['accounts.google.com', 'openid email profile', 'n1']);
+    const read = (claims: object, now = 1_000_000) => profileFrom(answer(claims), 'me', 'n1', now);
+    expect(read({})).toEqual(ana);
+    expect(read({ name: 'Zoë Ñu', given_name: undefined })?.given).toBe('Zoë Ñu');
+    expect([read({ nonce: 'other' }), read({ aud: 'other' }), read({ iss: 'https://evil.example' }), read({}, 3_000_000), read({ email: 5 })]).toEqual([null, null, null, null, null]);
+    expect([profileFrom('https://x.chromiumapp.org/#error=access_denied', 'me', 'n1', 0), profileFrom('', 'me', 'n1', 0)]).toEqual([null, null]);
+  });
+  it('opens the apps of Google with the account chosen, and nothing else', () => {
+    const as = (opens: Account['opens']): Account => ({ profile: ana, opens });
+    expect(forAccount('https://mail.google.com/mail/#inbox', as('2'))).toBe('https://mail.google.com/mail/?authuser=2#inbox');
+    expect(forAccount('https://calendar.google.com/', as('linked'))).toBe('https://calendar.google.com/?authuser=ana%40example.com');
+    for (const same of ['https://mail.google.com/mail/u/1/', 'https://drive.google.com/?authuser=3', 'https://example.org/', 'https://mail.google.com.evil.example/', 'http://mail.google.com/']) expect(forAccount(same, as('0'))).toBe(same);
+    expect(forAccount('https://mail.google.com/', as('auto'))).toBe('https://mail.google.com/');
+  });
+  it('keeps the account clean and in this computer', async () => {
+    expect(await getAccount()).toEqual({ profile: null, opens: 'auto' });
+    await setAccount({ profile: { ...ana, picture: 'data:image/png;base64,AA' }, opens: 'linked' });
+    expect(await getAccount()).toEqual({ profile: { ...ana, picture: '' }, opens: 'linked' });
+    expect(cleanAccount({ profile: null, opens: 'linked' }).opens).toBe('auto');
+    expect(cleanAccount({ opens: '12' }).opens).toBe('auto');
   });
   it('finds a page among the groups, and names it without its count of messages', () => {
     const groups = [{ name: 'a', links: [] }, { name: 'b', links: [{ name: 'X', url: 'https://x.co/' }, { name: 'Y', url: 'https://y.co/' }] }];

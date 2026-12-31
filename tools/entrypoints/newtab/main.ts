@@ -8,10 +8,10 @@ import {
   siteIconPath, siteIconUrl, standInLogo, siteOf, skyFor, weatherKeyFor, weatherText, wears, withLinks, zoneCity,
   type Announced, type Background, type Brought, type Config, type Group, type Link, type Place, type Shadow, type Unit,
 } from '../../lib/newtab';
-import { ACCOUNT_LINKS, initialOf } from '../../lib/account';
+import { ACCOUNT_KEY, ACCOUNT_LINKS, GOOGLE_CLIENT_ID, OPENS, forAccount, initialOf, profileFrom, signInUrl, type Account, type Opens } from '../../lib/account';
 import { PHOTO_KEY, PHOTO_SOURCES, cleanPhotoFrom, commonsUrl, dayKey, keptPhoto, parseCommons, photoOf, type Photo, type PhotoFrom } from '../../lib/photos';
 import { BLOCKS_KEY, BLOCK_SIZES, MAX_BLOCKS, MAX_CODE, MAX_MEMORY, MEMORY_KEY, PLACES, blockGuide, blockIdeas, blockPage, cleanBlock, cleanBlocks, cleanMemory, codeMark, codeSize, readBlock, writeBlock, type Block, type BlockPlace, type Memory } from '../../lib/blocks';
-import { getActive, getBlocks, getConfig, getGroups, getMemory, getNewTab, setActive, setBlocks, setConfig, setGroups, setMemory } from '../../lib/settings';
+import { getAccount, getActive, getBlocks, getConfig, getGroups, getMemory, getNewTab, setAccount, setActive, setBlocks, setConfig, setGroups, setMemory } from '../../lib/settings';
 import bike from '../../blocks/anime-bike.html?raw';
 import focus from '../../blocks/focus.html?raw';
 import water from '../../blocks/water.html?raw';
@@ -32,6 +32,9 @@ async function start(): Promise<void> {
   document.documentElement.lang = lang;
   document.title = t('newTabPage');
   let config = await getConfig();
+  let google = await getAccount();
+  /** The name greeted: the one chosen, the one of the account, or a word for anyone. */
+  const nameNow = (): string => config.name ?? (google.profile?.given || t('nameUsual'));
   let autoPlace: Place | null = null;
   /** The city in use: the one chosen, none when it was removed, or the one of the time zone. */
   const placeNow = (): Place | null => (config.place === undefined ? autoPlace : config.place);
@@ -47,7 +50,7 @@ async function start(): Promise<void> {
   // ── What shows ────────────────────────────────────────────────────────────
   const tick = (): void => {
     const now = new Date();
-    $('greeting').textContent = greetingText(t(greetingKey(now.getHours())), config.name ?? t('nameUsual'));
+    $('greeting').textContent = greetingText(t(greetingKey(now.getHours())), nameNow());
     $('clock').textContent = clockText(now, lang);
     $('date').textContent = dateText(now, lang);
   };
@@ -74,8 +77,8 @@ async function start(): Promise<void> {
 
   function showAvatar(): void {
     const button = $('account-button');
-    const [name, picture] = [config.name ?? '', config.avatar];
-    $('avatar-title').parentElement!.hidden = !config.show.account;
+    const [name, picture] = [config.name || (google.profile?.name ?? ''), config.avatar || (google.profile?.picture ?? '')];
+    $('avatar-part').hidden = !config.show.account;
     if (/^(https:|data:)/.test(picture)) {
       if (button.querySelector('img')?.src === picture) return;
       const img = document.createElement('img');
@@ -433,7 +436,7 @@ async function start(): Promise<void> {
     wrap.addEventListener('dragend', () => (dragged = null));
     dropOn(wrap, (from) => changeGroups(moveLink(groups, { group: active, index: from }, { group: active, index })));
     const a = document.createElement('a');
-    a.href = link.url;
+    a.href = forAccount(link.url, google);
     a.title = link.url;
     a.draggable = false;
     const initial = tile([...link.name][0]?.toUpperCase() ?? '');
@@ -878,6 +881,62 @@ async function start(): Promise<void> {
       return link;
     }),
   );
+  for (const [id, key] of [['google-title', 'accountTitle'], ['google-connect-label', 'googleConnect'], ['menu-connect-label', 'googleConnect'], ['google-leave', 'googleLeave'], ['google-note', 'googleNote'], ['opens-label', 'opensLabel'], ['opens-note', 'opensNote']] as const) $(id).textContent = t(key);
+  const opens = $<HTMLSelectElement>('opens');
+  function showGoogle(): void {
+    const { profile } = google;
+    const offered = GOOGLE_CLIENT_ID !== '' && profile === null;
+    $('google-connect').hidden = $('menu-connect').hidden = !offered;
+    $('google-note').hidden = GOOGLE_CLIENT_ID === '';
+    $('google-linked').hidden = $('menu-who').hidden = profile === null;
+    $('google-name').textContent = profile?.name ?? '';
+    $('google-email').textContent = $('menu-who').textContent = profile?.email ?? '';
+    opens.replaceChildren(
+      ...OPENS.filter((one) => one !== 'linked' || profile !== null).map((one) => new Option(one === 'auto' ? t('opensAuto') : one === 'linked' ? t('opensLinked') : t('opensNumber', one), one)),
+    );
+    opens.value = google.opens;
+  }
+  /** Everything on the page that depends on the account. */
+  function applyGoogle(): void {
+    showGoogle();
+    showAvatar();
+    tick();
+    draw();
+    show(nameField, nameNow());
+  }
+  async function changeGoogle(next: Account): Promise<void> {
+    google = await setAccount(next);
+    applyGoogle();
+  }
+  async function connect(): Promise<void> {
+    $('google-error').textContent = '';
+    const nonce = crypto.randomUUID();
+    let answer: string | undefined;
+    try {
+      answer = await browser.identity.launchWebAuthFlow({ url: signInUrl(GOOGLE_CLIENT_ID, browser.identity.getRedirectURL(), nonce), interactive: true });
+    } catch {
+      return; // the window was closed: nothing changes
+    }
+    const profile = profileFrom(answer ?? '', GOOGLE_CLIENT_ID, nonce, Date.now());
+    if (profile === null) {
+      if ($('panel').hidden) customize.click(); // the reason is read there
+      $('google-error').textContent = t('googleFailed');
+      return;
+    }
+    // The shortcuts follow the account just connected, unless a number was chosen before.
+    await changeGoogle({ profile, opens: google.opens === 'auto' ? 'linked' : google.opens });
+  }
+  for (const id of ['google-connect', 'menu-connect']) $(id).addEventListener('click', () => void connect());
+  $('google-leave').addEventListener('click', () => void changeGoogle({ ...google, profile: null }));
+  opens.addEventListener('change', () => void changeGoogle({ ...google, opens: opens.value as Opens }));
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !(ACCOUNT_KEY in changes)) return;
+    void getAccount().then((next) => {
+      if (stable(next) === stable(google)) return;
+      google = next;
+      applyGoogle();
+    });
+  });
   const openAccount = (open: boolean): void => {
     accountMenu.hidden = !open;
     account.setAttribute('aria-expanded', String(open));
@@ -990,8 +1049,9 @@ async function start(): Promise<void> {
     if (input.dataset.writing === undefined) input.value = value;
   };
   function fill(): void {
+    showGoogle();
     for (const part of PARTS) $<HTMLInputElement>(`show-${part}`).checked = config.show[part];
-    show(nameField, config.name ?? t('nameUsual'));
+    show(nameField, nameNow());
     show(city, placeNow()?.name ?? '');
     for (const key of ['iconSize', 'logoSize', 'gap'] as const) $<HTMLInputElement>(key).value = String(config[key]);
     // A colour input cannot be empty: on automatic it shows the colour in use.
