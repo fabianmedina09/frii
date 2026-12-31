@@ -119,6 +119,10 @@ async function pictures(lang) {
     await tab.frameLocator('iframe.block[data-place="top-left"]').locator('#go').evaluate((button) => button.click());
     await tab.waitForTimeout(1500);
     await tab.screenshot({ path: join(out, 'newtab-blocks-used.png') });
+    await tab.mouse.move(1240, 766);
+    await tab.frameLocator('iframe.block[data-place="bottom-right"]').locator('#card').evaluate((card) => card.querySelector('#add').focus());
+    await tab.waitForTimeout(500);
+    await tab.screenshot({ path: join(out, 'newtab-water-open.png'), clip: { x: 960, y: 680, width: 320, height: 120 } });
     await tab.locator('#customize').click();
     await tab.locator('#block-ideas-title').click();
     await tab.locator('#block-ideas').scrollIntoViewIfNeeded();

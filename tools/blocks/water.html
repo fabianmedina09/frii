@@ -1,32 +1,33 @@
 <!-- frii-block
 name: Botellas de agua
 place: bottom-right
-width: 300
-height: 150
+width: 230
+height: 76
 click: yes
 -->
 <style>
-  .card { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 14px; align-items: center; padding: 12px 16px 12px 12px; border-radius: 18px; background: rgb(12 32 48 / .62); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22), 0 6px 20px rgb(0 0 0 / .25); }
-  svg { width: 44px; height: 88px; overflow: visible; }
+  /* Una pastilla pequeña: lo demás aparece al pasar el cursor o con el teclado. */
+  .card { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 8px; align-items: center; height: 40px; padding: 0 8px 0 12px; border-radius: 20px; background: rgb(12 32 48 / .34); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); opacity: .8; transition: opacity .2s, background .2s; white-space: nowrap; }
+  .card:hover, .card:has(:focus-visible) { opacity: 1; background: rgb(12 32 48 / .7); }
+  svg { width: 14px; height: 28px; overflow: visible; }
   #level { transition: transform .7s cubic-bezier(.3, 1.4, .5, 1); }
-  #wave { animation: wave 2.4s linear infinite; }
-  .full svg { filter: drop-shadow(0 0 8px #6fd3ff); }
-  b { font-size: 26px; line-height: 1; } b small { font-size: 14px; font-weight: 500; opacity: .8; }
-  p { margin: 4px 0 8px; font-size: 12px; opacity: .85; }
-  .card > div { white-space: nowrap; }
-  button { height: 28px; min-width: 28px; padding: 0 9px; border: 0; border-radius: 9px; background: rgb(255 255 255 / .18); color: inherit; font: 600 13px system-ui; cursor: pointer; }
-  button:hover { background: rgb(255 255 255 / .3); } button:focus-visible { outline: 2px solid #6fd3ff; }
-  #add { background: #2b9fe0; }
-  @keyframes wave { to { transform: translateX(-40px); } }
-  @media (prefers-reduced-motion: reduce) { #wave { animation: none; } #level { transition: none; } }
+  .full svg { filter: drop-shadow(0 0 5px #6fd3ff); }
+  b { font-size: 14px; font-variant-numeric: tabular-nums; } b small { font-size: 12px; font-weight: 500; opacity: .8; }
+  #say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  button { height: 24px; min-width: 24px; padding: 0 7px; border: 0; border-radius: 12px; background: rgb(255 255 255 / .18); color: inherit; font: 600 12px system-ui; cursor: pointer; }
+  button:hover { background: rgb(255 255 255 / .32); } button:focus-visible { outline: 2px solid #6fd3ff; }
+  .more { display: flex; gap: 4px; max-width: 0; overflow: hidden; opacity: 0; margin-left: -8px; transition: max-width .25s, opacity .2s, margin .25s; }
+  .card:hover .more, .card:has(:focus-visible) .more { max-width: 90px; opacity: 1; margin-left: 0; }
+  @media (prefers-reduced-motion: reduce) { .card, .more, #level { transition: none; } }
 </style>
 <div class="card" id="card">
   <svg viewBox="0 0 44 88" aria-hidden="true">
     <clipPath id="shape"><path d="M15 12H29V20C29 25 40 27 40 37V78Q40 86 32 86H12Q4 86 4 78V37C4 27 15 25 15 20Z"/></clipPath>
-    <g clip-path="url(#shape)"><rect width="44" height="88" fill="#fff" opacity=".16"/><g id="level"><path id="wave" d="M0 4Q10 0 20 4T40 4T60 4T80 4T100 4V100H0Z" fill="#4dbdf5"/></g></g>
+    <g clip-path="url(#shape)"><rect width="44" height="88" fill="#fff" opacity=".16"/><g id="level"><path d="M0 4Q10 0 20 4T40 4T60 4T80 4T100 4V100H0Z" fill="#4dbdf5"/></g></g>
     <path d="M15 12H29V20C29 25 40 27 40 37V78Q40 86 32 86H12Q4 86 4 78V37C4 27 15 25 15 20Z" fill="none" stroke="#fff" stroke-width="2"/><rect x="13" y="3" width="18" height="8" rx="2.5" fill="#fff"/>
   </svg>
-  <div><b><span id="n"></span><small id="of"></small></b><p id="say" role="status"></p><button id="add"></button> <button id="less">−</button> <button id="goal"></button></div>
+  <b><span id="n"></span><small id="of"></small></b><p id="say" role="status"></p>
+  <span class="more"><button id="less">−</button><button id="goal"></button></span><button id="add">+</button>
 </div>
 <script>
   const es = frii.lang === 'es', $ = (id) => document.getElementById(id);
@@ -43,11 +44,11 @@ click: yes
   function show() {
     const full = s.n >= s.goal;
     $('n').textContent = s.n;
-    $('of').textContent = ` / ${s.goal}`;
+    $('of').textContent = `/${s.goal}`;
     $('level').style.transform = `translateY(${84 - 72 * Math.min(1, s.n / s.goal)}px)`;
     $('card').className = full ? 'card full' : 'card';
     const days = s.streak > 1 ? (es ? ` · ${s.streak} días seguidos` : ` · ${s.streak} days in a row`) : '';
-    $('say').textContent = (full ? (es ? '¡Meta lista!' : 'Goal reached!') : es ? 'botellas de agua hoy' : 'bottles of water today') + days;
+    $('card').title = $('say').textContent = (full ? (es ? '¡Meta lista!' : 'Goal reached!') : es ? 'botellas de agua hoy' : 'bottles of water today') + days;
   }
   function change(n, goal = s.goal) {
     s.n = Math.max(0, Math.min(99, n));
@@ -58,7 +59,7 @@ click: yes
     frii.save(JSON.stringify(s));
     show();
   }
-  $('add').textContent = es ? '+ Botella' : '+ Bottle';
+  $('add').ariaLabel = $('add').title = es ? 'Sumar una botella' : 'Add a bottle';
   $('goal').textContent = es ? 'Meta' : 'Goal';
   $('goal').title = es ? 'Cambiar la meta: de 1 a 10' : 'Change the goal: from 1 to 10';
   $('less').ariaLabel = es ? 'Quitar una' : 'Take one off';

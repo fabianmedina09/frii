@@ -85,7 +85,7 @@ try {
   await worker.evaluate(() => chrome.storage.local.set({ lang: 'en' }));
   const second = await context.newPage();
   await second.goto(page.url());
-  check('a block remembers its count in a new tab, and follows the language', twice && (await says(second, '#n', '2')) && (await says(second, '#add', '+ Bottle')), await drinks(second).locator('#say').textContent());
+  check('a block remembers its count in a new tab, and follows the language', twice && (await says(second, '#n', '2')) && (await says(second, '#goal', 'Goal')), await drinks(second).locator('#say').textContent());
   await second.waitForTimeout(400);
   await drinkTo(second, 3);
   check('and the tab that was open sees the change', await says(page, '#n', '3'), `${await drinks(page).locator('#n').textContent()} here, ${await drinks(second).locator('#n').textContent()} there`);
