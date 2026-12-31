@@ -40,7 +40,7 @@ Frii Tools gathers small tools for people who build the web. They are free, open
 • Colour picker: pick a colour from anywhere on the screen and copy it as hex, RGB or HSL. Keeps up to 16.
 • Page technologies: shows what the open page is built with (framework, CMS, server, analytics), with the version when it can be known.
 • Video speed: change the speed of any video from the window or with two keys you choose.
-• Optional new tab page: greeting, clock, weather, photo of the day and your shortcuts in groups, such as Personal and Work. Change colours, sizes and logos, or edit everything as one JSON. It comes switched off and is turned on in Settings.
+• Optional new tab page: greeting, clock, weather, photo of the day (from Picsum, Wikimedia Commons or NASA) and your shortcuts in groups, such as Personal and Work. Change colours, sizes and logos, or edit everything as one JSON. Add the page you have open with one click and switch Google accounts from there. It comes switched off and is turned on in Settings.
 • Blocks of your own: add a text, a GIF or an animated character to the new tab page with HTML, CSS and JavaScript. It comes with a water bottle counter, a focus timer and a guide with ideas to ask an AI for more. Each block runs apart, without seeing your data.
 • The same settings on your other computers, with your browser's own sync.
 
