@@ -16,7 +16,7 @@ export const ACCOUNT_LINKS = [
 export const initialOf = (name: string): string => [...name.trim()][0]?.toUpperCase() ?? '';
 
 /** Who the extension is for Google. It is public, not a secret; while empty, connecting is not offered. */
-export const GOOGLE_CLIENT_ID = '' as string;
+export const GOOGLE_CLIENT_ID = '423869768047-v5598geslikeklja2sqb1u1aul9fs7js.apps.googleusercontent.com' as string;
 
 /** Kept in this computer only: the order of the accounts and who is signed in change from one to another. */
 export const ACCOUNT_KEY = 'googleAccount';
