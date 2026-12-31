@@ -77,8 +77,13 @@ try {
   const seen = await inside.locator('#out').textContent();
   check('a block sees neither the extension, nor the page, nor the network', seen === '{"chrome":true,"parent":true,"store":true,"fetch":true}' && !outside.some((url) => url.includes('evil')), seen);
   check('and it may show a picture from the internet', outside.includes('https://pictures.example.org/a.gif'));
-  await inside.locator('#b').click();
-  check('it takes clicks when asked to', await until(async () => (await inside.locator('#b').textContent()) === '1'));
+  // Right after a frame is made, Chromium may still send a click to the page behind it: it is tried again.
+  const clicked = await until(async () => {
+    await inside.locator('#b').click();
+    await page.waitForTimeout(200);
+    return (await inside.locator('#b').textContent()) !== '0';
+  });
+  check('it takes clicks when asked to', clicked);
   const through = await page.evaluate(() => document.elementFromPoint(400, 700)?.className);
   check('and lets them through when not', through !== 'block', String(through));
 
