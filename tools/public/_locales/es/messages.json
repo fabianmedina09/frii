@@ -138,7 +138,7 @@
     "message": "Clima"
   },
   "partLinks": {
-    "message": "Accesos rápidos"
+    "message": "Accesos"
   },
   "nameLabel": {
     "message": "A quién saluda"
@@ -414,7 +414,7 @@
     "message": "El espacio (NASA)"
   },
   "partAccount": {
-    "message": "Cuenta de Google"
+    "message": "Cuenta"
   },
   "accountTitle": {
     "message": "Cuenta de Google"
@@ -477,18 +477,21 @@
     "message": "Google no devolvió tus datos. Inténtalo de nuevo."
   },
   "opensLabel": {
-    "message": "Cuenta por defecto"
-  },
-  "opensAuto": {
-    "message": "La que elija Google"
+    "message": "Número de cuenta"
   },
   "opensLinked": {
-    "message": "La cuenta conectada"
-  },
-  "opensNumber": {
-    "message": "Cuenta $1"
+    "message": "Abrir con la cuenta conectada"
   },
   "opensNote": {
-    "message": "La que abren tus accesos de Gmail, Calendar, Drive y otros de Google. La 0 es la primera con la que entraste; elige un número que tengas."
+    "message": "La que abren Gmail, Calendar, Drive y otros. 0 es la primera con la que entraste; vacío, elige Google."
+  },
+  "foldAccount": {
+    "message": "Saludo y cuenta"
+  },
+  "foldScene": {
+    "message": "Clima y fondo"
+  },
+  "foldMore": {
+    "message": "Pestaña y sincronización"
   }
 }

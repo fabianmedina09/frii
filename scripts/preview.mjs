@@ -66,6 +66,7 @@ async function pictures(lang) {
     await view.waitForFunction(async () => (await chrome.storage.local.get('newtab')).newtab === true);
     const tab = await context.newPage();
     await tab.goto(`${tools.origin}/newtab.html`);
+    const unfold = () => tab.evaluate(() => document.querySelectorAll('.fold').forEach((fold) => { fold.removeAttribute('name'); fold.open = true; }));
     await tab.locator('#weather').waitFor({ state: 'visible', timeout: 10_000 }).catch(() => console.warn('The weather did not arrive.'));
     await tab.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
     await tab.waitForTimeout(1000);
@@ -73,6 +74,7 @@ async function pictures(lang) {
     await tab.locator('#customize').click();
     await tab.waitForTimeout(300);
     await tab.screenshot({ path: join(out, 'newtab-settings.png') });
+    await unfold();
     await tab.setViewportSize({ width: 1280, height: 1800 });
     await tab.screenshot({ path: join(out, 'newtab-settings-all.png') });
     await tab.setViewportSize({ width: 1280, height: 800 });

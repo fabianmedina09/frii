@@ -26,6 +26,8 @@ async function computer() {
     return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' });
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  // The settings fold one at a time; here they all stay open, to reach any of them.
+  await context.addInitScript(() => addEventListener('DOMContentLoaded', () => document.querySelectorAll('.fold').forEach((fold) => { fold.removeAttribute('name'); fold.open = true; })));
   await worker.evaluate(() => chrome.storage.local.set({ newtab: true, lang: 'es' }));
   const page = await context.newPage();
   await page.goto(`chrome-extension://${new URL(worker.url()).host}/newtab.html`);

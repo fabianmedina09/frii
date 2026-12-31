@@ -13,8 +13,9 @@
     <div id="blocks"></div>
     <a id="credit" class="credit" target="_blank" rel="noreferrer" hidden></a>
     <div id="account" class="account">
+      <a id="gmail" class="gmail" href="https://mail.google.com/mail/">Gmail</a>
       <button id="account-button" class="avatar" type="button" aria-expanded="false" aria-controls="account-menu"></button>
-      <nav id="account-menu" class="card account-menu" hidden><p id="menu-who" class="who" hidden></p><button id="menu-connect" type="button"><svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span id="menu-connect-label"></span></button></nav>
+      <nav id="account-menu" class="card account-menu" hidden><p id="menu-who" class="who" hidden></p></nav>
     </div>
     <button id="customize" class="icon-button customize" type="button" aria-expanded="false" aria-controls="panel">⚙</button>
     <main>
@@ -43,7 +44,7 @@
         <div id="panel-tabs" class="panel-tabs"></div>
       </div>
       <div id="tab-settings">
-      <section>
+      <section class="show">
         <h3 id="show-title"></h3>
         <label class="row"><span id="show-greeting-label"></span><span class="switch"><input type="checkbox" id="show-greeting" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
         <label class="row"><span id="show-clock-label"></span><span class="switch"><input type="checkbox" id="show-clock" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
@@ -52,18 +53,20 @@
         <label class="row"><span id="show-links-label"></span><span class="switch"><input type="checkbox" id="show-links" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
         <label class="row"><span id="show-account-label"></span><span class="switch"><input type="checkbox" id="show-account" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
       </section>
-      <section>
+      <details class="fold" name="settings">
+        <summary id="fold-account"></summary>
         <label class="stack"><span id="name-label"></span><input id="name" type="text" maxlength="30" /></label>
         <p id="name-note" class="hint"></p>
-      </section>
-      <section>
         <h3 id="google-title"></h3>
         <button id="google-connect" class="google" type="button"><svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span id="google-connect-label"></span></button>
         <div id="google-linked" class="linked" hidden><p><b id="google-name"></b><span id="google-email"></span></p><button id="google-leave" class="text-button" type="button"></button></div>
         <p id="google-error" class="error" role="status"></p>
         <p id="google-note" class="hint"></p>
-        <label class="field" for="opens"><span id="opens-label"></span><select id="opens"></select></label>
-        <p id="opens-note" class="hint"></p>
+        <label id="linked-field" class="row" hidden><span id="opens-linked-label"></span><span class="switch"><input type="checkbox" id="opens-linked" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <div id="number-field">
+          <label class="field"><span id="opens-label"></span><input id="opens" class="number" type="number" min="0" max="9" step="1" placeholder="0" /></label>
+          <p id="opens-note" class="hint"></p>
+        </div>
         <div id="avatar-part">
           <h3 id="avatar-title"></h3>
           <div class="inline"><input id="avatar" type="text" /><button id="avatar-file" class="text-button" type="button"></button></div>
@@ -72,28 +75,28 @@
           <p id="avatar-note" class="hint"></p>
           <button id="avatar-reset" class="text-button" type="button"></button>
         </div>
-      </section>
-      <section>
+      </details>
+      <details class="fold" name="settings">
+        <summary id="fold-links"></summary>
         <h3 id="groups-title"></h3>
         <div id="group-list" class="group-list"></div>
         <button id="group-add" class="text-button" type="button"></button>
         <p id="groups-note" class="hint"></p>
-      </section>
-      <section>
         <h3 id="icons-title"></h3>
         <label class="field"><span id="iconSize-label"></span><input id="iconSize" type="range" step="2" /></label>
         <label class="field"><span id="logoSize-label"></span><input id="logoSize" type="range" step="2" /></label>
         <label class="field"><span id="gap-label"></span><input id="gap" type="range" step="2" /></label>
-      </section>
-      <section>
-        <h3 id="text-title"></h3>
+      </details>
+      <details class="fold" name="settings">
+        <summary id="text-title"></summary>
         <div id="styles" class="styles"></div>
         <p id="styles-note" class="hint"></p>
         <div class="field"><label id="textColor-label" for="textColor"></label><span class="inline"><input id="textColor-code" class="code" type="text" maxlength="7" spellcheck="false" /><input id="textColor" type="color" /></span></div>
         <div class="field"><span id="shadow-label"></span><span id="shadow"></span></div>
         <div id="shadowColor-field" class="field"><label id="shadowColor-label" for="shadowColor"></label><span class="inline"><input id="shadowColor-code" class="code" type="text" maxlength="7" spellcheck="false" /><input id="shadowColor" type="color" /></span></div>
-      </section>
-      <section>
+      </details>
+      <details class="fold" name="settings">
+        <summary id="fold-scene"></summary>
         <h3 id="weather-title"></h3>
         <form id="city-form" class="inline">
           <input id="city" type="text" maxlength="60" />
@@ -102,23 +105,13 @@
         <p id="city-status" class="hint" role="status"></p>
         <div class="field"><span id="unit-label"></span><span id="unit"></span></div>
         <p id="weather-note" class="hint"></p>
-      </section>
-      <section>
         <h3 id="background-title"></h3>
         <div class="field"><span id="background-label"></span><span id="background"></span></div>
         <label id="photoFrom-field" class="field"><span id="photoFrom-label"></span><select id="photoFrom"></select></label>
         <p id="background-note" class="hint"></p>
-      </section>
-      <section>
-        <h3 id="tabIcon-title"></h3>
-        <div class="inline"><input id="tabIcon" type="text" /><button id="tabIcon-file" class="text-button" type="button"></button></div>
-        <input id="tabIcon-input" type="file" accept="image/*" hidden />
-        <p id="tabIcon-error" class="error" role="status"></p>
-        <p id="tabIcon-note" class="hint"></p>
-        <button id="tabIcon-reset" class="text-button" type="button"></button>
-      </section>
-      <section>
-        <h3 id="blocks-title"></h3>
+      </details>
+      <details class="fold" name="settings">
+        <summary id="blocks-title"></summary>
         <p id="blocks-note" class="hint"></p>
         <div id="block-list" class="group-list"></div>
         <div id="block-actions" class="block-actions">
@@ -144,12 +137,19 @@
             <button id="block-save" class="primary" type="submit"></button>
           </div>
         </form>
-      </section>
-      <section>
+      </details>
+      <details class="fold" name="settings">
+        <summary id="fold-more"></summary>
+        <h3 id="tabIcon-title"></h3>
+        <div class="inline"><input id="tabIcon" type="text" /><button id="tabIcon-file" class="text-button" type="button"></button></div>
+        <input id="tabIcon-input" type="file" accept="image/*" hidden />
+        <p id="tabIcon-error" class="error" role="status"></p>
+        <p id="tabIcon-note" class="hint"></p>
+        <button id="tabIcon-reset" class="text-button" type="button"></button>
         <h3 id="sync-title"></h3>
         <label class="row"><span id="sync-label"></span><span class="switch"><input type="checkbox" id="sync" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
         <p id="sync-note" class="hint"></p>
-      </section>
+      </details>
       </div>
       <section id="tab-json" class="tab-json" hidden>
         <p id="json-note" class="hint"></p>

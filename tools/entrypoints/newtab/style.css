@@ -156,9 +156,13 @@ label.block-row { cursor: pointer; }
 .credit { position: fixed; left: 12px; bottom: 8px; z-index: 1; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); text-decoration: none; }
 .credit:hover { text-decoration: underline; }
 .credit[hidden], #photoFrom-field[hidden] { display: none; }
-#photoFrom, #opens { height: 36px; max-width: 190px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: inherit; }
+#photoFrom { height: 36px; max-width: 190px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: inherit; }
 /* The Google account button, beside the one that opens the settings. */
-.account { position: fixed; top: 16px; right: 62px; z-index: 2; }
+.account { position: fixed; top: 16px; right: 62px; z-index: 2; display: flex; align-items: center; gap: 14px; }
+.gmail { color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; }
+body[data-photo='true'] .gmail { text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
+.gmail:hover { text-decoration: underline; }
+.gmail:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; border-radius: 4px; }
 .account[hidden], .account-menu[hidden] { display: none; }
 .avatar { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: linear-gradient(150deg, var(--glass), var(--glass-deep)); backdrop-filter: blur(16px) saturate(1.7); box-shadow: inset 0 0 0 1px var(--rim); color: var(--ink); font-size: 16px; font-weight: 600; cursor: pointer; }
 .avatar:hover, .avatar[aria-expanded='true'] { box-shadow: 0 0 0 3px var(--edge), inset 0 0 0 1px var(--rim); }
@@ -167,15 +171,15 @@ label.block-row { cursor: pointer; }
 .account-menu { position: absolute; top: 42px; right: 0; display: grid; min-width: 210px; padding: 6px; background: var(--card); color: #0c2a33; }
 .account-menu a { padding: 9px 12px; border-radius: 8px; color: inherit; font-size: 14px; text-decoration: none; }
 .account-menu .who { padding: 9px 12px; font-size: 12px; opacity: 0.75; overflow-wrap: anywhere; }
-.google, .account-menu button { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; border: 1px solid #747775; border-radius: 18px; background: #fff; color: #1f1f1f; font-size: 14px; font-weight: 500; cursor: pointer; }
-.account-menu button { margin: 4px 6px 8px; }
-.google:hover, .account-menu button:hover { background: #f2f6fd; }
-.google:focus-visible, .account-menu button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.google { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; border: 1px solid #747775; border-radius: 18px; background: #fff; color: #1f1f1f; font-size: 14px; font-weight: 500; cursor: pointer; }
+.google:hover { background: #f2f6fd; }
+.google:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .linked { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .linked p { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .linked span { font-size: 12px; color: var(--muted); }
 .linked button { flex: none; }
 #google-note, #avatar-part { margin-top: 8px; }
+#linked-field { margin-top: 6px; }
 .account-menu a:hover, .account-menu a:focus-visible { background: rgb(12 42 51 / 0.08); outline: 0; }
 @media (prefers-color-scheme: dark) { .account-menu { color: #e9f4f3; } .account-menu a:hover, .account-menu a:focus-visible { background: rgb(255 255 255 / 0.1); } }
 body:has(.panel:not([hidden])) .account { right: 356px; }
@@ -187,3 +191,23 @@ body:has(.panel:not([hidden])) .account { right: 356px; }
 .idea button { flex: none; }
 /* The four buttons of the JSON fit in one row of the panel. */
 .tab-json .text-button { padding-inline: 8px; }
+/* The settings fold, one open at a time, so all of them are seen without scrolling. */
+.panel .show { display: flex; flex-wrap: wrap; gap: 6px; }
+.show h3 { width: 100%; }
+/* What shows: a button per part, lit while it is on. The switch inside keeps its role for screen readers. */
+.show .row { position: relative; padding: 5px 11px; border: 0; border-radius: 14px; font-size: 13px; white-space: nowrap; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.show .row:has(:checked) { background: var(--teal); color: #fff; box-shadow: none; }
+.show .row:has(:focus-visible) { outline: 2px solid var(--teal); outline-offset: 2px; }
+.show .switch { position: absolute; inset: 0; width: auto; height: auto; }
+.show .track { display: none; }
+.fold { border-top: 1px solid var(--line); }
+.fold > summary { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ''; width: 7px; height: 7px; margin-right: 4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] > summary::after { transform: rotate(225deg); }
+.fold > summary:hover { color: var(--teal); }
+.fold > summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+.fold[open] { padding-bottom: 14px; }
+.fold h3:not(:first-of-type), .fold #google-title { margin-top: 16px; }
+#avatar-note, #tabIcon-note { margin-top: 6px; }
+.panel input.number { width: 64px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: inherit; text-align: center; }

@@ -3,7 +3,7 @@ import { cleanIcon } from './newtab';
 // ── The Google account ─────────────────────────────────────────────────────
 // Google lets no other page show its account menu: the button opens Google's own pages. The name
 // and the picture come only if the person asks for them, through Google's own consent window.
-const MAIL = 'https://mail.google.com/mail/';
+export const MAIL = 'https://mail.google.com/mail/';
 const withReturn = (page: string): string => `https://accounts.google.com/${page}?${new URLSearchParams({ continue: MAIL })}`;
 
 export const ACCOUNT_LINKS = [

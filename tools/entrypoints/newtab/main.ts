@@ -8,7 +8,7 @@ import {
   siteIconPath, siteIconUrl, standInLogo, siteOf, skyFor, weatherKeyFor, weatherText, wears, withLinks, zoneCity,
   type Announced, type Background, type Brought, type Config, type Group, type Link, type Place, type Shadow, type Unit,
 } from '../../lib/newtab';
-import { ACCOUNT_KEY, ACCOUNT_LINKS, GOOGLE_CLIENT_ID, OPENS, forAccount, initialOf, profileFrom, signInUrl, type Account, type Opens } from '../../lib/account';
+import { ACCOUNT_KEY, ACCOUNT_LINKS, GOOGLE_CLIENT_ID, MAIL, OPENS, forAccount, initialOf, profileFrom, signInUrl, type Account } from '../../lib/account';
 import { PHOTO_KEY, PHOTO_SOURCES, cleanPhotoFrom, commonsUrl, dayKey, keptPhoto, parseCommons, photoOf, type Photo, type PhotoFrom } from '../../lib/photos';
 import { BLOCKS_KEY, BLOCK_SIZES, MAX_BLOCKS, MAX_CODE, MAX_MEMORY, MEMORY_KEY, PLACES, blockGuide, blockIdeas, blockPage, cleanBlock, cleanBlocks, cleanMemory, codeMark, codeSize, readBlock, writeBlock, type Block, type BlockPlace, type Memory } from '../../lib/blocks';
 import { getAccount, getActive, getBlocks, getConfig, getGroups, getMemory, getNewTab, setAccount, setActive, setBlocks, setConfig, setGroups, setMemory } from '../../lib/settings';
@@ -881,20 +881,20 @@ async function start(): Promise<void> {
       return link;
     }),
   );
-  for (const [id, key] of [['google-title', 'accountTitle'], ['google-connect-label', 'googleConnect'], ['menu-connect-label', 'googleConnect'], ['google-leave', 'googleLeave'], ['google-note', 'googleNote'], ['opens-label', 'opensLabel'], ['opens-note', 'opensNote']] as const) $(id).textContent = t(key);
-  const opens = $<HTMLSelectElement>('opens');
+  for (const [id, key] of [['google-title', 'accountTitle'], ['google-connect-label', 'googleConnect'], ['fold-account', 'foldAccount'], ['fold-links', 'partLinks'], ['fold-scene', 'foldScene'], ['fold-more', 'foldMore'], ['opens-linked-label', 'opensLinked'], ['google-leave', 'googleLeave'], ['google-note', 'googleNote'], ['opens-label', 'opensLabel'], ['opens-note', 'opensNote']] as const) $(id).textContent = t(key);
+  const opens = $<HTMLInputElement>('opens');
+  const byLinked = $<HTMLInputElement>('opens-linked');
   function showGoogle(): void {
     const { profile } = google;
     const offered = GOOGLE_CLIENT_ID !== '' && profile === null;
-    $('google-connect').hidden = $('menu-connect').hidden = !offered;
-    $('google-note').hidden = GOOGLE_CLIENT_ID === '';
+    $('google-connect').hidden = $('google-note').hidden = !offered;
     $('google-linked').hidden = $('menu-who').hidden = profile === null;
     $('google-name').textContent = profile?.name ?? '';
     $('google-email').textContent = $('menu-who').textContent = profile?.email ?? '';
-    opens.replaceChildren(
-      ...OPENS.filter((one) => one !== 'linked' || profile !== null).map((one) => new Option(one === 'auto' ? t('opensAuto') : one === 'linked' ? t('opensLinked') : t('opensNumber', one), one)),
-    );
-    opens.value = google.opens;
+    $('linked-field').hidden = profile === null;
+    byLinked.checked = $('number-field').hidden = google.opens === 'linked';
+    show(opens, /^\d$/.test(google.opens) ? google.opens : '');
+    $<HTMLAnchorElement>('gmail').href = forAccount(MAIL, google);
   }
   /** Everything on the page that depends on the account. */
   function applyGoogle(): void {
@@ -918,17 +918,19 @@ async function start(): Promise<void> {
       return; // the window was closed: nothing changes
     }
     const profile = profileFrom(answer ?? '', GOOGLE_CLIENT_ID, nonce, Date.now());
-    if (profile === null) {
-      if ($('panel').hidden) customize.click(); // the reason is read there
-      $('google-error').textContent = t('googleFailed');
-      return;
-    }
+    if (profile === null) return void ($('google-error').textContent = t('googleFailed'));
     // The shortcuts follow the account just connected, unless a number was chosen before.
     await changeGoogle({ profile, opens: google.opens === 'auto' ? 'linked' : google.opens });
   }
-  for (const id of ['google-connect', 'menu-connect']) $(id).addEventListener('click', () => void connect());
+  $('google-connect').addEventListener('click', () => void connect());
   $('google-leave').addEventListener('click', () => void changeGoogle({ ...google, profile: null }));
-  opens.addEventListener('change', () => void changeGoogle({ ...google, opens: opens.value as Opens }));
+  // Empty leaves it to Google; anything that is not a number from 0 to 9 goes back to what it was.
+  opens.addEventListener('change', () => {
+    const chosen = opens.value === '' && !opens.validity.badInput ? 'auto' : OPENS.find((one) => one === opens.value);
+    if (chosen === undefined) opens.value = /^\d$/.test(google.opens) ? google.opens : '';
+    else void changeGoogle({ ...google, opens: chosen });
+  });
+  byLinked.addEventListener('change', () => void changeGoogle({ ...google, opens: byLinked.checked ? 'linked' : 'auto' }));
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !(ACCOUNT_KEY in changes)) return;
     void getAccount().then((next) => {

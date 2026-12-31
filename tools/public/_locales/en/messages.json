@@ -414,7 +414,7 @@
     "message": "Space (NASA)"
   },
   "partAccount": {
-    "message": "Google account"
+    "message": "Account"
   },
   "accountTitle": {
     "message": "Google account"
@@ -477,18 +477,21 @@
     "message": "Google did not send your details. Try again."
   },
   "opensLabel": {
-    "message": "Default account"
-  },
-  "opensAuto": {
-    "message": "Google's choice"
+    "message": "Account number"
   },
   "opensLinked": {
-    "message": "The connected account"
-  },
-  "opensNumber": {
-    "message": "Account $1"
+    "message": "Open with the connected account"
   },
   "opensNote": {
-    "message": "The one your shortcuts to Gmail, Calendar, Drive and other Google apps open. 0 is the first you signed in with; pick a number you have."
+    "message": "The one Gmail, Calendar, Drive and others open. 0 is the first you signed in with; empty, Google chooses."
+  },
+  "foldAccount": {
+    "message": "Greeting and account"
+  },
+  "foldScene": {
+    "message": "Weather and background"
+  },
+  "foldMore": {
+    "message": "Tab and sync"
   }
 }

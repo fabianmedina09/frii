@@ -18,6 +18,8 @@ const profile = mkdtempSync(join(tmpdir(), 'frii-account-'));
 const context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: true, viewport: { width: 1400, height: 800 }, args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
 try {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  // The settings fold one at a time; here they all stay open, to reach any of them.
+  await context.addInitScript(() => addEventListener('DOMContentLoaded', () => document.querySelectorAll('.fold').forEach((fold) => { fold.removeAttribute('name'); fold.open = true; })));
   await context.route(/open-meteo\.com|picsum\.photos/, (route) => route.abort());
   await context.route('https://lh3.googleusercontent.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9" fill="#7a5cff"/></svg>' }));
   await worker.evaluate(() => chrome.storage.local.set({ lang: 'es', newtab: true, groups: [{ name: 'Personal', links: [{ name: 'Gmail', url: 'https://mail.google.com/' }, { name: 'Otro', url: 'https://example.org/' }] }] }));
@@ -27,10 +29,17 @@ try {
   const hrefs = () => page.locator('.link a').evaluateAll((all) => all.map((a) => a.href).join(' '));
   await page.locator('#customize').click();
   check('without a choice, the shortcuts stay as they are', (await hrefs()) === 'https://mail.google.com/ https://example.org/', await hrefs());
-  await page.locator('#opens').selectOption('1');
+  await page.locator('#opens').fill('1');
+  await page.locator('#opens').press('Enter');
   await page.waitForFunction(() => document.querySelector('.link a').href.includes('authuser=1'), null, { timeout: 4000 }).catch(() => {});
   check('a number sends the shortcuts of Google, and only those, to that account', (await hrefs()) === 'https://mail.google.com/?authuser=1 https://example.org/', await hrefs());
-  await page.locator('#opens').selectOption('auto');
+  check('and so does the Gmail link at the top', (await page.locator('#gmail').getAttribute('href')) === 'https://mail.google.com/mail/?authuser=1');
+  await page.locator('#opens').fill('12');
+  await page.locator('#opens').press('Enter');
+  check('a number that cannot be is put back', (await page.locator('#opens').inputValue()) === '1' && (await hrefs()).includes('authuser=1 '));
+  await page.locator('#opens').fill('');
+  await page.locator('#opens').press('Enter');
+  await page.waitForFunction(() => !document.querySelector('.link a').href.includes('authuser'), null, { timeout: 4000 }).catch(() => {});
   if (await page.locator('#google-connect').isHidden()) console.log('skip connecting: there is no Google client yet');
   else {
     if (pictures) await page.screenshot({ path: join(pictures, 'before.png') });
@@ -51,6 +60,7 @@ try {
     const shown = await page.evaluate(() => ({ picture: document.querySelector('#account-button img')?.src, greeting: document.getElementById('greeting').textContent, who: document.getElementById('google-email').textContent }));
     check('connected, the page shows the picture and greets by name', shown.picture === 'https://lh3.googleusercontent.com/a/x' && shown.greeting.endsWith(', Ana') && shown.who === 'ana@example.com', JSON.stringify(shown));
     check('and the shortcuts of Google open that account', (await hrefs()).startsWith('https://mail.google.com/?authuser=ana%40example.com '), await hrefs());
+    check('with it, the number is not asked', (await page.locator('#opens-linked').isChecked()) && (await page.locator('#number-field').isHidden()));
     await page.waitForTimeout(1500);
     check('the account is not shared with other computers', !JSON.stringify(await worker.evaluate(() => chrome.storage.sync.get(null))).includes('ana@example.com'));
     if (pictures) {
