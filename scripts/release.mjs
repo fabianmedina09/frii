@@ -11,7 +11,7 @@ import { blocker, sourceBlocker, storeStatus } from './lib/release.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ITEMS = {
   frii: { name: 'Frii', id: 'pdakaghabnignmohfcbefoccbakacien', version: () => JSON.parse(read('package.json')).version, zip: (v) => `.output/frii-${v}-chrome.zip`, steps: ['build', 'zip'], browser: ['test/e2e/smoke.mjs'] },
-  tools: { name: 'Frii Tools', id: 'npnlfjpjcfoccfegldjhaoeplfoiiipm', version: () => /version: '([\d.]+)'/.exec(read('tools/wxt.config.ts'))[1], zip: (v) => `tools/.output/frii-tools-${v}-chrome.zip`, steps: ['build:tools', 'zip:tools'], browser: ['test/e2e/tools.mjs', 'test/e2e/blocks.mjs'] },
+  tools: { name: 'Frii Tools', id: 'npnlfjpjcfoccfegldjhaoeplfoiiipm', version: () => /version: '([\d.]+)'/.exec(read('tools/wxt.config.ts'))[1], zip: (v) => `tools/.output/frii-tools-${v}-chrome.zip`, steps: ['build:tools', 'zip:tools'], browser: ['test/e2e/tools.mjs', 'test/e2e/blocks.mjs', 'test/e2e/account.mjs'] },
 };
 const read = (file) => readFileSync(join(root, file), 'utf8');
 const out = (command, args, env) => execFileSync(command, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } }).trim();
