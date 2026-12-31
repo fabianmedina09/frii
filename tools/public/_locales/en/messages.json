@@ -336,10 +336,10 @@
     "message": "Add block"
   },
   "blockGuide": {
-    "message": "Copy guide for Claude"
+    "message": "Copy guide for your AI"
   },
   "blockGuideCopied": {
-    "message": "Guide copied. Paste it in Claude, say what you want, and paste the answer here with \"Add block\"."
+    "message": "Guide copied. Paste it in your AI assistant (Claude, ChatGPT or another), say what you want, and paste the answer here with \"Add block\"."
   },
   "exampleBike": {
     "message": "Nova on her bike"
@@ -459,9 +459,9 @@
     "message": "Focus timer"
   },
   "blockIdeas": {
-    "message": "Ideas to ask Claude for"
+    "message": "Ideas to ask your AI for"
   },
   "blockIdeaCopied": {
-    "message": "Copied with the guide. Paste it in Claude, change it as you like and paste its answer here with \"Add block\"."
+    "message": "Copied with the guide. Paste it in your AI assistant, change it as you like and paste its answer here with \"Add block\"."
   }
 }

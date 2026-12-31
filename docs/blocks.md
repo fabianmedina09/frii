@@ -8,11 +8,11 @@ Un bloque es un pedazo de HTML, CSS y JavaScript que agregas a la nueva pestaña
 2. Enciende uno o varios ejemplos de la lista (vienen apagados), o pulsa "Agregar bloque" y pega el código.
 3. Pulsa "Guardar". Con "Editar" lo cambias, y con el interruptor lo apagas sin borrarlo.
 
-## Pedírselo a Claude
+## Pedírselo a tu asistente de IA
 
-1. Pulsa "Copiar guía para Claude". Copia las reglas de un bloque.
-2. Pégala en Claude y escribe al final qué quieres. Por ejemplo: "un gato pixelado que duerme abajo a la izquierda y se despierta al pulsarlo".
-   En "Ideas para pedirle a Claude" hay pedidos listos: "Copiar" lleva la guía y la idea juntas.
+1. Pulsa "Copiar guía para tu IA". Copia las reglas de un bloque.
+2. Pégala en tu asistente (Claude, ChatGPT u otro) y escribe al final qué quieres. Por ejemplo: "un gato pixelado que duerme abajo a la izquierda y se despierta al pulsarlo".
+   En "Ideas para pedirle a tu IA" hay pedidos listos: "Copiar" lleva la guía y la idea juntas.
 3. Pega la respuesta completa en "Agregar bloque". El nombre, el lugar y el tamaño se llenan solos.
 
 ## Ejemplos

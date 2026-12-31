@@ -336,10 +336,10 @@
     "message": "Agregar bloque"
   },
   "blockGuide": {
-    "message": "Copiar guía para Claude"
+    "message": "Copiar guía para tu IA"
   },
   "blockGuideCopied": {
-    "message": "Guía copiada. Pégala en Claude, escribe qué quieres y pega aquí su respuesta con \"Agregar bloque\"."
+    "message": "Guía copiada. Pégala en tu asistente de IA (Claude, ChatGPT u otro), escribe qué quieres y pega aquí su respuesta con \"Agregar bloque\"."
   },
   "exampleBike": {
     "message": "Nova en bicicleta"
@@ -459,9 +459,9 @@
     "message": "Temporizador"
   },
   "blockIdeas": {
-    "message": "Ideas para pedirle a Claude"
+    "message": "Ideas para pedirle a tu IA"
   },
   "blockIdeaCopied": {
-    "message": "Copiado con la guía. Pégalo en Claude, cámbialo a tu gusto y pega aquí su respuesta con \"Agregar bloque\"."
+    "message": "Copiado con la guía. Pégalo en tu asistente de IA, cámbialo a tu gusto y pega aquí su respuesta con \"Agregar bloque\"."
   }
 }

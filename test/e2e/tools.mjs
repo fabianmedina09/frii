@@ -159,6 +159,8 @@ try {
   check('switched on in the settings, it starts with the clock, the photo of the day and the weather of the time zone\'s city, and no search box', /\d:\d\d/.test((await own.locator('#clock').textContent()) ?? '') && (await own.locator('input[type="search"]').count()) === 0 && (await own.evaluate(() => document.body.style.backgroundImage.includes('picsum.photos/seed/frii-'))) && (await own.locator('#weather-text').textContent()) === '18° · Bogotá', `${await own.locator('#weather').textContent()} ${own.url()}`);
   const nothingSaved = await worker.evaluate(async () => (await chrome.storage.local.get('newtabConfig')).newtabConfig === undefined);
   check('opening it saves no settings, so a new computer cannot overwrite the others', nothingSaved);
+  const off = await own.evaluate(() => { const { top, height } = document.querySelector('main').getBoundingClientRect(); return (top + height / 2) / innerHeight - 0.5; });
+  check('the clock and the shortcuts sit in the middle of the page', Math.abs(off) < 0.05, `off by ${(off * 100).toFixed(1)}% of the height`);
   await own.locator('#customize').click();
   await own.locator('label:has(#show-date)').click();
   await own.locator('#name').fill('Ana');
@@ -251,7 +253,11 @@ try {
     return route.fulfill({ status: 404, body: '' });
   });
   await own.locator('#customize').click();
+  const layout = () => own.evaluate(() => ['panel', 'account', 'clock'].map((id) => { const { left, width } = document.getElementById(id).getBoundingClientRect(); return [id, left, width]; }).join());
+  const inSettings = await layout();
   await own.locator('#panel-tabs [data-value="json"]').click();
+  const inJson = await layout();
+  check('the panel keeps its width in the JSON tab, and the page behind stays still', inSettings === inJson, `${inSettings} | ${inJson}`);
   const write = async (change) => {
     const text = await own.locator('#json').inputValue();
     await own.locator('#json').fill(typeof change === 'string' ? change : JSON.stringify(change(JSON.parse(text)), null, 2));
