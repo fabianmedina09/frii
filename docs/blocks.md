@@ -20,7 +20,7 @@ Un bloque es un pedazo de HTML, CSS y JavaScript que agregas a la nueva pestaña
 | Bloque | Qué hace |
 | :-- | :-- |
 | [anime-bike.html](../tools/blocks/anime-bike.html) | Nova, mensajera espacial, pasea en bicicleta por la parte de abajo. A la ida frena, guiña un ojo y levanta el pulgar; a la vuelta enciende su propulsor |
-| [water.html](../tools/blocks/water.html) | Cuenta tus botellas de agua del día. La botella se llena hasta tu meta, empieza de cero cada mañana y recuerda la racha |
+| [water.html](../tools/blocks/water.html) | Cuenta tus botellas de agua del día. La botella se llena hasta tu meta, empieza de cero cada día, o cuando pulsas ↺, y recuerda la racha |
 | [focus.html](../tools/blocks/focus.html) | Temporizador de 25 minutos de enfoque y 5 de descanso. Sigue contando con la pestaña cerrada y suma las rondas del día |
 
 El agua y el temporizador cambian de idioma con Frii Tools.
