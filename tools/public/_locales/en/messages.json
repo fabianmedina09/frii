@@ -432,7 +432,7 @@
     "message": "Your picture"
   },
   "avatarNote": {
-    "message": "It goes on the account button. Use a picture, its https address or an emoji; it replaces the one of Google."
+    "message": "It goes on the account button. Use a picture, its https address or an emoji. If you connect Google, the one of your account shows."
   },
   "avatarReset": {
     "message": "Remove the picture"

@@ -43,13 +43,13 @@ try {
   if (await page.locator('#google-connect').isHidden()) console.log('skip connecting: there is no Google client yet');
   else {
     if (pictures) await page.screenshot({ path: join(pictures, 'before.png') });
-    const answerWith = (good) => page.evaluate((good) => {
+    const answerWith = (good, name = 'Ana') => page.evaluate(({ good, name }) => {
       chrome.identity.launchWebAuthFlow = async ({ url }) => {
         const asked = new URL(url).searchParams;
-        const claims = { iss: 'https://accounts.google.com', aud: asked.get('client_id'), nonce: good ? asked.get('nonce') : 'x', exp: Date.now() / 1000 + 600, name: 'Ana Ruiz', given_name: 'Ana', email: 'ana@example.com', picture: 'https://lh3.googleusercontent.com/a/x' };
+        const claims = { iss: 'https://accounts.google.com', aud: asked.get('client_id'), nonce: good ? asked.get('nonce') : 'x', exp: Date.now() / 1000 + 600, name: `${name} Ruiz`, given_name: name, email: `${name.toLowerCase()}@example.com`, picture: 'https://lh3.googleusercontent.com/a/x' };
         return `${asked.get('redirect_uri')}#id_token=h.${btoa(JSON.stringify(claims))}.s`;
       };
-    }, good);
+    }, { good, name });
     await answerWith(false);
     await page.locator('#google-connect').click();
     await page.waitForFunction(() => document.getElementById('google-error').textContent !== '', null, { timeout: 4000 }).catch(() => {});
@@ -68,13 +68,22 @@ try {
       await page.screenshot({ path: join(pictures, 'after.png') });
       await page.keyboard.press('Escape');
     }
-    await page.locator('#avatar').fill('🚀');
-    await page.locator('#avatar').press('Enter');
-    check('a picture of their own goes first', await page.waitForFunction(() => document.getElementById('account-button').textContent === '🚀', null, { timeout: 4000 }).then(() => true, () => false));
+    check('with an account there is no picture to choose', await page.locator('#avatar-part').isHidden());
+    await answerWith(true, 'Zoe');
+    await page.locator('#account-button').click();
+    await page.locator('#menu-switch').click();
+    await page.waitForFunction(() => document.getElementById('greeting').textContent.endsWith(', Zoe'), null, { timeout: 4000 }).catch(() => {});
+    const manage = await page.locator('#account-menu a').last().getAttribute('href');
+    check('changing the account replaces the connected one everywhere', (await page.locator('#google-email').textContent()) === 'zoe@example.com' && (await hrefs()).includes('zoe%40example.com') && manage === 'https://myaccount.google.com/?authuser=zoe%40example.com', manage);
+    await page.reload();
+    await page.locator('body[data-ready="true"]').waitFor();
+    check('and it is still the one in the next tab', (await page.locator('#greeting').textContent()).endsWith(', Zoe'));
+    await page.locator('#customize').click();
     await page.locator('#google-leave').click();
     await page.locator('#google-connect').waitFor({ timeout: 4000 }).catch(() => {});
     const left = await worker.evaluate(async () => JSON.stringify(await chrome.storage.local.get('googleAccount')));
-    check('disconnecting deletes the details', !left.includes('ana@example.com') && (await hrefs()).startsWith('https://mail.google.com/ '), left);
+    check('and a picture can be chosen again, with no account to change', (await page.locator('#avatar-part').isVisible()) && (await page.locator('#menu-switch').getAttribute('hidden')) !== null);
+    check('disconnecting deletes the details', !left.includes('zoe@example.com') && (await hrefs()).startsWith('https://mail.google.com/ '), left);
   }
 } finally {
   await context.close().catch(() => {});

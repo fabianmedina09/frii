@@ -377,7 +377,7 @@ describe('new tab page', () => {
     expect(['🚀', 'https://a.co/i.png', 'javascript:1', 5].map((tabIcon) => cleanConfig({ tabIcon }).tabIcon)).toEqual(['🚀', 'https://a.co/i.png', '', '']);
   });
   it('opens only pages of Google for the account, and shows an initial without a picture', () => {
-    expect(ACCOUNT_LINKS.map(({ url }) => new URL(url).hostname)).toEqual(['accounts.google.com', 'accounts.google.com', 'myaccount.google.com']);
+    expect(ACCOUNT_LINKS.map(({ url }) => new URL(url).hostname)).toEqual(['accounts.google.com', 'myaccount.google.com']);
     expect([' ana', '🚀 x', ''].map(initialOf)).toEqual(['A', '🚀', '']);
     expect(cleanConfig({ avatar: 'https://a.co/me.png' }).avatar).toBe('https://a.co/me.png');
     expect(cleanConfig({ avatar: 'javascript:1' }).avatar).toBe('');

@@ -169,7 +169,7 @@ body[data-photo='true'] .gmail { text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
 .avatar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .account-menu { position: absolute; top: 42px; right: 0; display: grid; min-width: 210px; padding: 6px; background: var(--card); color: #0c2a33; }
-.account-menu a { padding: 9px 12px; border-radius: 8px; color: inherit; font-size: 14px; text-decoration: none; }
+.account-menu :is(a, button) { padding: 9px 12px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 14px; text-align: start; text-decoration: none; cursor: pointer; }
 .account-menu .who { padding: 9px 12px; font-size: 12px; opacity: 0.75; overflow-wrap: anywhere; }
 .google { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; border: 1px solid #747775; border-radius: 18px; background: #fff; color: #1f1f1f; font-size: 14px; font-weight: 500; cursor: pointer; }
 .google:hover { background: #f2f6fd; }
@@ -180,8 +180,8 @@ body[data-photo='true'] .gmail { text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
 .linked button { flex: none; }
 #google-note, #avatar-part { margin-top: 8px; }
 #linked-field { margin-top: 6px; }
-.account-menu a:hover, .account-menu a:focus-visible { background: rgb(12 42 51 / 0.08); outline: 0; }
-@media (prefers-color-scheme: dark) { .account-menu { color: #e9f4f3; } .account-menu a:hover, .account-menu a:focus-visible { background: rgb(255 255 255 / 0.1); } }
+.account-menu :is(a, button):is(:hover, :focus-visible) { background: rgb(12 42 51 / 0.08); outline: 0; }
+@media (prefers-color-scheme: dark) { .account-menu { color: #e9f4f3; } .account-menu :is(a, button):is(:hover, :focus-visible) { background: rgb(255 255 255 / 0.1); } }
 body:has(.panel:not([hidden])) .account { right: 356px; }
 @media (max-width: 899px) { body:has(.panel:not([hidden])) .account { display: none; } }
 /* Requests ready to copy for an assistant. */

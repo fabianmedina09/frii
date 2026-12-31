@@ -432,7 +432,7 @@
     "message": "Tu foto"
   },
   "avatarNote": {
-    "message": "Va en el botón de la cuenta. Pon una imagen, su dirección https o un emoji; reemplaza la de Google."
+    "message": "Va en el botón de la cuenta. Pon una imagen, su dirección https o un emoji. Si conectas Google, sale la de tu cuenta."
   },
   "avatarReset": {
     "message": "Quitar la foto"

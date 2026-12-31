@@ -77,8 +77,9 @@ async function start(): Promise<void> {
 
   function showAvatar(): void {
     const button = $('account-button');
-    const [name, picture] = [config.name || (google.profile?.name ?? ''), config.avatar || (google.profile?.picture ?? '')];
-    $('avatar-part').hidden = !config.show.account;
+    const [name, picture] = [config.name || (google.profile?.name ?? ''), google.profile?.picture || config.avatar];
+    // With an account connected the picture is the one of Google, and there is none to choose.
+    $('avatar-part').hidden = !config.show.account || google.profile !== null;
     if (/^(https:|data:)/.test(picture)) {
       if (button.querySelector('img')?.src === picture) return;
       const img = document.createElement('img');
@@ -881,7 +882,7 @@ async function start(): Promise<void> {
       return link;
     }),
   );
-  for (const [id, key] of [['google-title', 'accountTitle'], ['google-connect-label', 'googleConnect'], ['fold-account', 'foldAccount'], ['fold-links', 'partLinks'], ['fold-scene', 'foldScene'], ['fold-more', 'foldMore'], ['opens-linked-label', 'opensLinked'], ['google-leave', 'googleLeave'], ['google-note', 'googleNote'], ['opens-label', 'opensLabel'], ['opens-note', 'opensNote']] as const) $(id).textContent = t(key);
+  for (const [id, key] of [['google-title', 'accountTitle'], ['google-connect-label', 'googleConnect'], ['fold-account', 'foldAccount'], ['fold-links', 'partLinks'], ['fold-scene', 'foldScene'], ['fold-more', 'foldMore'], ['opens-linked-label', 'opensLinked'], ['google-leave', 'googleLeave'], ['menu-switch', 'accountSwitch'], ['google-note', 'googleNote'], ['opens-label', 'opensLabel'], ['opens-note', 'opensNote']] as const) $(id).textContent = t(key);
   const opens = $<HTMLInputElement>('opens');
   const byLinked = $<HTMLInputElement>('opens-linked');
   function showGoogle(): void {
@@ -889,6 +890,8 @@ async function start(): Promise<void> {
     const offered = GOOGLE_CLIENT_ID !== '' && profile === null;
     $('google-connect').hidden = $('google-note').hidden = !offered;
     $('google-linked').hidden = $('menu-who').hidden = profile === null;
+    $('menu-switch').hidden = profile === null || GOOGLE_CLIENT_ID === '';
+    for (const link of accountMenu.querySelectorAll('a')) link.href = forAccount(link.href.replace(/[?&]authuser=[^&#]*/, ''), google);
     $('google-name').textContent = profile?.name ?? '';
     $('google-email').textContent = $('menu-who').textContent = profile?.email ?? '';
     $('linked-field').hidden = profile === null;
@@ -918,11 +921,22 @@ async function start(): Promise<void> {
       return; // the window was closed: nothing changes
     }
     const profile = profileFrom(answer ?? '', GOOGLE_CLIENT_ID, nonce, Date.now());
-    if (profile === null) return void ($('google-error').textContent = t('googleFailed'));
+    if (profile === null) {
+      // The reason is read in the settings, also when it was asked from the menu.
+      if ($('panel').hidden) customize.click();
+      ($('fold-account').parentElement as HTMLDetailsElement).open = true;
+      $('google-error').textContent = t('googleFailed');
+      return;
+    }
     // The shortcuts follow the account just connected, unless a number was chosen before.
     await changeGoogle({ profile, opens: google.opens === 'auto' ? 'linked' : google.opens });
   }
   $('google-connect').addEventListener('click', () => void connect());
+  // Another account takes the place of the connected one, once Google confirms it.
+  $('menu-switch').addEventListener('click', () => {
+    openAccount(false);
+    void connect();
+  });
   $('google-leave').addEventListener('click', () => void changeGoogle({ ...google, profile: null }));
   // Empty leaves it to Google; anything that is not a number from 0 to 9 goes back to what it was.
   opens.addEventListener('change', () => {
