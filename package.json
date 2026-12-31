@@ -27,7 +27,7 @@
     "typecheck": "wxt prepare && tsc --noEmit && wxt prepare tools && tsc --noEmit -p tools",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "node test/e2e/smoke.mjs && node test/e2e/tools.mjs"
+    "test:e2e": "node test/e2e/smoke.mjs && node test/e2e/tools.mjs && node test/e2e/blocks.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/outfit": "^5.3.1",

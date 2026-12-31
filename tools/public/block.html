@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="color-scheme" content="light dark" />
+<!-- Where one block of the new tab page runs, alone: the manifest lists this page as "sandbox". -->
+<script>
+  addEventListener('message', (event) => {
+    if (event.source !== parent || typeof event.data?.page !== 'string') return;
+    document.open();
+    document.write(event.data.page);
+    document.close();
+  });
+</script>

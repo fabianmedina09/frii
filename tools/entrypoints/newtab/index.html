@@ -10,6 +10,12 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body data-ready="false">
+    <div id="blocks"></div>
+    <a id="credit" class="credit" target="_blank" rel="noreferrer" hidden></a>
+    <div id="account" class="account">
+      <button id="account-button" class="avatar" type="button" aria-expanded="false" aria-controls="account-menu"></button>
+      <nav id="account-menu" class="card account-menu" hidden></nav>
+    </div>
     <button id="customize" class="icon-button customize" type="button" aria-expanded="false" aria-controls="panel">⚙</button>
     <main>
       <p id="greeting" class="greeting"></p>
@@ -44,9 +50,19 @@
         <label class="row"><span id="show-date-label"></span><span class="switch"><input type="checkbox" id="show-date" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
         <label class="row"><span id="show-weather-label"></span><span class="switch"><input type="checkbox" id="show-weather" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
         <label class="row"><span id="show-links-label"></span><span class="switch"><input type="checkbox" id="show-links" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+        <label class="row"><span id="show-account-label"></span><span class="switch"><input type="checkbox" id="show-account" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
       </section>
       <section>
         <label class="stack"><span id="name-label"></span><input id="name" type="text" maxlength="30" /></label>
+        <p id="name-note" class="hint"></p>
+      </section>
+      <section>
+        <h3 id="avatar-title"></h3>
+        <div class="inline"><input id="avatar" type="text" /><button id="avatar-file" class="text-button" type="button"></button></div>
+        <input id="avatar-input" type="file" accept="image/*" hidden />
+        <p id="avatar-error" class="error" role="status"></p>
+        <p id="avatar-note" class="hint"></p>
+        <button id="avatar-reset" class="text-button" type="button"></button>
       </section>
       <section>
         <h3 id="groups-title"></h3>
@@ -81,6 +97,7 @@
       <section>
         <h3 id="background-title"></h3>
         <div class="field"><span id="background-label"></span><span id="background"></span></div>
+        <label id="photoFrom-field" class="field"><span id="photoFrom-label"></span><select id="photoFrom"></select></label>
         <p id="background-note" class="hint"></p>
       </section>
       <section>
@@ -90,6 +107,34 @@
         <p id="tabIcon-error" class="error" role="status"></p>
         <p id="tabIcon-note" class="hint"></p>
         <button id="tabIcon-reset" class="text-button" type="button"></button>
+      </section>
+      <section>
+        <h3 id="blocks-title"></h3>
+        <p id="blocks-note" class="hint"></p>
+        <div id="block-list" class="group-list"></div>
+        <div id="block-actions" class="block-actions">
+          <button id="block-add" class="text-button" type="button"></button>
+          <button id="block-guide" class="text-button" type="button"></button>
+        </div>
+        <p id="block-status" class="hint" role="status"></p>
+        <details class="ideas">
+          <summary id="block-ideas-title"></summary>
+          <div id="block-ideas"></div>
+        </details>
+        <form id="block-form" class="block-form" hidden>
+          <label class="stack"><span id="block-code-label"></span><textarea id="block-code" spellcheck="false" autocomplete="off" required></textarea></label>
+          <label class="stack"><span id="block-name-label"></span><input id="block-name" type="text" maxlength="40" /></label>
+          <label class="field"><span id="block-place-label"></span><select id="block-place"></select></label>
+          <label id="block-width-field" class="field"><span id="block-width-label"></span><input id="block-width" type="number" /></label>
+          <label id="block-height-field" class="field"><span id="block-height-label"></span><input id="block-height" type="number" /></label>
+          <label class="row"><span id="block-click-label"></span><span class="switch"><input type="checkbox" id="block-click" role="switch" /><span class="track" aria-hidden="true"></span></span></label>
+          <p id="block-error" class="error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button id="block-copy" class="text-button" type="button"></button>
+            <button id="block-cancel" class="text-button" type="button"></button>
+            <button id="block-save" class="primary" type="submit"></button>
+          </div>
+        </form>
       </section>
       <section>
         <h3 id="sync-title"></h3>
@@ -109,6 +154,7 @@
           <input id="import-file" type="file" accept="application/json,.json" hidden />
         </div>
       </section>
+      <p id="version" class="version"></p>
     </aside>
     <script type="module" src="./main.ts"></script>
   </body>

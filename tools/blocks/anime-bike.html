@@ -1,0 +1,148 @@
+<!-- frii-block
+name: Nova en bicicleta
+place: bottom
+height: 120
+click: no
+-->
+<style>
+  /* Nova, mensajera espacial: a la ida frena, guiña y levanta el pulgar; a la vuelta enciende el propulsor. */
+  #rider { position: absolute; left: 0; bottom: 0; height: 86px; overflow: visible; transform-origin: 50% 100%; will-change: transform; }
+  .line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .soft { transition: opacity .18s, transform .35s cubic-bezier(.3, 1.7, .5, 1); }
+  #tail { animation: wave .9s ease-in-out infinite alternate; transform-origin: 100px 34px; }
+  #tail-2 { animation: wave .7s ease-in-out -.4s infinite alternate; transform-origin: 98px 40px; }
+  #eyes { animation: blink 4.2s infinite; transform-origin: 134px 56px; }
+  #planet { animation: float 1.6s ease-in-out infinite alternate; }
+  #head { transition: transform .35s ease-out; transform-origin: 114px 84px; }
+  #arm-up { opacity: 0; transform: rotate(55deg) scale(.6); transform-origin: 114px 98px; }
+  #wink, #happy, #spark, #fire { opacity: 0; }
+  #spark { transform: scale(.2) rotate(-60deg); transform-origin: 192px 46px; }
+  #fire { animation: burn .12s linear infinite alternate; transform-origin: 72px 118px; }
+  .hello #arm-up, .hello #wink, .hello #happy, .hello #spark, .boost #fire, .boost #happy { opacity: 1; }
+  .hello #arm-up, .hello #spark { transform: none; }
+  .hello #arm, .hello #open, .hello #smile, .boost #smile { opacity: 0; }
+  .hello #head { transform: rotate(-7deg); }
+  .boost #head { transform: rotate(5deg); }
+  .star { position: absolute; bottom: 0; width: 7px; height: 7px; background: #ffe28a; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: fade 1.1s ease-out forwards; }
+  @keyframes wave { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+  @keyframes float { from { transform: translateY(1px); } to { transform: translateY(-3px); } }
+  @keyframes burn { from { transform: scaleY(.8); } to { transform: scaleY(1.15); } }
+  @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.1); } }
+  @keyframes fade { from { opacity: 1; } to { opacity: 0; translate: 0 -14px; scale: .2; rotate: 90deg; } }
+  @media (prefers-reduced-motion: reduce) { #rider * { animation: none; } }
+</style>
+<svg id="rider" viewBox="0 -32 240 238" aria-hidden="true">
+  <defs>
+    <linearGradient id="hair" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#f0603f"/><stop offset=".6" stop-color="#ff8f56"/><stop offset="1" stop-color="#ffd07a"/></linearGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#e6dccb"/></linearGradient>
+    <linearGradient id="iris" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0d5b57"/><stop offset="1" stop-color="#4fe0c4"/></linearGradient>
+  </defs>
+  <ellipse cx="118" cy="203" rx="98" ry="3.5" opacity=".25"/>
+  <!-- pierna de atrás -->
+  <path id="leg-b" class="line" stroke="#1d2440" stroke-width="13"/><path id="shoe-b" class="line" stroke="#b9502c" stroke-width="10"/>
+  <!-- ruedas -->
+  <g class="line" stroke="#1b2030">
+    <g id="wheel-a"><circle cx="56" cy="170" r="30" stroke-width="5"/><circle cx="56" cy="170" r="25" stroke="#5fd8c0" stroke-width="1.5"/><path d="M56 146V194M32 170H80M39 153L73 187M73 153L39 187" stroke="#dfe7ee" stroke-width="1.4"/></g>
+    <g id="wheel-b"><circle cx="180" cy="170" r="30" stroke-width="5"/><circle cx="180" cy="170" r="25" stroke="#5fd8c0" stroke-width="1.5"/><path d="M180 146V194M156 170H204M163 153L197 187M197 153L163 187" stroke="#dfe7ee" stroke-width="1.4"/></g>
+  </g>
+  <!-- cuadro, sillín, manillar -->
+  <path class="line" stroke="#2bb6a0" stroke-width="6" d="M56 170L88 130L116 170H56M88 130C112 140 140 136 162 122M116 170L164 126M180 170L160 112"/>
+  <path class="line" stroke="#a8f3e4" stroke-width="1.6" d="M92 131C114 138 140 134 160 121"/>
+  <path class="line" stroke="#1b2030" stroke-width="6" d="M88 130L85 122M74 121H98M160 112L150 106"/>
+  <circle cx="116" cy="170" r="9" fill="#1b2030"/><circle cx="116" cy="170" r="4" fill="#5fd8c0"/>
+  <!-- cesta con un planeta -->
+  <g id="planet"><circle cx="188" cy="100" r="11" fill="#8f7bff"/><path d="M180 94C186 97 193 96 197 93M178 102C186 106 194 105 199 101" class="line" stroke="#c5baff" stroke-width="2"/><ellipse cx="188" cy="100" rx="19" ry="4.5" class="line" stroke="#ffd77a" stroke-width="2.4" transform="rotate(-16 188 100)"/></g>
+  <path d="M168 108H208L202 132H174Z" fill="#f2b766" stroke="#a56a2c" stroke-width="2"/><path d="M171 116H206M173 124H204M181 108L184 132M195 108L192 132" stroke="#a56a2c" stroke-width="1.4"/>
+  <!-- pelo largo al viento -->
+  <g transform="translate(114 88) scale(1.27) translate(-114 -86)"><g fill="url(#hair)"><path id="tail" d="M104 24C74 8 48 24 40 52C35 70 20 78 6 74C16 94 46 92 60 74C70 60 82 54 102 52Z"/><path id="tail-2" d="M100 40C80 40 66 54 62 72C58 88 46 96 34 98C52 108 74 98 82 80C86 70 92 62 104 60Z" opacity=".9"/></g></g>
+  <!-- propulsor -->
+  <g id="fire" class="soft"><path d="M62 116C58 132 66 140 72 154C78 140 86 132 82 116Z" fill="#ff8a3c"/><path d="M67 116C65 126 69 132 72 140C75 132 79 126 77 116Z" fill="#fff0b3"/></g>
+  <rect x="60" y="82" width="24" height="36" rx="10" fill="#c9d3e2" stroke="#8593ab" stroke-width="2"/><path d="M62 96H82" stroke="#ff7a45" stroke-width="4"/>
+  <!-- pierna de delante -->
+  <path id="leg-a" class="line" stroke="#2f3a66" stroke-width="14"/><path id="shoe-a" class="line" stroke="#ff7a45" stroke-width="11"/>
+  <!-- chaqueta -->
+  <path d="M80 126C78 102 92 86 112 85C127 85 132 94 130 106L124 128C110 132 92 131 80 126Z" fill="url(#suit)" stroke="#b9ab94" stroke-width="1.5"/>
+  <path d="M81 119C95 124 112 124 126 120L124 128C110 132 92 131 80 126Z" fill="#ff7a45"/>
+  <path d="M122 92C118 104 117 114 118 122" class="line" stroke="#b9ab94" stroke-width="1.6"/><path d="M99 100l2 4.4 4.8.6-3.6 3.2 1 4.8-4.2-2.4-4.2 2.4 1-4.8-3.6-3.2 4.8-.6z" fill="#2bb6a0"/>
+  <!-- brazo al manillar -->
+  <g id="arm" class="soft"><path class="line" stroke="#b9ab94" stroke-width="14" d="M113 98L130 111L142 109"/><path class="line" stroke="#fff6e6" stroke-width="11.5" d="M113 98L130 111L142 109"/><path class="line" stroke="#ff7a45" stroke-width="11.5" stroke-linecap="butt" d="M139 110L144 109"/><circle cx="150" cy="107" r="6" fill="#ffdcc6"/></g>
+  <!-- cabeza -->
+  <g transform="translate(114 88) scale(1.27) translate(-114 -86)"><g id="head">
+    <ellipse cx="115" cy="86" rx="16" ry="6" fill="#ff7a45"/>
+    <path d="M97 46C96 24 114 14 131 15C151 17 160 34 157 54C154 72 142 83 128 83C109 83 98 68 97 46Z" fill="#ffe6d6"/>
+    <g id="eyes">
+      <g id="open"><ellipse cx="124" cy="57" rx="7" ry="9.5" fill="url(#iris)"/><circle cx="124.5" cy="57" r="3" fill="#06302f"/><circle cx="126.5" cy="52.5" r="2.8" fill="#fff"/><circle cx="121.5" cy="62" r="1.5" fill="#fff"/><path d="M114 53C116 45 128 44 132 50M114 53L111 51" class="line" stroke="#5c2418" stroke-width="2.6"/></g>
+      <ellipse cx="148" cy="56" rx="5" ry="9" fill="url(#iris)"/><circle cx="148.5" cy="56" r="2.5" fill="#06302f"/><circle cx="150" cy="51.5" r="2.3" fill="#fff"/><path d="M142 50C145 45 152 45 155 50" class="line" stroke="#5c2418" stroke-width="2.6"/>
+    </g>
+    <path id="wink" class="line soft" stroke="#5c2418" stroke-width="3" d="M115 59C119 52 128 52 132 59M115 59L111 58M117 55L113 53"/>
+    <ellipse cx="117" cy="69" rx="5.5" ry="2.8" fill="#ff8f7f" opacity=".6"/><ellipse cx="150" cy="68" rx="4" ry="2.5" fill="#ff8f7f" opacity=".6"/>
+    <path id="smile" class="line soft" stroke="#a8432f" stroke-width="2.2" d="M132 71C135 74 140 74 142 71"/>
+    <path id="happy" class="soft" d="M130 69C134 71 140 71 144 69C144 78 132 79 130 69Z" fill="#a8323a"/>
+    <path d="M92 58C82 26 104 3 131 5C154 7 167 26 160 49C157 41 153 35 147 31C147 38 142 43 135 45C138 39 138 35 137 31C130 43 119 47 109 49C110 59 108 68 101 77C95 72 93 66 92 58Z" fill="url(#hair)"/>
+    <path d="M103 27C110 15 124 11 138 14C125 17 114 23 109 33C106 32 104 30 103 27Z" fill="#ffd9a0" opacity=".75"/>
+    <path d="M130 6C126 0 130 -6 138 -5C134 -2 135 2 139 6Z" fill="#f0603f"/>
+    <!-- auricular y estrella -->
+    <circle cx="101" cy="58" r="8.5" fill="#2f3a66"/><circle cx="101" cy="58" r="4.5" fill="#5fd8c0"/><path d="M103 66C106 76 114 79 122 77" class="line" stroke="#2f3a66" stroke-width="2.2"/><circle cx="123" cy="77" r="2.4" fill="#5fd8c0"/>
+    <path d="M103 27l3 6.5 7 .9-5.200 4.800 1.400 7-6.200-3.500-6.200 3.5 1.400-7-5.200-4.800 7-.9z" fill="#ffd34d" stroke="#d99a1c" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  </g>
+  <!-- brazo con el pulgar arriba -->
+  <g id="arm-up" class="soft">
+    <path class="line" stroke="#b9ab94" stroke-width="14" d="M114 98L146 113L172 102"/><path class="line" stroke="#fff6e6" stroke-width="11.5" d="M114 98L146 113L172 102"/><path stroke="#ff7a45" stroke-width="12" d="M167 104L172 102"/>
+    <g transform="translate(180 99) scale(.66) translate(-176 -88)" fill="#ffdcc6" stroke="#d99a80" stroke-width="1.8" stroke-linejoin="round"><path d="M166 74C166 66 168 62 169 56C170 51 177 52 177 58C177 63 176 66 175 69H186C191 69 192 74 189 76C192 78 191 82 188 83C190 85 189 89 186 89C186 92 184 94 181 94H171C166 92 164 86 166 74Z"/><path d="M178 76H189M178 83H188M178 89H186" fill="none"/></g>
+  </g>
+  <g transform="translate(8 14)"><path id="spark" class="soft" d="M192 28L196 42L210 46L196 50L192 64L188 50L174 46L188 42ZM214 22L216 29L223 31L216 33L214 40L212 33L205 31L212 29Z" fill="#fff3b8"/></g>
+</svg>
+<script>
+  const SPEED = 62; // píxeles por segundo
+  const $ = (id) => document.getElementById(id);
+  const rider = $('rider');
+  const hip = [94, 123], crank = [116, 170], bone = 36, WIDE = 87;
+  // La rodilla sale de la cadera y del pedal: así la pierna siempre llega.
+  function leg(name, turn) {
+    const foot = [crank[0] + 13 * Math.cos(turn), crank[1] - 5 + 13 * Math.sin(turn)];
+    const [dx, dy] = [foot[0] - hip[0], foot[1] - hip[1]];
+    const far = Math.hypot(dx, dy), up = Math.sqrt(Math.max(0, bone * bone - (far * far) / 4));
+    const knee = [hip[0] + dx / 2 + (dy / far) * up, hip[1] + dy / 2 - (dx / far) * up];
+    $('leg-' + name).setAttribute('d', `M${hip}L${knee}L${foot}`);
+    $('shoe-' + name).setAttribute('d', `M${foot[0] - 2} ${foot[1] + 4}h11`);
+  }
+  let x = -WIDE, way = 1, speed = SPEED, ridden = 0, size = 1, tilt = 0, before, act = '', until = 0, done = false, lastStar = 0;
+  function draw() {
+    const turn = ridden / 10.8;
+    for (const [id, cx] of [['wheel-a', 56], ['wheel-b', 180]]) $(id).setAttribute('transform', `rotate(${turn * 57.3} ${cx} 170)`);
+    leg('a', turn * 0.6);
+    leg('b', turn * 0.6 + Math.PI);
+    rider.style.transform = `translate(${x}px, ${Math.sin(turn * 1.2) - Math.abs(tilt) * 0.8}px) scale(${way * size}, ${size}) rotate(${tilt}deg)`;
+  }
+  function star(now) {
+    if (now - lastStar < (act === 'boost' ? 45 : 420) || speed < 20) return;
+    lastStar = now;
+    const dot = document.createElement('i');
+    dot.className = 'star';
+    dot.style.left = `${x + WIDE / 2 - way * (34 + Math.random() * 12)}px`;
+    dot.style.bottom = `${8 + Math.random() * 26}px`;
+    dot.onanimationend = () => dot.remove();
+    document.body.append(dot);
+  }
+  function step(now) {
+    const pass = Math.min(now - (before ?? now), 60) / 1000;
+    before = now;
+    const middle = (innerWidth - WIDE) / 2;
+    // Un gesto por paseo, al llegar a la mitad.
+    if (!done && (x - middle) * way > -26) { done = true; act = way === 1 ? 'hello' : 'boost'; until = now + (act === 'hello' ? 2900 : 1700); }
+    if (act && now > until) act = '';
+    rider.setAttribute('class', act === 'hello' && speed > 14 ? '' : act);
+    const near = (from, to, pace) => from + (to - from) * Math.min(1, pass * pace);
+    speed = near(speed, act === 'hello' ? 0 : act === 'boost' ? SPEED * 4 : SPEED, 3.4);
+    size = near(size, act === 'hello' ? 1.22 : 1, 5);
+    tilt = near(tilt, act === 'boost' ? -13 : 0, 6);
+    ridden += speed * pass;
+    x += speed * pass * way;
+    if ((way === 1 && x > innerWidth + 20) || (way === -1 && x < -WIDE - 20)) { way = -way; done = false; act = ''; }
+    star(now);
+    draw();
+    requestAnimationFrame(step);
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { x = 40; ridden = 8; rider.setAttribute('class', 'hello'); draw(); } else requestAnimationFrame(step);
+</script>

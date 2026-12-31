@@ -1,6 +1,9 @@
 // The new tab page of Frii Tools: off until chosen. Pure functions for its greeting, its
 // clock and the quick links the person saves; nothing here reads the network.
 
+import { cleanPhotoFrom, type PhotoFrom } from './photos';
+import { cleanBlocks, type Block } from './blocks';
+
 export const NEWTAB_KEY = 'newtab';
 /** The single list of earlier versions; now each group has its own. */
 export const LINKS_KEY = 'links';
@@ -94,6 +97,16 @@ export function cleanGroups(value: unknown): Group[] {
 export const allLinks = (groups: Group[]): Link[] => groups.flatMap((group) => group.links);
 /** The groups with the links of one changed. */
 export const withLinks = (groups: Group[], index: number, links: Link[]): Group[] => groups.map((group, i) => (i === index ? { ...group, links } : group));
+/** Where a page is among the shortcuts, or null. */
+export function findLink(groups: Group[], url: string): { group: number; index: number } | null {
+  for (const [group, { links }] of groups.entries()) {
+    const index = links.findIndex((link) => link.url === url);
+    if (index !== -1) return { group, index };
+  }
+  return null;
+}
+/** The name for a page added from the browser: its title without the count of messages in front. */
+export const titleName = (title: string): string => title.replace(/^\s*\(\d+\+?\)\s*/, '');
 /** Puts a link in the place of another, or at the end; also into another group while it has room. */
 export function moveLink(groups: Group[], from: { group: number; index: number }, to: { group: number; index?: number }): Group[] {
   const link = groups[from.group]?.links[from.index];
@@ -119,7 +132,7 @@ export function mergeGroups(shared: unknown, local: unknown): Group[] {
 
 // ── What the person chooses ─────────────────────────────────────────────────
 export const CONFIG_KEY = 'newtabConfig';
-export const PARTS = ['greeting', 'clock', 'date', 'weather', 'links'] as const;
+export const PARTS = ['greeting', 'clock', 'date', 'weather', 'links', 'account'] as const;
 export type Part = (typeof PARTS)[number];
 export type Unit = 'c' | 'f';
 export type Background = 'none' | 'daily';
@@ -152,12 +165,14 @@ export const DEFAULT_STYLES: readonly Style[] = [
 export interface Config {
   /** Which parts of the page show. */
   show: Record<Part, boolean>;
-  /** Said after the greeting; empty for none. */
-  name: string;
+  /** Said after the greeting: empty when the person wants none, absent (a word for anyone is said) until they choose. */
+  name?: string;
   unit: Unit;
   /** Where the weather is for: null when the person removed it, absent until a first city is found. */
   place?: Place | null;
   background: Background;
+  /** The site the photo of the day comes from. */
+  photoFrom: PhotoFrom;
   /** Colour of the greeting, the clock, the date and the names; empty to follow the background. */
   textColor: string;
   shadow: Shadow;
@@ -166,6 +181,8 @@ export interface Config {
   styles: Style[];
   /** The icon of the browser tab: a picture, an https address or an emoji; empty for the one of Frii Tools. */
   tabIcon: string;
+  /** The picture of the account button, of the same kinds; empty for the initial of the name. */
+  avatar: string;
   /** The whole icon, glass included. */
   iconSize: number;
   /** The logo inside it, as a percentage of the icon. */
@@ -175,15 +192,16 @@ export interface Config {
 }
 
 export const DEFAULT_CONFIG: Config = {
-  show: { greeting: true, clock: true, date: true, weather: true, links: true },
-  name: '',
+  show: { greeting: true, clock: true, date: true, weather: true, links: true, account: true },
   unit: 'c',
   background: 'daily',
+  photoFrom: 'picsum',
   textColor: '',
   shadow: 'soft',
   shadowColor: '#000000',
   styles: [...DEFAULT_STYLES],
   tabIcon: '',
+  avatar: '',
   iconSize: SIZES.iconSize[2],
   logoSize: SIZES.logoSize[2],
   gap: SIZES.gap[2],
@@ -225,13 +243,15 @@ export function cleanConfig(value: unknown): Config {
   const place = cleanPlace(raw.place);
   return {
     show,
-    name: typeof raw.name === 'string' ? raw.name.trim().slice(0, 30) : '',
+    ...(typeof raw.name === 'string' ? { name: raw.name.trim().slice(0, 30) } : {}),
     unit: raw.unit === 'f' ? 'f' : 'c',
     ...(raw.place === null || place !== null ? { place } : {}),
     background: raw.background === 'none' ? 'none' : 'daily',
+    photoFrom: cleanPhotoFrom(raw.photoFrom),
     ...cleanLook(raw),
     styles: cleanStyles(raw.styles),
     tabIcon: cleanIcon(raw.tabIcon),
+    avatar: cleanIcon(raw.avatar),
     iconSize: size(raw.iconSize, SIZES.iconSize),
     logoSize: size(raw.logoSize, SIZES.logoSize),
     gap: size(raw.gap, SIZES.gap),
@@ -249,6 +269,8 @@ export function mergeConfig(shared: unknown, local: unknown): Config {
   for (const key of new Set([...Object.keys(ours), ...Object.keys(mine)]) as Set<keyof Config>) {
     out[key] = pick<unknown>(ours[key], mine[key], DEFAULT_CONFIG[key]);
   }
+  // An empty name may come from a version that wrote it without asking: a written one always wins.
+  out.name = ours.name || mine.name || (ours.name ?? mine.name);
   out.show = Object.fromEntries(PARTS.map((part) => [part, pick(ours.show[part], mine.show[part], DEFAULT_CONFIG.show[part])]));
   return cleanConfig(out);
 }
@@ -262,9 +284,10 @@ export interface Saved {
   version: 2;
   config: Config;
   groups: Group[];
+  blocks?: Block[];
 }
 
-export const exportData = (config: Config, groups: Group[]): Saved => ({ frii: 'newtab', version: 2, config: cleanConfig(config), groups: cleanGroups(groups) });
+export const exportData = (config: Config, groups: Group[], blocks?: Block[]): Saved => ({ frii: 'newtab', version: 2, config: cleanConfig(config), groups: cleanGroups(groups), ...(blocks && { blocks: cleanBlocks(blocks) }) });
 
 /** The shortcuts inside a file exported by Bonjourr: its entries named "links…", in their order. */
 export function bonjourrLinks(data: Record<string, unknown>): Link[] {
@@ -284,7 +307,9 @@ export interface Brought {
   groups: Group[] | null;
   /** One list, from an earlier version or from Bonjourr: it goes to the open group. */
   links: Link[] | null;
-  /** Shortcuts left out: without a web address, or over the limit. */
+  /** Absent when the text says nothing about them. */
+  blocks?: Block[];
+  /** Shortcuts and blocks left out: without a web address or code, or over the limit. */
   dropped: number;
 }
 const sizeOf = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
@@ -304,16 +329,19 @@ export function importData(text: string): Brought | null {
     return links.length === 0 ? null : { config: null, groups: null, links, dropped: 0 };
   }
   const config = typeof raw.config === 'object' && raw.config !== null ? cleanConfig(raw.config) : null;
+  const blocks = Array.isArray(raw.blocks) ? cleanBlocks(raw.blocks) : undefined;
+  const lost = sizeOf(raw.blocks) - (blocks?.length ?? 0);
+  const extra = blocks && { blocks };
   if (Array.isArray(raw.groups)) {
     const groups = cleanGroups(raw.groups);
     const written = raw.groups.reduce((sum: number, group: { links?: unknown } | null) => sum + sizeOf(group?.links), 0);
-    return { config, groups, links: null, dropped: written - allLinks(groups).length };
+    return { config, groups, links: null, dropped: written - allLinks(groups).length + lost, ...extra };
   }
   if (Array.isArray(raw.links)) {
     const links = cleanLinks(raw.links);
-    return { config, groups: null, links, dropped: raw.links.length - links.length };
+    return { config, groups: null, links, dropped: raw.links.length - links.length + lost, ...extra };
   }
-  return config === null ? null : { config, groups: null, links: null, dropped: 0 };
+  return config === null && blocks === undefined ? null : { config, groups: null, links: null, dropped: lost, ...extra };
 }
 
 /** The line where a JSON text stops making sense, or 0 when it is well written. */
@@ -563,11 +591,4 @@ export function freshWeather(cache: unknown, place: Place, unit: Unit, now: numb
   const raw = cache as Partial<WeatherCache> | null;
   if (raw?.key !== weatherKeyFor(place, unit) || !inRange(raw.at, now - WEATHER_MAX_AGE, now)) return null;
   return parseWeather({ current: { temperature_2m: raw.temp, weather_code: raw.code } });
-}
-
-// ── Background: one photo a day, from Picsum, unless switched off ───────────
-/** The same photo all day: the day is the seed. */
-export function photoUrl(date: Date): string {
-  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  return `https://picsum.photos/seed/frii-${day}/1920/1080`;
 }

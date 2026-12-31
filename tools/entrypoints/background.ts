@@ -1,6 +1,7 @@
 import { LANG_KEY } from '../../common/i18n';
 import { keepInSync } from '../../common/sync';
 import { HISTORY_KEY, cleanHistory } from '../lib/color';
+import { BLOCKS_KEY, mergeBlocks } from '../lib/blocks';
 import { LAYOUT_KEY } from '../lib/layout';
 import { CONFIG_KEY, GROUPS_KEY, NEWTAB_KEY, mergeConfig, mergeGroups } from '../lib/newtab';
 import { getTools, moveOldLinks } from '../lib/settings';
@@ -40,6 +41,7 @@ export default defineBackground(() => {
       [NEWTAB_KEY]: null,
       [CONFIG_KEY]: mergeConfig,
       [GROUPS_KEY]: mergeGroups,
+      [BLOCKS_KEY]: mergeBlocks,
       [HISTORY_KEY]: (shared, local) => cleanHistory([...cleanHistory(shared), ...cleanHistory(local)]),
     },
     moveOldLinks,

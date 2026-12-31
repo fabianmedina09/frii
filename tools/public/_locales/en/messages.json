@@ -141,7 +141,7 @@
     "message": "Shortcuts"
   },
   "nameLabel": {
-    "message": "Your name, for the greeting"
+    "message": "Who it greets"
   },
   "unitLabel": {
     "message": "Unit"
@@ -171,7 +171,7 @@
     "message": "Photo of the day"
   },
   "backgroundNote": {
-    "message": "The photo comes from Picsum. It is requested only while the photo of the day is chosen."
+    "message": "It changes every day. Only the chosen source is asked; if it does not answer, the one of Picsum shows."
   },
   "exportFile": {
     "message": "Export"
@@ -282,7 +282,7 @@
     "message": "\"frii\": \"newtab\" is missing. Nothing changed."
   },
   "jsonDropped": {
-    "message": "Saved. Shortcuts without a web address or over the limit: $1"
+    "message": "Saved. Shortcuts without a web address, or shortcuts and blocks over the limit: $1"
   },
   "copy": {
     "message": "Copy"
@@ -319,5 +319,149 @@
   },
   "tabIconNote": {
     "message": "An https address, an emoji or a picture from your computer."
+  },
+  "groupPersonal": {
+    "message": "Personal"
+  },
+  "groupWork": {
+    "message": "Work"
+  },
+  "blocksTitle": {
+    "message": "Blocks"
+  },
+  "blocksNote": {
+    "message": "Add anything with HTML, CSS and JavaScript: a text, a GIF, a character passing by. They run apart: they cannot see your shortcuts or your tabs. If they load pictures from a site, that site gets the request."
+  },
+  "blockAdd": {
+    "message": "Add block"
+  },
+  "blockGuide": {
+    "message": "Copy guide for Claude"
+  },
+  "blockGuideCopied": {
+    "message": "Guide copied. Paste it in Claude, say what you want, and paste the answer here with \"Add block\"."
+  },
+  "exampleBike": {
+    "message": "Nova on her bike"
+  },
+  "blockCode": {
+    "message": "Code (paste the block here)"
+  },
+  "blockPlace": {
+    "message": "Place"
+  },
+  "blockWidth": {
+    "message": "Width (px)"
+  },
+  "blockHeight": {
+    "message": "Height (px)"
+  },
+  "blockClick": {
+    "message": "Takes clicks"
+  },
+  "blockUnnamed": {
+    "message": "Unnamed block"
+  },
+  "blockEdit": {
+    "message": "Edit"
+  },
+  "blockTooLong": {
+    "message": "$1 characters too many across all blocks. Use pictures from an https address instead of including them."
+  },
+  "placeBottom": {
+    "message": "Bottom strip"
+  },
+  "placeTop": {
+    "message": "Top strip"
+  },
+  "placeBottomLeft": {
+    "message": "Bottom left"
+  },
+  "placeBottomRight": {
+    "message": "Bottom right"
+  },
+  "placeTopLeft": {
+    "message": "Top left"
+  },
+  "placeTopRight": {
+    "message": "Top right"
+  },
+  "placeFull": {
+    "message": "Whole page, behind"
+  },
+  "nameUsual": {
+    "message": "astronaut"
+  },
+  "nameNote": {
+    "message": "Change it to your name or anything you like. Empty, only the greeting stays."
+  },
+  "blockExample": {
+    "message": "Example"
+  },
+  "photoFrom": {
+    "message": "Photo source"
+  },
+  "photoPicsum": {
+    "message": "Scenery (Picsum)"
+  },
+  "photoCommons": {
+    "message": "Wikimedia Commons"
+  },
+  "photoEarth": {
+    "message": "Earth (NASA)"
+  },
+  "photoSpace": {
+    "message": "Space (NASA)"
+  },
+  "partAccount": {
+    "message": "Google account"
+  },
+  "accountTitle": {
+    "message": "Google account"
+  },
+  "accountSwitch": {
+    "message": "Switch account"
+  },
+  "accountAdd": {
+    "message": "Add another account"
+  },
+  "accountManage": {
+    "message": "Manage your account"
+  },
+  "avatarTitle": {
+    "message": "Your picture"
+  },
+  "avatarNote": {
+    "message": "It goes on the Google account button. The extension does not read your account: set here any picture, its https address or an emoji."
+  },
+  "avatarReset": {
+    "message": "Remove the picture"
+  },
+  "homeAdd": {
+    "message": "Add to my home page"
+  },
+  "homeAdded": {
+    "message": "On your home page"
+  },
+  "homeRemove": {
+    "message": "Take off my home page"
+  },
+  "homeGroup": {
+    "message": "Group"
+  },
+  "homeFull": {
+    "message": "That group is full. Choose another."
+  },
+  "exampleWater": {
+    "message": "Water bottles"
+  },
+  "exampleFocus": {
+    "message": "Focus timer"
+  },
+  "blockIdeas": {
+    "message": "Ideas to ask Claude for"
+  },
+  "blockIdeaCopied": {
+    "message": "Copied with the guide. Paste it in Claude, change it as you like and paste its answer here with \"Add block\"."
   }
 }

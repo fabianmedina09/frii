@@ -84,6 +84,51 @@ async function pictures(lang) {
     await tab.screenshot({ path: join(out, 'newtab-json.png') });
     await tab.locator('#customize').click();
     await tab.screenshot({ path: join(out, 'newtab-own.png') });
+    // The account menu, and the window of the extension with the page on, ready to add a site.
+    await tab.locator('#account-button').click();
+    await tab.screenshot({ path: join(out, 'newtab-account.png') });
+    await tab.keyboard.press('Escape');
+    await view.reload();
+    await view.waitForTimeout(1200);
+    await view.screenshot({ path: join(out, 'tools-home.png'), fullPage: true });
+    // Each source of the photo of the day.
+    for (const from of ['commons', 'earth', 'space']) {
+      await tab.locator('#customize').click();
+      await tab.locator('#panel-tabs [data-value="settings"]').click();
+      await tab.locator('#photoFrom').selectOption(from);
+      await tab.locator('#credit').waitFor({ state: 'visible', timeout: 15_000 }).catch(() => console.warn(`No photo from ${from}.`));
+      await tab.locator('#customize').click();
+      await tab.waitForTimeout(500);
+      await tab.screenshot({ path: join(out, `newtab-photo-${from}.png`) });
+    }
+    // The examples of blocks, on the page and in the settings.
+    await tab.locator('#customize').click();
+    await tab.locator('#panel-tabs [data-value="settings"]').click();
+    await tab.locator('#blocks-title').scrollIntoViewIfNeeded();
+    await tab.waitForTimeout(300);
+    await tab.screenshot({ path: join(out, 'newtab-blocks-off.png') });
+    for (let i = 0; i < 3; i++) await tab.locator('[data-example] .switch').first().click();
+    await tab.locator('#blocks-title').scrollIntoViewIfNeeded();
+    await tab.waitForTimeout(4000);
+    await tab.screenshot({ path: join(out, 'newtab-blocks-settings.png') });
+    await tab.locator('#customize').click();
+    await tab.waitForTimeout(1500);
+    await tab.screenshot({ path: join(out, 'newtab-blocks.png') });
+    // Used a little, as they look on a normal day.
+    for (let i = 0; i < 3; i++) await tab.frameLocator('iframe.block[data-place="bottom-right"]').locator('#add').evaluate((button) => button.click());
+    await tab.frameLocator('iframe.block[data-place="top-left"]').locator('#go').evaluate((button) => button.click());
+    await tab.waitForTimeout(1500);
+    await tab.screenshot({ path: join(out, 'newtab-blocks-used.png') });
+    await tab.mouse.move(1240, 766);
+    await tab.frameLocator('iframe.block[data-place="bottom-right"]').locator('#card').evaluate((card) => card.querySelector('#add').focus());
+    await tab.waitForTimeout(500);
+    await tab.screenshot({ path: join(out, 'newtab-water-open.png'), clip: { x: 960, y: 680, width: 320, height: 120 } });
+    await tab.locator('#customize').click();
+    await tab.locator('#block-ideas-title').click();
+    await tab.locator('#block-ideas').scrollIntoViewIfNeeded();
+    await tab.screenshot({ path: join(out, 'newtab-block-ideas.png') });
+    await tab.locator('#customize').click();
+    await tools.worker.evaluate(() => chrome.storage.local.set({ blocks: [] }));
     // Each style that comes ready.
     await tab.locator('#customize').click();
     await tab.locator('#panel-tabs [data-value="settings"]').click();
@@ -102,8 +147,8 @@ if (process.argv.includes('--open')) {
     for (const { origin } of [frii, tools]) await (await context.newPage()).goto(`${origin}/popup.html`);
     // With a configuration of yours in local/, the page opens with it.
     const own = join(root, 'local/frii-tools-new-tab.json');
-    const { config, groups } = existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : {};
-    await tools.worker.evaluate((mine) => chrome.storage.local.set({ newtab: true, ...mine }), { ...(config && { newtabConfig: config }), ...(groups && { groups }) });
+    const { config, groups, blocks } = existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : {};
+    await tools.worker.evaluate((mine) => chrome.storage.local.set({ newtab: true, ...mine }), { ...(config && { newtabConfig: config }), ...(groups && { groups }), ...(blocks && { blocks }) });
     await (await context.newPage()).goto(`${tools.origin}/newtab.html`);
     console.log('Close the window to finish.');
     await new Promise((resolve) => context.once('close', resolve));

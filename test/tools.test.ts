@@ -14,8 +14,11 @@ vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 import { addToHistory, cleanHistory, formats, hexToRgb, inkFor, normalizeHex, rgbToHsl } from '../tools/lib/color';
 import {
   DEFAULT_STYLES, MAX_STYLES, cleanStyles, wears, keptLogo, standInLogo, MAX_ANNOUNCED, isPublicHost, askAgain, bestLogos, knownLogo, logoKey, manifestLogos, noLogo, DEFAULT_CONFIG, MAX_GROUPS, MAX_OWN_ICON, MAX_ICON_BYTES, MAX_LINKS, SKY_PATH, WEATHER_MAX_AGE, bonjourrLinks, brokenLine, cleanConfig, cleanGroups, cleanIcon, cleanIcons, cleanLinks, cleanPlace, clockText, dateText, exportData, forecastUrl,
-  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeConfig, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, photoUrl, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
+  freshWeather, geocodeUrl, greetingKey, greetingText, iconPages, importData, linkFrom, mergeConfig, mergeGroups, moveLink, parsePlace, placeInZone, parseWeather, siteIconPath, siteIconUrl, siteOf, skyFor, weatherKeyFor, weatherText, zoneCity,
+  findLink, titleName,
 } from '../tools/lib/newtab';
+import { ACCOUNT_LINKS, initialOf } from '../tools/lib/account';
+import { NASA, commonsUrl, keptPhoto, parseCommons, photoOf, photoUrl } from '../tools/lib/photos';
 import { getActive, getColors, getConfig, getGroups, getNewTab, getSpeedKeys, getTools, moveOldLinks, rememberColor, setActive, setConfig, setGroups, setNewTab, setSpeedKeys, setTool } from '../tools/lib/settings';
 import { DEFAULT_KEYS, changeFor, cleanKeys, directionFor, inView, isTyping, keyFrom, label, mainVideo, nextRate } from '../tools/lib/speed';
 import { cleanTools, scriptsFor } from '../tools/lib/tools';
@@ -294,6 +297,8 @@ describe('new tab page', () => {
     // Between two choices, the shared one stays; a city removed on purpose stays removed.
     expect(mergeConfig({ ...mine, name: 'Eva', place: null }, { ...mine, place })).toEqual({ ...mine, name: 'Eva', place: null });
     expect(mergeConfig(undefined, mine)).toEqual(mine);
+    // A name once written is not lost to an empty one, on either side; erased in one and never touched in the other, it stays erased.
+    expect([mergeConfig({ name: '' }, mine).name, mergeConfig(mine, { name: '' }).name, mergeConfig({}, { name: '' }).name, 'name' in mergeConfig({}, {})]).toEqual(['Ana', 'Ana', '', false]);
   });
   it('saves everything to a file and reads it back, and takes the shortcuts of a Bonjourr file', () => {
     const groups = [{ name: 'Home', links: [A] }, { name: 'Work', links: [] }];
@@ -371,9 +376,42 @@ describe('new tab page', () => {
   it('takes an icon for the tab, and only of the kinds allowed', () => {
     expect(['🚀', 'https://a.co/i.png', 'javascript:1', 5].map((tabIcon) => cleanConfig({ tabIcon }).tabIcon)).toEqual(['🚀', 'https://a.co/i.png', '', '']);
   });
+  it('opens only pages of Google for the account, and shows an initial without a picture', () => {
+    expect(ACCOUNT_LINKS.map(({ url }) => new URL(url).hostname)).toEqual(['accounts.google.com', 'accounts.google.com', 'myaccount.google.com']);
+    expect([' ana', '🚀 x', ''].map(initialOf)).toEqual(['A', '🚀', '']);
+    expect(cleanConfig({ avatar: 'https://a.co/me.png' }).avatar).toBe('https://a.co/me.png');
+    expect(cleanConfig({ avatar: 'javascript:1' }).avatar).toBe('');
+  });
+  it('finds a page among the groups, and names it without its count of messages', () => {
+    const groups = [{ name: 'a', links: [] }, { name: 'b', links: [{ name: 'X', url: 'https://x.co/' }, { name: 'Y', url: 'https://y.co/' }] }];
+    expect([findLink(groups, 'https://y.co/'), findLink(groups, 'https://z.co/')]).toEqual([{ group: 1, index: 1 }, null]);
+    expect(['(3) Inbox', '(99+) Chat', 'Plan (2)'].map(titleName)).toEqual(['Inbox', 'Chat', 'Plan (2)']);
+  });
   it('shows the same photo all day', () => {
     expect(photoUrl(new Date(2026, 11, 24, 9))).toBe('https://picsum.photos/seed/frii-2026-12-24/1920/1080');
     expect(photoUrl(new Date(2026, 11, 24, 23))).toBe(photoUrl(new Date(2026, 11, 24, 1)));
     expect(photoUrl(new Date(2027, 0, 5))).toContain('frii-2027-01-05');
+  });
+  it('takes the photo from the site chosen, and from the usual one when it is unknown', () => {
+    expect([cleanConfig({ photoFrom: 'space' }).photoFrom, cleanConfig({ photoFrom: 'x' }).photoFrom, mergeConfig({}, { photoFrom: 'earth' }).photoFrom]).toEqual(['space', 'picsum', 'earth']);
+    const day = new Date(2026, 11, 30, 23);
+    expect([photoOf('picsum', day), photoOf('commons', day)]).toEqual(Array(2).fill({ url: photoUrl(day), credit: '', link: '' }));
+    for (const from of ['earth', 'space'] as const) {
+      const shown = NASA[from].map((_, i) => photoOf(from, new Date(2026, 11, 1 + i)));
+      expect(new Set(shown.map((p) => p.url)).size).toBe(NASA[from].length);
+      expect(shown.every((p) => /^https:\/\/images-assets\.nasa\.gov\/image\/([\w-]+)\/\1~large\.jpg$/.test(p.url) && p.credit === 'NASA')).toBe(true);
+    }
+  });
+  it('reads the picture of Commons with its author and licence, and keeps it for the day', () => {
+    const day = new Date(2026, 11, 30);
+    expect(commonsUrl(day)).toContain('titles=Template%3APotd%2F2026-12-30');
+    const info = { mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/a.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:A.jpg', extmetadata: { Artist: { value: '<a href="//x">Ana  Paz</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } };
+    const answer = (...infos: unknown[]) => ({ query: { pages: infos.map((i) => ({ imageinfo: [i] })) } });
+    const photo = { url: info.thumburl, credit: 'Ana Paz · CC BY-SA 4.0 · Wikimedia Commons', link: info.descriptionurl };
+    expect(parseCommons(answer({ ...info, mime: 'video/webm' }, info))).toEqual(photo);
+    expect(parseCommons(answer({ ...info, extmetadata: undefined }))?.credit).toBe('Wikimedia Commons');
+    for (const bad of [null, {}, { query: { pages: [null, {}] } }, answer({ ...info, thumburl: 'https://wikimedia.org.evil.co/a.jpg' }), answer({ ...info, descriptionurl: 'javascript:1' })]) expect(parseCommons(bad)).toBeNull();
+    expect(keptPhoto({ ...photo, day: '2026-12-30' }, day)).toEqual(photo);
+    for (const old of [undefined, { ...photo, day: '2026-12-29' }, { ...photo, day: '2026-12-30', url: 'x' }]) expect(keptPhoto(old, day)).toBeNull();
   });
 });

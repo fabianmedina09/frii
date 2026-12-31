@@ -122,3 +122,57 @@ body[data-shadow='strong'] main .label { padding: 1px 8px; border-radius: 9px; b
 .error { font-size: 12px; color: #d6455d; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .primary { padding: 6px 14px; border: 0; border-radius: 8px; background: var(--teal); color: #fff; font-weight: 600; cursor: pointer; }
+
+/* Blocks: over the background and behind the clock and the shortcuts. They let clicks through unless asked. */
+main { position: relative; z-index: 1; pointer-events: none; }
+/* The empty room beside the shortcuts does not take the clicks of a block under it. */
+main > :not(.links), .links > * { pointer-events: auto; }
+.block { position: fixed; z-index: 1; width: var(--w); height: var(--h); max-width: 100vw; max-height: 100vh; border: 0; background: transparent; pointer-events: none; }
+.block[data-click='true'] { pointer-events: auto; }
+.block[data-place^='bottom'] { bottom: 0; }
+.block[data-place^='top'] { top: 0; }
+.block[data-place$='left'] { left: 0; }
+.block[data-place$='right'] { right: var(--side, 0); }
+.block[data-place='bottom'], .block[data-place='top'] { left: 0; width: calc(100vw - var(--side, 0px)); }
+.block[data-place='full'] { inset: 0; width: 100vw; height: 100vh; z-index: 0; }
+@media (min-width: 900px) {
+  body:has(.panel:not([hidden])) { --side: 340px; }
+  body:has(.panel[data-tab='json']:not([hidden])) { --side: 480px; }
+}
+.block-row { display: flex; align-items: center; gap: 6px; }
+.block-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.block-form { display: grid; gap: 8px; margin-top: 8px; }
+.block-form textarea { height: 180px; resize: vertical; padding: 10px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.block-form select, .block-form input[type='number'] { height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: inherit; }
+.block-form input[type='number'] { width: 96px; }
+.block-form :is(textarea, select, input):focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.block-row { min-width: 0; min-height: 34px; }
+label.block-row { cursor: pointer; }
+.block-row .hint { min-height: 0; }
+#name-note { margin-top: 6px; }
+.version { padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); text-align: center; }
+/* Who made the photo, where the licence asks for it. */
+.credit { position: fixed; left: 12px; bottom: 8px; z-index: 1; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); text-decoration: none; }
+.credit:hover { text-decoration: underline; }
+.credit[hidden], #photoFrom-field[hidden] { display: none; }
+#photoFrom { height: 36px; max-width: 190px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font: inherit; }
+/* The Google account button, beside the one that opens the settings. */
+.account { position: fixed; top: 16px; right: 62px; z-index: 2; }
+.account[hidden], .account-menu[hidden] { display: none; }
+.avatar { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: linear-gradient(150deg, var(--glass), var(--glass-deep)); backdrop-filter: blur(16px) saturate(1.7); box-shadow: inset 0 0 0 1px var(--rim); color: var(--ink); font-size: 16px; font-weight: 600; cursor: pointer; }
+.avatar:hover, .avatar[aria-expanded='true'] { box-shadow: 0 0 0 3px var(--edge), inset 0 0 0 1px var(--rim); }
+.avatar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.account-menu { position: absolute; top: 42px; right: 0; display: grid; min-width: 210px; padding: 6px; background: var(--card); color: #0c2a33; }
+.account-menu a { padding: 9px 12px; border-radius: 8px; color: inherit; font-size: 14px; text-decoration: none; }
+.account-menu a:hover, .account-menu a:focus-visible { background: rgb(12 42 51 / 0.08); outline: 0; }
+@media (prefers-color-scheme: dark) { .account-menu { color: #e9f4f3; } .account-menu a:hover, .account-menu a:focus-visible { background: rgb(255 255 255 / 0.1); } }
+body:has(.panel:not([hidden])) .account { right: 356px; }
+body:has(.panel[data-tab='json']:not([hidden])) .account { right: 496px; }
+@media (max-width: 899px) { body:has(.panel:not([hidden])) .account { display: none; } }
+/* Requests ready to copy for an assistant. */
+.ideas summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+.idea { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.idea p { flex: 1; font-size: 12px; line-height: 1.4; }
+.idea button { flex: none; }
