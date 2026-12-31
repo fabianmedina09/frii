@@ -89,8 +89,24 @@ try {
   await second.waitForTimeout(400);
   await drinkTo(second, 3);
   check('and the tab that was open sees the change', await says(page, '#n', '3'), `${await drinks(page).locator('#n').textContent()} here, ${await drinks(second).locator('#n').textContent()} there`);
+  await drinks(second).locator('#card').hover();
+  await drinks(second).locator('#reset').click();
+  check('its button starts the count over', (await says(second, '#n', '0')) && (await says(page, '#n', '0')));
   await second.close();
-  await worker.evaluate(() => chrome.storage.local.set({ lang: 'es' }));
+  // What yesterday left: the goal reached, for the third day in a row.
+  await page.waitForTimeout(700);
+  await worker.evaluate(async () => {
+    const { blockMemory } = await chrome.storage.local.get('blockMemory');
+    const before = new Date();
+    before.setDate(before.getDate() - 1);
+    const day = before.toLocaleDateString('sv');
+    const [mark] = Object.entries(blockMemory).find(([, text]) => text.includes('"goal"'));
+    await chrome.storage.local.set({ lang: 'es', blockMemory: { ...blockMemory, [mark]: JSON.stringify({ day, n: 4, goal: 4, streak: 3, won: day }) } });
+  });
+  const today = await context.newPage();
+  await today.goto(page.url());
+  check('a new day starts from zero and keeps the streak', (await says(today, '#n', '0')) && (await says(today, '#say', 'botellas de agua hoy · 3 días seguidos')), await drinks(today).locator('#say').textContent());
+  await today.close();
 
   // What a chat answers, fences included, fills the fields by itself.
   const nosy = `Aquí tienes:\n\`\`\`html\n<!-- frii-block\nname: Curioso\nplace: top-left\nwidth: 300\nheight: 120\nclick: yes\n-->\n<button id="b">0</button><pre id="out"></pre><img src="https://pictures.example.org/a.gif"><script src="https://evil.example.org/x.js"></script><script>

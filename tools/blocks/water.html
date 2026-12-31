@@ -17,7 +17,7 @@ click: yes
   button { height: 24px; min-width: 24px; padding: 0 7px; border: 0; border-radius: 12px; background: rgb(255 255 255 / .18); color: inherit; font: 600 12px system-ui; cursor: pointer; }
   button:hover { background: rgb(255 255 255 / .32); } button:focus-visible { outline: 2px solid #6fd3ff; }
   .more { display: flex; gap: 4px; max-width: 0; overflow: hidden; opacity: 0; margin-left: -8px; transition: max-width .25s, opacity .2s, margin .25s; }
-  .card:hover .more, .card:has(:focus-visible) .more { max-width: 90px; opacity: 1; margin-left: 0; }
+  .card:hover .more, .card:has(:focus-visible) .more { max-width: 120px; opacity: 1; margin-left: 0; }
   @media (prefers-reduced-motion: reduce) { .card, .more, #level { transition: none; } }
 </style>
 <div class="card" id="card">
@@ -27,7 +27,7 @@ click: yes
     <path d="M15 12H29V20C29 25 40 27 40 37V78Q40 86 32 86H12Q4 86 4 78V37C4 27 15 25 15 20Z" fill="none" stroke="#fff" stroke-width="2"/><rect x="13" y="3" width="18" height="8" rx="2.5" fill="#fff"/>
   </svg>
   <b><span id="n"></span><small id="of"></small></b><p id="say" role="status"></p>
-  <span class="more"><button id="less">−</button><button id="goal"></button></span><button id="add">+</button>
+  <span class="more"><button id="less">−</button><button id="goal"></button><button id="reset">↺</button></span><button id="add">+</button>
 </div>
 <script>
   const es = frii.lang === 'es', $ = (id) => document.getElementById(id);
@@ -63,6 +63,8 @@ click: yes
   $('goal').textContent = es ? 'Meta' : 'Goal';
   $('goal').title = es ? 'Cambiar la meta: de 1 a 10' : 'Change the goal: from 1 to 10';
   $('less').ariaLabel = es ? 'Quitar una' : 'Take one off';
+  $('reset').ariaLabel = $('reset').title = es ? 'Empezar de cero' : 'Start over';
+  $('reset').onclick = () => change(0);
   $('add').onclick = () => change(s.n + 1);
   $('less').onclick = () => change(s.n - 1);
   $('goal').onclick = () => change(s.n, (s.goal % 10) + 1);
