@@ -7,6 +7,7 @@ export const MAIL = 'https://mail.google.com/mail/';
 const withReturn = (page: string): string => `https://accounts.google.com/${page}?${new URLSearchParams({ continue: MAIL })}`;
 
 export const ACCOUNT_LINKS = [
+  { key: 'accountOthers', url: withReturn('AccountChooser') },
   { key: 'accountAdd', url: withReturn('AddSession') },
   { key: 'accountManage', url: 'https://myaccount.google.com/' },
 ] as const;

@@ -175,7 +175,7 @@ try {
   const accountLinks = await own.locator('#account-menu a').evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
   const opened = await own.locator('#account-menu').isVisible();
   await own.keyboard.press('Escape');
-  check('the account button opens the pages of Google, and Escape closes it', opened && accountLinks.join() === 'accounts.google.com,myaccount.google.com' && (await own.locator('#account-menu').isHidden()), accountLinks.join());
+  check('the account button opens the pages of Google, and Escape closes it', opened && accountLinks.join() === 'accounts.google.com,accounts.google.com,myaccount.google.com' && (await own.locator('#account-menu').isHidden()), accountLinks.join());
   await own.locator('#avatar').fill('🚀');
   await own.locator('#avatar').press('Enter');
   check('it shows the initial of the name, or the picture chosen', await own.waitForFunction(() => document.getElementById('account-button').textContent === '🚀', null, { timeout: 3000 }).then(() => true, () => false));

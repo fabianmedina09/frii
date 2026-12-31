@@ -419,9 +419,6 @@
   "accountTitle": {
     "message": "Cuenta de Google"
   },
-  "accountSwitch": {
-    "message": "Cambiar de cuenta"
-  },
   "accountAdd": {
     "message": "Agregar otra cuenta"
   },
@@ -493,5 +490,11 @@
   },
   "foldMore": {
     "message": "Pestaña y sincronización"
+  },
+  "accountOthers": {
+    "message": "Otros correos"
+  },
+  "googleChange": {
+    "message": "Cambiar"
   }
 }

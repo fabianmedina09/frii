@@ -70,8 +70,7 @@ try {
     }
     check('with an account there is no picture to choose', await page.locator('#avatar-part').isHidden());
     await answerWith(true, 'Zoe');
-    await page.locator('#account-button').click();
-    await page.locator('#menu-switch').click();
+    await page.locator('#google-change').click();
     await page.waitForFunction(() => document.getElementById('greeting').textContent.endsWith(', Zoe'), null, { timeout: 4000 }).catch(() => {});
     const manage = await page.locator('#account-menu a').last().getAttribute('href');
     check('changing the account replaces the connected one everywhere', (await page.locator('#google-email').textContent()) === 'zoe@example.com' && (await hrefs()).includes('zoe%40example.com') && manage === 'https://myaccount.google.com/?authuser=zoe%40example.com', manage);
@@ -82,7 +81,7 @@ try {
     await page.locator('#google-leave').click();
     await page.locator('#google-connect').waitFor({ timeout: 4000 }).catch(() => {});
     const left = await worker.evaluate(async () => JSON.stringify(await chrome.storage.local.get('googleAccount')));
-    check('and a picture can be chosen again, with no account to change', (await page.locator('#avatar-part').isVisible()) && (await page.locator('#menu-switch').getAttribute('hidden')) !== null);
+    check('and a picture can be chosen again, with no account to change', (await page.locator('#avatar-part').isVisible()) && (await page.locator('#google-change').isHidden()));
     check('disconnecting deletes the details', !left.includes('zoe@example.com') && (await hrefs()).startsWith('https://mail.google.com/ '), left);
   }
 } finally {
