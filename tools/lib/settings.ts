@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { BLOCKS_KEY, cleanBlocks, type Block } from './blocks';
+import { BLOCKS_KEY, MEMORY_KEY, cleanBlocks, cleanMemory, type Block, type Memory } from './blocks';
 import { HISTORY_KEY, addToHistory, cleanHistory, removeFromHistory } from './color';
 import { LAYOUT_KEY, cleanLayout, type Layout } from './layout';
 import { ACTIVE_KEY, CONFIG_KEY, GROUPS_KEY, LINKS_KEY, NEWTAB_KEY, OLD_ICONS_KEY, cleanConfig, cleanGroups, cleanLinks, type Config, type Group } from './newtab';
@@ -93,6 +93,15 @@ export async function setBlocks(blocks: Block[]): Promise<Block[]> {
   const next = cleanBlocks(blocks);
   await browser.storage.local.set({ [BLOCKS_KEY]: next });
   return next;
+}
+
+/** What the blocks remember; only in this computer. */
+export async function getMemory(blocks: Block[]): Promise<Memory> {
+  return cleanMemory((await browser.storage.local.get(MEMORY_KEY))[MEMORY_KEY], blocks);
+}
+
+export async function setMemory(memory: Memory, blocks: Block[]): Promise<void> {
+  await browser.storage.local.set({ [MEMORY_KEY]: cleanMemory(memory, blocks) });
 }
 
 export async function getSpeedKeys(): Promise<SpeedKeys> {

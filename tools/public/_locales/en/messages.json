@@ -342,10 +342,7 @@
     "message": "Guide copied. Paste it in Claude, say what you want, and paste the answer here with \"Add block\"."
   },
   "exampleBike": {
-    "message": "Bike ride"
-  },
-  "exampleNote": {
-    "message": "Corner note"
+    "message": "Nova on her bike"
   },
   "blockCode": {
     "message": "Code (paste the block here)"
@@ -454,5 +451,17 @@
   },
   "homeFull": {
     "message": "That group is full. Choose another."
+  },
+  "exampleWater": {
+    "message": "Water bottles"
+  },
+  "exampleFocus": {
+    "message": "Focus timer"
+  },
+  "blockIdeas": {
+    "message": "Ideas to ask Claude for"
+  },
+  "blockIdeaCopied": {
+    "message": "Copied with the guide. Paste it in Claude, change it as you like and paste its answer here with \"Add block\"."
   }
 }

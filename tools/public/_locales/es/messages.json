@@ -342,10 +342,7 @@
     "message": "Guía copiada. Pégala en Claude, escribe qué quieres y pega aquí su respuesta con \"Agregar bloque\"."
   },
   "exampleBike": {
-    "message": "Paseo en bicicleta"
-  },
-  "exampleNote": {
-    "message": "Nota en la esquina"
+    "message": "Nova en bicicleta"
   },
   "blockCode": {
     "message": "Código (pega aquí el bloque)"
@@ -454,5 +451,17 @@
   },
   "homeFull": {
     "message": "Ese grupo está lleno. Elige otro."
+  },
+  "exampleWater": {
+    "message": "Botellas de agua"
+  },
+  "exampleFocus": {
+    "message": "Temporizador"
+  },
+  "blockIdeas": {
+    "message": "Ideas para pedirle a Claude"
+  },
+  "blockIdeaCopied": {
+    "message": "Copiado con la guía. Pégalo en Claude, cámbialo a tu gusto y pega aquí su respuesta con \"Agregar bloque\"."
   }
 }

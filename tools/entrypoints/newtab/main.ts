@@ -10,10 +10,11 @@ import {
 } from '../../lib/newtab';
 import { ACCOUNT_LINKS, initialOf } from '../../lib/account';
 import { PHOTO_KEY, PHOTO_SOURCES, cleanPhotoFrom, commonsUrl, dayKey, keptPhoto, parseCommons, photoOf, type Photo, type PhotoFrom } from '../../lib/photos';
-import { BLOCKS_KEY, BLOCK_SIZES, MAX_BLOCKS, MAX_CODE, PLACES, blockGuide, blockPage, cleanBlock, cleanBlocks, codeSize, readBlock, writeBlock, type Block, type BlockPlace } from '../../lib/blocks';
-import { getActive, getBlocks, getConfig, getGroups, getNewTab, setActive, setBlocks, setConfig, setGroups } from '../../lib/settings';
+import { BLOCKS_KEY, BLOCK_SIZES, MAX_BLOCKS, MAX_CODE, MAX_MEMORY, MEMORY_KEY, PLACES, blockGuide, blockIdeas, blockPage, cleanBlock, cleanBlocks, cleanMemory, codeMark, codeSize, readBlock, writeBlock, type Block, type BlockPlace, type Memory } from '../../lib/blocks';
+import { getActive, getBlocks, getConfig, getGroups, getMemory, getNewTab, setActive, setBlocks, setConfig, setGroups, setMemory } from '../../lib/settings';
 import bike from '../../blocks/anime-bike.html?raw';
-import note from '../../blocks/corner-note.html?raw';
+import focus from '../../blocks/focus.html?raw';
+import water from '../../blocks/water.html?raw';
 import { tileHue } from '../../lib/tech';
 
 // The new tab page: a greeting, a clock, the weather and the person's own shortcuts, each one
@@ -38,6 +39,7 @@ async function start(): Promise<void> {
   const usualGroups = (): Group[] => [{ name: t('groupPersonal'), links: [] }, { name: t('groupWork'), links: [] }];
   let groups = await getGroups(usualGroups());
   let blocks = await getBlocks();
+  let memory: Memory = await getMemory(blocks);
   let active = Math.min(await getActive(), groups.length - 1);
   const links = (): Link[] => groups[active]?.links ?? [];
   const groupName = (group: Group): string => (group.name === '' ? t('groupFirst') : group.name);
@@ -616,21 +618,60 @@ async function start(): Promise<void> {
       frame.title = block.name === '' ? t('blockUnnamed') : block.name;
       frame.dataset.place = block.place;
       frame.dataset.click = String(block.click);
+      frame.dataset.mark = codeMark(block.code);
       if (!block.click) {
         frame.tabIndex = -1;
         frame.setAttribute('aria-hidden', 'true');
       }
       frame.style.setProperty('--w', `${block.width}px`);
       frame.style.setProperty('--h', `${block.height}px`);
-      frame.addEventListener('load', () => frame.contentWindow?.postMessage({ page: blockPage(block.code, ink) }, '*'), { once: true });
+      frame.addEventListener('load', () => frame.contentWindow?.postMessage({ page: blockPage(block.code, ink, lang, memory[codeMark(block.code)] ?? '') }, '*'), { once: true });
       frame.src = browser.runtime.getURL('/block.html' as Parameters<typeof browser.runtime.getURL>[0]);
       frames.set(key, frame);
       $('blocks').append(frame);
     }
   }
+  // A block asks to keep its text. It is written at once, and then at most twice a second.
+  // Only what changed here is written over what is stored: another tab may have saved another block.
+  const unsaved = new Set<string>();
+  let keeping = false;
+  const keepMemory = async (): Promise<void> => {
+    if (keeping) return;
+    keeping = true;
+    while (unsaved.size > 0) {
+      const mine = Object.fromEntries([...unsaved].map((mark) => [mark, memory[mark] ?? '']));
+      await setMemory({ ...(await getMemory(blocks)), ...mine }, blocks);
+      for (const [mark, text] of Object.entries(mine)) if ((memory[mark] ?? '') === text) unsaved.delete(mark);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    keeping = false;
+  };
+  addEventListener('message', (event) => {
+    const text = (event.data as { friiSave?: unknown } | null)?.friiSave;
+    const mark = [...frames.values()].find((frame) => frame.contentWindow === event.source)?.dataset.mark;
+    if (mark === undefined || typeof text !== 'string' || text.length > MAX_MEMORY || memory[mark] === text) return;
+    memory[mark] = text;
+    unsaved.add(mark);
+    void keepMemory();
+  });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !(MEMORY_KEY in changes)) return;
+    for (const [mark, text] of Object.entries(cleanMemory(changes[MEMORY_KEY]?.newValue, blocks))) {
+      if (unsaved.has(mark) || memory[mark] === text) continue;
+      memory[mark] = text;
+      for (const frame of frames.values()) if (frame.dataset.mark === mark) frame.contentWindow?.postMessage({ friiSaved: text }, '*');
+    }
+  });
+
   async function changeBlocks(next: Block[]): Promise<void> {
     blocks = cleanBlocks(next);
     await save(setBlocks(blocks));
+    // What a removed block kept goes with it.
+    const left = cleanMemory(memory, blocks);
+    if (Object.keys(left).length < Object.keys(memory).length) {
+      memory = left;
+      await setMemory(await getMemory(blocks), blocks);
+    }
     drawBlocks();
     fillBlocks();
     fillJson();
@@ -693,6 +734,25 @@ async function start(): Promise<void> {
     await navigator.clipboard.writeText(writeBlock(block));
     $('block-status').textContent = t('copied');
   });
+  $('block-ideas-title').textContent = t('blockIdeas');
+  $('block-ideas').append(
+    ...blockIdeas(lang).map((idea) => {
+      const row = document.createElement('div');
+      row.className = 'idea';
+      const text = document.createElement('p');
+      text.textContent = idea;
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'text-button';
+      copy.textContent = t('copy');
+      copy.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(blockGuide(lang) + idea);
+        $('block-status').textContent = t('blockIdeaCopied');
+      });
+      row.append(text, copy);
+      return row;
+    }),
+  );
   $('block-guide').addEventListener('click', async () => {
     await navigator.clipboard.writeText(blockGuide(lang));
     $('block-status').textContent = t('blockGuideCopied');
@@ -711,7 +771,7 @@ async function start(): Promise<void> {
     void changeBlocks(next);
   });
   /** The ones that come to try. They are only offered: nothing runs until the person switches it on. */
-  const examples = ([['exampleBike', bike], ['exampleNote', note]] as const).flatMap(([key, text]) => {
+  const examples = ([['exampleBike', bike], ['exampleWater', water], ['exampleFocus', focus]] as const).flatMap(([key, text]) => {
     const { code, header } = readBlock(text);
     const block = cleanBlock({ ...header, code, name: t(key) });
     return block === null ? [] : [block];

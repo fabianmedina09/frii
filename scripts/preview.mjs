@@ -107,13 +107,23 @@ async function pictures(lang) {
     await tab.locator('#blocks-title').scrollIntoViewIfNeeded();
     await tab.waitForTimeout(300);
     await tab.screenshot({ path: join(out, 'newtab-blocks-off.png') });
-    for (let i = 0; i < 2; i++) await tab.locator('[data-example] .switch').first().click();
+    for (let i = 0; i < 3; i++) await tab.locator('[data-example] .switch').first().click();
     await tab.locator('#blocks-title').scrollIntoViewIfNeeded();
     await tab.waitForTimeout(4000);
     await tab.screenshot({ path: join(out, 'newtab-blocks-settings.png') });
     await tab.locator('#customize').click();
     await tab.waitForTimeout(1500);
     await tab.screenshot({ path: join(out, 'newtab-blocks.png') });
+    // Used a little, as they look on a normal day.
+    for (let i = 0; i < 3; i++) await tab.frameLocator('iframe.block[data-place="bottom-right"]').locator('#add').evaluate((button) => button.click());
+    await tab.frameLocator('iframe.block[data-place="top-left"]').locator('#go').evaluate((button) => button.click());
+    await tab.waitForTimeout(1500);
+    await tab.screenshot({ path: join(out, 'newtab-blocks-used.png') });
+    await tab.locator('#customize').click();
+    await tab.locator('#block-ideas-title').click();
+    await tab.locator('#block-ideas').scrollIntoViewIfNeeded();
+    await tab.screenshot({ path: join(out, 'newtab-block-ideas.png') });
+    await tab.locator('#customize').click();
     await tools.worker.evaluate(() => chrome.storage.local.set({ blocks: [] }));
     // Each style that comes ready.
     await tab.locator('#customize').click();

@@ -82,9 +82,47 @@ export const writeBlock = ({ name, place, width, height, click, code }: Block): 
   // A name cannot close the comment it is written in.
   `<!-- frii-block\nname: ${name.replace(/--+/g, '-')}\nplace: ${place}\nwidth: ${width}\nheight: ${height}\nclick: ${click ? 'yes' : 'no'}\n-->\n${code}\n`;
 
-/** The whole document a block becomes. `ink` is the colour of the page's text. */
-export const blockPage = (code: string, ink: string): string =>
-  `<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><style>:root{--ink:${/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,/%]+\))$/i.test(ink) ? ink : '#fff'}}html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--ink);font-family:system-ui,sans-serif}</style></head><body>${code}</body></html>`;
+// ── What a block remembers ──────────────────────────────────────────────────
+// A short text of its own, kept in this computer. Each block gets only its own: they are told
+// apart by their code, so another one with the same name reads nothing.
+export const MEMORY_KEY = 'blockMemory';
+export const MAX_MEMORY = 500;
+export type Memory = Record<string, string>;
+
+/** A short mark for a code (FNV-1a, with its length). */
+export function codeMark(code: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < code.length; i++) hash = Math.imul(hash ^ code.charCodeAt(i), 0x01000193) >>> 0;
+  return `${hash.toString(36)}-${code.length.toString(36)}`;
+}
+/** Only the texts of the blocks there are: what a removed one kept goes with it. */
+export function cleanMemory(value: unknown, blocks: Block[]): Memory {
+  const raw = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+  const out: Memory = {};
+  for (const mark of blocks.map(({ code }) => codeMark(code))) {
+    const text = Object.hasOwn(raw, mark) ? raw[mark] : undefined;
+    if (typeof text === 'string' && text.length <= MAX_MEMORY) out[mark] = text;
+  }
+  return out;
+}
+
+/** The whole document a block becomes. `ink` is the colour of the page's text; `lang` and `saved` reach the block in `frii`. */
+export const blockPage = (code: string, ink: string, lang = 'en', saved = ''): string =>
+  `<!doctype html><html lang="${lang === 'es' ? 'es' : 'en'}"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><style>:root{--ink:${/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,/%]+\))$/i.test(ink) ? ink : '#fff'}}html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--ink);font-family:system-ui,sans-serif}</style><script>const frii={lang:document.documentElement.lang,saved:${JSON.stringify(saved).replace(/</g, '\\u003c')},onchange:null,save(text){this.saved=String(text).slice(0,${MAX_MEMORY});parent.postMessage({friiSave:this.saved},'*')}};addEventListener('message',(e)=>{if(e.source===parent&&typeof e.data?.friiSaved==='string'){frii.saved=e.data.friiSaved;frii.onchange?.()}})</script></head><body>${code}</body></html>`;
+
+/** Requests to start from, copied together with the guide. */
+export const blockIdeas = (lang: string): string[] =>
+  lang === 'es'
+    ? [
+        'Un personaje original que se mueva libremente por toda la página: camina, salta y de vez en cuando se detiene a saludar.',
+        'Una lista de tres hábitos para hoy (leer, moverme, dormir temprano) que marco con un clic. Se reinicia cada día y recuerda mi racha.',
+        'Una cuenta regresiva para mi viaje del 15 de marzo, en la esquina, con un avión que avanza a medida que se acerca la fecha.',
+      ]
+    : [
+        'An original character that moves freely over the whole page: it walks, jumps and now and then stops to wave.',
+        'A list of three habits for today (read, move, sleep early) that I tick with a click. It starts over every day and remembers my streak.',
+        'A countdown to my trip on March 15, in the corner, with a plane that moves forward as the date gets closer.',
+      ];
 
 /** What to hand to an assistant so it writes a block ready to paste. The request goes at the end. */
 export const blockGuide = (lang: string): string =>
@@ -105,7 +143,9 @@ Reglas:
 - width va de 40 a 1200 y height de 40 a 800, en píxeles.
 - click: yes solo si hay algo para pulsar. Con "no", los clics pasan a lo que está detrás.
 - El fondo es transparente. El color del texto de la página está en var(--ink).
-- Todo va dentro: sin librerías, sin <script src>, sin fetch y sin guardar datos. No funcionan los enlaces ni los iframes.
+- Todo va dentro: sin librerías, sin <script src>, sin fetch y sin localStorage. No funcionan los enlaces ni los iframes.
+- Para recordar algo: frii.save(texto) guarda hasta ${MAX_MEMORY} caracteres en este equipo y frii.saved los trae al abrir (vacío la primera vez). frii.onchange se llama si cambian en otra pestaña.
+- frii.lang es el idioma de la página, "es" o "en".
 - Imágenes, GIF, audio y tipografías: con una dirección https o como data:. Los dibujos, mejor en SVG.
 - Máximo ${MAX_CODE} caracteres.
 - Anima con CSS o requestAnimationFrame, y respeta prefers-reduced-motion.
@@ -127,7 +167,9 @@ Rules:
 - width goes from 40 to 1200 and height from 40 to 800, in pixels.
 - click: yes only if there is something to press. With "no", clicks go through to what is behind.
 - The background is transparent. The colour of the page's text is in var(--ink).
-- Everything goes inside: no libraries, no <script src>, no fetch and no saved data. Links and iframes do not work.
+- Everything goes inside: no libraries, no <script src>, no fetch and no localStorage. Links and iframes do not work.
+- To remember something: frii.save(text) keeps up to ${MAX_MEMORY} characters in this computer and frii.saved brings them on opening (empty the first time). frii.onchange is called if they change in another tab.
+- frii.lang is the language of the page, "es" or "en".
 - Pictures, GIFs, audio and fonts: from an https address or as data:. Drawings are better as SVG.
 - At most ${MAX_CODE} characters.
 - Animate with CSS or requestAnimationFrame, and respect prefers-reduced-motion.

@@ -7,9 +7,9 @@ const local = vi.hoisted(() => {
 });
 vi.mock('wxt/browser', () => ({ browser: { storage: { local } } }));
 
-import { MAX_BLOCKS, MAX_CODE, PLACES, blockGuide, blockPage, cleanBlock, cleanBlocks, codeSize, mergeBlocks, readBlock, writeBlock, type Block } from '../tools/lib/blocks';
+import { MAX_BLOCKS, MAX_CODE, MAX_MEMORY, PLACES, blockGuide, blockIdeas, blockPage, cleanMemory, codeMark, cleanBlock, cleanBlocks, codeSize, mergeBlocks, readBlock, writeBlock, type Block } from '../tools/lib/blocks';
 import { DEFAULT_CONFIG, exportData, importData } from '../tools/lib/newtab';
-import { getBlocks, getGroups, setBlocks } from '../tools/lib/settings';
+import { getBlocks, getGroups, getMemory, setBlocks, setMemory } from '../tools/lib/settings';
 
 const block = (over: Partial<Block> = {}): Block => ({ name: 'Bike', on: true, place: 'bottom', width: 260, height: 180, click: false, code: '<b>hi</b>', ...over });
 beforeEach(() => {
@@ -44,6 +44,19 @@ describe('blocks', () => {
     expect(blockPage('<b>1</b>', '#3fe3b4')).toContain('--ink:#3fe3b4}');
     expect(blockPage('<b>1</b>', '</style><script>')).toContain('--ink:#fff}');
   });
+  it('gets its language and what it saved, which cannot close its script', () => {
+    const page = blockPage('<b>1</b>', '#fff', 'es', '</script><b>');
+    expect(page).toContain('<html lang="es">');
+    expect(page).toContain('saved:"\\u003c/script>\\u003cb>"');
+    expect(blockPage('x', '#fff', '"><x')).toContain('<html lang="en">');
+  });
+  it('remembers a short text for each block there is, and only for them', async () => {
+    const [one, two] = [block(), block({ code: '<i>2</i>' })];
+    expect(codeMark(one.code)).not.toBe(codeMark(two.code));
+    await setMemory({ [codeMark(one.code)]: 'a', [codeMark(two.code)]: 'x'.repeat(MAX_MEMORY + 1), gone: 'b' }, [one, two]);
+    expect(await getMemory([one, two])).toEqual({ [codeMark(one.code)]: 'a' });
+    expect([cleanMemory(null, [one]), cleanMemory({ [codeMark(one.code)]: 5 }, [one]), await getMemory([two])]).toEqual([{}, {}, {}]);
+  });
   it('goes in the JSON of the page, and an older text leaves the blocks alone', async () => {
     const text = JSON.stringify(exportData(DEFAULT_CONFIG, [], [block()]));
     expect(importData(text)?.blocks).toEqual([block()]);
@@ -59,7 +72,8 @@ describe('blocks', () => {
       expect(codeSize([block({ code })])).toBeLessThan(MAX_CODE / 2);
       expect(code).toContain('prefers-reduced-motion');
     }
-    for (const lang of ['es', 'en']) for (const word of [...PLACES, 'frii-block', String(MAX_CODE)]) expect(blockGuide(lang)).toContain(word);
+    expect(blockIdeas('es')).toHaveLength(blockIdeas('en').length);
+    for (const lang of ['es', 'en']) for (const word of [...PLACES, 'frii-block', 'frii.save', String(MAX_CODE)]) expect(blockGuide(lang)).toContain(word);
   });
 });
 it('shows the usual groups until something is saved, without storing them', async () => {

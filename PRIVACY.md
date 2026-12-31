@@ -14,7 +14,7 @@ Usa la sincronización que ya trae el navegador (en Chrome, la de tu cuenta de G
 
 - **Frii comparte:** los sitios en pausa, las listas opcionales y el idioma.
 - **Frii Tools comparte:** las herramientas que ves y su orden, las teclas, el idioma, los colores guardados y la nueva pestaña (tu nombre, la ciudad, los accesos rápidos con sus grupos, los bloques y el estilo).
-- **No se comparten:** los conteos de bloqueados, si Frii está encendida, los logos que se piden a los sitios ni el clima.
+- **No se comparten:** los conteos de bloqueados, si Frii está encendida, los logos que se piden a los sitios, el clima ni lo que recuerda cada bloque (por ejemplo, tus botellas de agua del día).
 - Además se guarda una marca al azar por equipo, para saber cuál hizo el último cambio. No te identifica.
 
 Se apaga en Ajustes de cada extensión. Desde ahí ese equipo deja de enviar y recibir cambios; lo que ya estaba en tu cuenta sigue allí y se borra desde la [página de sincronización de Google](https://chrome.google.com/sync).
@@ -29,7 +29,7 @@ Se apaga en Ajustes de cada extensión. Desde ahí ese equipo deja de enviar y r
 
 ## Frii Tools
 
-**Qué guarda:** qué herramientas ves y en qué orden, las teclas de velocidad, el idioma, los colores que guardaste y, si usas la nueva pestaña, tu nombre para el saludo, la ciudad del clima, tus accesos rápidos y sus logos, y los bloques que agregaste.
+**Qué guarda:** qué herramientas ves y en qué orden, las teclas de velocidad, el idioma, los colores que guardaste y, si usas la nueva pestaña, tu nombre para el saludo, la ciudad del clima, tus accesos rápidos y sus logos, y los bloques que agregaste con lo que recuerda cada uno (hasta 500 caracteres).
 
 **Qué lee de las páginas:** al abrir la ventana con la sección de tecnologías a la vista, lee de la pestaña abierta las señales que dicen con qué está hecha (etiquetas, scripts y cabeceras) y las compara en tu equipo. Las teclas de velocidad solo escuchan las dos teclas elegidas. Nada de esto se envía.
 
@@ -70,7 +70,7 @@ It uses the sync the browser already has (in Chrome, the one of your Google acco
 
 - **Frii shares:** paused sites, optional lists and language.
 - **Frii Tools shares:** the tools you see and their order, the keys, the language, saved colours and the new tab page (your name, the city, the shortcuts with their groups, the blocks and the style).
-- **Not shared:** blocked counts, whether Frii is on, the logos asked of sites, and the weather.
+- **Not shared:** blocked counts, whether Frii is on, the logos asked of sites, the weather, and what each block remembers (your bottles of water of the day, for example).
 - A random mark per computer is kept too, to know which one made the last change. It does not identify you.
 
 It is switched off in the settings of each extension. From then on that computer stops sending and receiving changes; what was already in your account stays there and is deleted from [Google's sync page](https://chrome.google.com/sync).
@@ -85,7 +85,7 @@ It is switched off in the settings of each extension. From then on that computer
 
 ## Frii Tools
 
-**What it keeps:** which tools you see and their order, the speed keys, the language, the colours you saved and, if you use the new tab page, your name for the greeting, the weather city, your shortcuts and their logos, and the blocks you added.
+**What it keeps:** which tools you see and their order, the speed keys, the language, the colours you saved and, if you use the new tab page, your name for the greeting, the weather city, your shortcuts and their logos, and the blocks you added with what each one remembers (up to 500 characters).
 
 **What it reads from pages:** when you open the window with the technologies section showing, it reads from the open tab the signals that tell what it is built with (tags, scripts and headers) and compares them on your computer. The speed keys only listen for the two chosen keys. None of this is sent.
 
